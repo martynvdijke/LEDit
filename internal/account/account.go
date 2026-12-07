@@ -10,6 +10,7 @@ import (
 
 	"ledit/ent"
 	"ledit/ent/apitoken"
+	"ledit/ent/pushdevice"
 	"ledit/ent/user"
 	"ledit/ent/websession"
 )
@@ -82,6 +83,13 @@ func (s *Service) Delete(ctx context.Context, userID int, confirm string) (*ent.
 		Where(apitoken.OwnerIDEQ(userID), apitoken.RevokedAtIsNil()).
 		SetRevokedAt(now).
 		Save(ctx); err != nil {
+		return nil, err
+	}
+	// A push token names the user's own phone; keeping it would deliver alerts
+	// to a device whose account no longer exists.
+	if _, err := tx.PushDevice.Delete().
+		Where(pushdevice.OwnerIDEQ(userID)).
+		Exec(ctx); err != nil {
 		return nil, err
 	}
 	// Deleting the row clears the password hash, email, OIDC subject and login

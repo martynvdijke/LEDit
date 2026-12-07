@@ -2,6 +2,9 @@
     <!-- The app talks to a self-hosted LEDit server. Release builds require
          HTTPS; debug builds opt back into cleartext for LAN development. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 13 and newer ask the user before an app may post a
+         notification; the prompt is raised when the user turns alerts on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:label="LEDit"
@@ -38,6 +41,15 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Tray notifications use the launcher mark. The channel id names
+             FCM's own fallback channel: no custom channel is created, so the
+             app needs no native channel setup. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="fcm_fallback_notification_channel" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

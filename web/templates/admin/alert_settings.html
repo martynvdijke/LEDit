@@ -11,7 +11,7 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>Alert Settings</h1>
-            <p class="text-muted">LEDit watches source health and device liveness, and alerts you when something breaks — via Gotify push or email. Alerts fire on state transitions (failing, recovered, device offline, back online) with a per-source cooldown.</p>
+            <p class="text-muted">LEDit watches source health and device liveness, and alerts you when something breaks — via Gotify push, email, or the Android app. Alerts fire on state transitions (failing, recovered, device offline, back online) with a per-source cooldown.</p>
             <form method="POST" action="/admin/settings/alerts" class="mt-4" id="alertSettingsForm">
                 <h5>Gotify</h5>
                 <div class="mb-3 form-check">
@@ -37,6 +37,51 @@
                     <input type="email" class="form-control" id="recipient_email" name="recipient_email" value="{{if .settings}}{{.settings.RecipientEmail}}{{end}}" placeholder="you@example.com">
                     <div class="form-text">Uses the SMTP server configured under <a href="/admin/settings/email">Email settings</a>.</div>
                 </div>
+                <hr>
+                <h5>Android push (Firebase Cloud Messaging)</h5>
+                <p class="text-muted small">The app fetches the Firebase client configuration from this server at runtime, so a build never needs a <code>google-services.json</code>. See <code>docs/android-push.md</code>.</p>
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="push_enabled" name="push_enabled" {{if and .settings .settings.PushEnabled}}checked{{end}}>
+                    <label for="push_enabled" class="form-check-label">Enable Android push alerts</label>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="firebase_project_id" class="form-label">Firebase project ID</label>
+                        <input type="text" class="form-control" id="firebase_project_id" name="firebase_project_id" value="{{if .settings}}{{.settings.FirebaseProjectID}}{{end}}" placeholder="ledit-prod">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="firebase_sender_id" class="form-label">Messaging sender ID</label>
+                        <input type="text" class="form-control" id="firebase_sender_id" name="firebase_sender_id" value="{{if .settings}}{{.settings.FirebaseSenderID}}{{end}}" placeholder="123456789012">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="firebase_app_id" class="form-label">Firebase app ID</label>
+                        <input type="text" class="form-control" id="firebase_app_id" name="firebase_app_id" value="{{if .settings}}{{.settings.FirebaseAppID}}{{end}}" placeholder="1:123456789012:android:abcdef">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="firebase_api_key" class="form-label">Firebase API key</label>
+                        <input type="text" class="form-control" id="firebase_api_key" name="firebase_api_key" value="{{if .settings}}{{.settings.FirebaseAPIKey}}{{end}}" placeholder="AIza...">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="fcm_client_email" class="form-label">Service-account client email</label>
+                    <input type="email" class="form-control" id="fcm_client_email" name="fcm_client_email" value="{{if .settings}}{{.settings.FcmClientEmail}}{{end}}" placeholder="firebase-adminsdk-xxxxx@ledit-prod.iam.gserviceaccount.com">
+                </div>
+                <div class="mb-3">
+                    <label for="fcm_private_key" class="form-label">Service-account private key (write-only)</label>
+                    <textarea class="form-control" id="fcm_private_key" name="fcm_private_key" rows="4" autocomplete="off" placeholder="Stored — leave blank to keep"></textarea>
+                    <div class="form-text">
+                        {{if .fcmPrivateSet}}A private key is configured. Leave blank to keep it. {{end}}
+                        Paste the <code>private_key</code> value from the service-account JSON. It is never rendered back.
+                    </div>
+                </div>
+                {{if .fcmPrivateSet}}
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="fcm_clear_private" name="fcm_clear_private">
+                    <label for="fcm_clear_private" class="form-check-label">Clear the stored FCM private key</label>
+                </div>
+                {{end}}
                 <hr>
                 <h5>Rules</h5>
                 <div class="row">

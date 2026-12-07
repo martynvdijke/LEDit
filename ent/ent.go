@@ -60,6 +60,7 @@ import (
 	"ledit/ent/pixelart"
 	"ledit/ent/playlist"
 	"ledit/ent/proxmox"
+	"ledit/ent/pushdevice"
 	"ledit/ent/qbittorrent"
 	"ledit/ent/qrcode"
 	"ledit/ent/radarr"
@@ -211,6 +212,7 @@ func checkColumn(t, c string) error {
 			pixelart.Table:           pixelart.ValidColumn,
 			playlist.Table:           playlist.ValidColumn,
 			proxmox.Table:            proxmox.ValidColumn,
+			pushdevice.Table:         pushdevice.ValidColumn,
 			qbittorrent.Table:        qbittorrent.ValidColumn,
 			qrcode.Table:             qrcode.ValidColumn,
 			radarr.Table:             radarr.ValidColumn,

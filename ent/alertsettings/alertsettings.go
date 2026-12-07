@@ -29,6 +29,20 @@ const (
 	FieldStaleMultiplier = "stale_multiplier"
 	// FieldNotifyRecovery holds the string denoting the notify_recovery field in the database.
 	FieldNotifyRecovery = "notify_recovery"
+	// FieldPushEnabled holds the string denoting the push_enabled field in the database.
+	FieldPushEnabled = "push_enabled"
+	// FieldFirebaseProjectID holds the string denoting the firebase_project_id field in the database.
+	FieldFirebaseProjectID = "firebase_project_id"
+	// FieldFirebaseAPIKey holds the string denoting the firebase_api_key field in the database.
+	FieldFirebaseAPIKey = "firebase_api_key"
+	// FieldFirebaseAppID holds the string denoting the firebase_app_id field in the database.
+	FieldFirebaseAppID = "firebase_app_id"
+	// FieldFirebaseSenderID holds the string denoting the firebase_sender_id field in the database.
+	FieldFirebaseSenderID = "firebase_sender_id"
+	// FieldFcmClientEmail holds the string denoting the fcm_client_email field in the database.
+	FieldFcmClientEmail = "fcm_client_email"
+	// FieldFcmPrivateKey holds the string denoting the fcm_private_key field in the database.
+	FieldFcmPrivateKey = "fcm_private_key"
 	// Table holds the table name of the alertsettings in the database.
 	Table = "alert_settings"
 )
@@ -45,6 +59,13 @@ var Columns = []string{
 	FieldCooldownMinutes,
 	FieldStaleMultiplier,
 	FieldNotifyRecovery,
+	FieldPushEnabled,
+	FieldFirebaseProjectID,
+	FieldFirebaseAPIKey,
+	FieldFirebaseAppID,
+	FieldFirebaseSenderID,
+	FieldFcmClientEmail,
+	FieldFcmPrivateKey,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "alert_settings"
@@ -87,6 +108,20 @@ var (
 	DefaultStaleMultiplier int
 	// DefaultNotifyRecovery holds the default value on creation for the "notify_recovery" field.
 	DefaultNotifyRecovery bool
+	// DefaultPushEnabled holds the default value on creation for the "push_enabled" field.
+	DefaultPushEnabled bool
+	// DefaultFirebaseProjectID holds the default value on creation for the "firebase_project_id" field.
+	DefaultFirebaseProjectID string
+	// DefaultFirebaseAPIKey holds the default value on creation for the "firebase_api_key" field.
+	DefaultFirebaseAPIKey string
+	// DefaultFirebaseAppID holds the default value on creation for the "firebase_app_id" field.
+	DefaultFirebaseAppID string
+	// DefaultFirebaseSenderID holds the default value on creation for the "firebase_sender_id" field.
+	DefaultFirebaseSenderID string
+	// DefaultFcmClientEmail holds the default value on creation for the "fcm_client_email" field.
+	DefaultFcmClientEmail string
+	// DefaultFcmPrivateKey holds the default value on creation for the "fcm_private_key" field.
+	DefaultFcmPrivateKey string
 )
 
 // OrderOption defines the ordering options for the AlertSettings queries.
@@ -140,4 +175,39 @@ func ByStaleMultiplier(opts ...sql.OrderTermOption) OrderOption {
 // ByNotifyRecovery orders the results by the notify_recovery field.
 func ByNotifyRecovery(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNotifyRecovery, opts...).ToFunc()
+}
+
+// ByPushEnabled orders the results by the push_enabled field.
+func ByPushEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPushEnabled, opts...).ToFunc()
+}
+
+// ByFirebaseProjectID orders the results by the firebase_project_id field.
+func ByFirebaseProjectID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFirebaseProjectID, opts...).ToFunc()
+}
+
+// ByFirebaseAPIKey orders the results by the firebase_api_key field.
+func ByFirebaseAPIKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFirebaseAPIKey, opts...).ToFunc()
+}
+
+// ByFirebaseAppID orders the results by the firebase_app_id field.
+func ByFirebaseAppID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFirebaseAppID, opts...).ToFunc()
+}
+
+// ByFirebaseSenderID orders the results by the firebase_sender_id field.
+func ByFirebaseSenderID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFirebaseSenderID, opts...).ToFunc()
+}
+
+// ByFcmClientEmail orders the results by the fcm_client_email field.
+func ByFcmClientEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFcmClientEmail, opts...).ToFunc()
+}
+
+// ByFcmPrivateKey orders the results by the fcm_private_key field.
+func ByFcmPrivateKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFcmPrivateKey, opts...).ToFunc()
 }

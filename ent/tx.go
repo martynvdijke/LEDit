@@ -120,6 +120,8 @@ type Tx struct {
 	Playlist *PlaylistClient
 	// Proxmox is the client for interacting with the Proxmox builders.
 	Proxmox *ProxmoxClient
+	// PushDevice is the client for interacting with the PushDevice builders.
+	PushDevice *PushDeviceClient
 	// Qbittorrent is the client for interacting with the Qbittorrent builders.
 	Qbittorrent *QbittorrentClient
 	// Qrcode is the client for interacting with the Qrcode builders.
@@ -367,6 +369,7 @@ func (tx *Tx) init() {
 	tx.PixelArt = NewPixelArtClient(tx.config)
 	tx.Playlist = NewPlaylistClient(tx.config)
 	tx.Proxmox = NewProxmoxClient(tx.config)
+	tx.PushDevice = NewPushDeviceClient(tx.config)
 	tx.Qbittorrent = NewQbittorrentClient(tx.config)
 	tx.Qrcode = NewQrcodeClient(tx.config)
 	tx.Radarr = NewRadarrClient(tx.config)

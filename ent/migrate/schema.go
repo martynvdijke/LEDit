@@ -122,6 +122,13 @@ var (
 		{Name: "cooldown_minutes", Type: field.TypeInt, Default: 15},
 		{Name: "stale_multiplier", Type: field.TypeInt, Default: 3},
 		{Name: "notify_recovery", Type: field.TypeBool, Default: true},
+		{Name: "push_enabled", Type: field.TypeBool, Default: false},
+		{Name: "firebase_project_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "firebase_api_key", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "firebase_app_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "firebase_sender_id", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "fcm_client_email", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "fcm_private_key", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "general_settings_alert_settings", Type: field.TypeInt, Nullable: true},
 	}
 	// AlertSettingsTable holds the schema information for the "alert_settings" table.
@@ -132,7 +139,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "alert_settings_general_settings_alert_settings",
-				Columns:    []*schema.Column{AlertSettingsColumns[10]},
+				Columns:    []*schema.Column{AlertSettingsColumns[17]},
 				RefColumns: []*schema.Column{GeneralSettingsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1264,6 +1271,31 @@ var (
 			},
 		},
 	}
+	// PushDevicesColumns holds the columns for the "push_devices" table.
+	PushDevicesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "token", Type: field.TypeString, Unique: true},
+		{Name: "platform", Type: field.TypeString, Default: "android"},
+		{Name: "device_name", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "app_version", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "owner_id", Type: field.TypeInt, Default: 0},
+		{Name: "disabled", Type: field.TypeBool, Default: false},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// PushDevicesTable holds the schema information for the "push_devices" table.
+	PushDevicesTable = &schema.Table{
+		Name:       "push_devices",
+		Columns:    PushDevicesColumns,
+		PrimaryKey: []*schema.Column{PushDevicesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "pushdevice_owner_id",
+				Unique:  false,
+				Columns: []*schema.Column{PushDevicesColumns[5]},
+			},
+		},
+	}
 	// QbittorrentsColumns holds the columns for the "qbittorrents" table.
 	QbittorrentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -2044,6 +2076,7 @@ var (
 		PixelArtsTable,
 		PlaylistsTable,
 		ProxmoxesTable,
+		PushDevicesTable,
 		QbittorrentsTable,
 		QrcodesTable,
 		RadarrsTable,

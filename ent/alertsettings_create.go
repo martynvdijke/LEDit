@@ -145,6 +145,104 @@ func (_c *AlertSettingsCreate) SetNillableNotifyRecovery(v *bool) *AlertSettings
 	return _c
 }
 
+// SetPushEnabled sets the "push_enabled" field.
+func (_c *AlertSettingsCreate) SetPushEnabled(v bool) *AlertSettingsCreate {
+	_c.mutation.SetPushEnabled(v)
+	return _c
+}
+
+// SetNillablePushEnabled sets the "push_enabled" field if the given value is not nil.
+func (_c *AlertSettingsCreate) SetNillablePushEnabled(v *bool) *AlertSettingsCreate {
+	if v != nil {
+		_c.SetPushEnabled(*v)
+	}
+	return _c
+}
+
+// SetFirebaseProjectID sets the "firebase_project_id" field.
+func (_c *AlertSettingsCreate) SetFirebaseProjectID(v string) *AlertSettingsCreate {
+	_c.mutation.SetFirebaseProjectID(v)
+	return _c
+}
+
+// SetNillableFirebaseProjectID sets the "firebase_project_id" field if the given value is not nil.
+func (_c *AlertSettingsCreate) SetNillableFirebaseProjectID(v *string) *AlertSettingsCreate {
+	if v != nil {
+		_c.SetFirebaseProjectID(*v)
+	}
+	return _c
+}
+
+// SetFirebaseAPIKey sets the "firebase_api_key" field.
+func (_c *AlertSettingsCreate) SetFirebaseAPIKey(v string) *AlertSettingsCreate {
+	_c.mutation.SetFirebaseAPIKey(v)
+	return _c
+}
+
+// SetNillableFirebaseAPIKey sets the "firebase_api_key" field if the given value is not nil.
+func (_c *AlertSettingsCreate) SetNillableFirebaseAPIKey(v *string) *AlertSettingsCreate {
+	if v != nil {
+		_c.SetFirebaseAPIKey(*v)
+	}
+	return _c
+}
+
+// SetFirebaseAppID sets the "firebase_app_id" field.
+func (_c *AlertSettingsCreate) SetFirebaseAppID(v string) *AlertSettingsCreate {
+	_c.mutation.SetFirebaseAppID(v)
+	return _c
+}
+
+// SetNillableFirebaseAppID sets the "firebase_app_id" field if the given value is not nil.
+func (_c *AlertSettingsCreate) SetNillableFirebaseAppID(v *string) *AlertSettingsCreate {
+	if v != nil {
+		_c.SetFirebaseAppID(*v)
+	}
+	return _c
+}
+
+// SetFirebaseSenderID sets the "firebase_sender_id" field.
+func (_c *AlertSettingsCreate) SetFirebaseSenderID(v string) *AlertSettingsCreate {
+	_c.mutation.SetFirebaseSenderID(v)
+	return _c
+}
+
+// SetNillableFirebaseSenderID sets the "firebase_sender_id" field if the given value is not nil.
+func (_c *AlertSettingsCreate) SetNillableFirebaseSenderID(v *string) *AlertSettingsCreate {
+	if v != nil {
+		_c.SetFirebaseSenderID(*v)
+	}
+	return _c
+}
+
+// SetFcmClientEmail sets the "fcm_client_email" field.
+func (_c *AlertSettingsCreate) SetFcmClientEmail(v string) *AlertSettingsCreate {
+	_c.mutation.SetFcmClientEmail(v)
+	return _c
+}
+
+// SetNillableFcmClientEmail sets the "fcm_client_email" field if the given value is not nil.
+func (_c *AlertSettingsCreate) SetNillableFcmClientEmail(v *string) *AlertSettingsCreate {
+	if v != nil {
+		_c.SetFcmClientEmail(*v)
+	}
+	return _c
+}
+
+// SetFcmPrivateKey sets the "fcm_private_key" field.
+func (_c *AlertSettingsCreate) SetFcmPrivateKey(v string) *AlertSettingsCreate {
+	_c.mutation.SetFcmPrivateKey(v)
+	return _c
+}
+
+// SetNillableFcmPrivateKey sets the "fcm_private_key" field if the given value is not nil.
+func (_c *AlertSettingsCreate) SetNillableFcmPrivateKey(v *string) *AlertSettingsCreate {
+	if v != nil {
+		_c.SetFcmPrivateKey(*v)
+	}
+	return _c
+}
+
 // Mutation returns the AlertSettingsMutation object of the builder.
 func (_c *AlertSettingsCreate) Mutation() *AlertSettingsMutation {
 	return _c.mutation
@@ -216,6 +314,34 @@ func (_c *AlertSettingsCreate) defaults() {
 		v := alertsettings.DefaultNotifyRecovery
 		_c.mutation.SetNotifyRecovery(v)
 	}
+	if _, ok := _c.mutation.PushEnabled(); !ok {
+		v := alertsettings.DefaultPushEnabled
+		_c.mutation.SetPushEnabled(v)
+	}
+	if _, ok := _c.mutation.FirebaseProjectID(); !ok {
+		v := alertsettings.DefaultFirebaseProjectID
+		_c.mutation.SetFirebaseProjectID(v)
+	}
+	if _, ok := _c.mutation.FirebaseAPIKey(); !ok {
+		v := alertsettings.DefaultFirebaseAPIKey
+		_c.mutation.SetFirebaseAPIKey(v)
+	}
+	if _, ok := _c.mutation.FirebaseAppID(); !ok {
+		v := alertsettings.DefaultFirebaseAppID
+		_c.mutation.SetFirebaseAppID(v)
+	}
+	if _, ok := _c.mutation.FirebaseSenderID(); !ok {
+		v := alertsettings.DefaultFirebaseSenderID
+		_c.mutation.SetFirebaseSenderID(v)
+	}
+	if _, ok := _c.mutation.FcmClientEmail(); !ok {
+		v := alertsettings.DefaultFcmClientEmail
+		_c.mutation.SetFcmClientEmail(v)
+	}
+	if _, ok := _c.mutation.FcmPrivateKey(); !ok {
+		v := alertsettings.DefaultFcmPrivateKey
+		_c.mutation.SetFcmPrivateKey(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -237,6 +363,9 @@ func (_c *AlertSettingsCreate) check() error {
 	}
 	if _, ok := _c.mutation.NotifyRecovery(); !ok {
 		return &ValidationError{Name: "notify_recovery", err: errors.New(`ent: missing required field "AlertSettings.notify_recovery"`)}
+	}
+	if _, ok := _c.mutation.PushEnabled(); !ok {
+		return &ValidationError{Name: "push_enabled", err: errors.New(`ent: missing required field "AlertSettings.push_enabled"`)}
 	}
 	return nil
 }
@@ -299,6 +428,34 @@ func (_c *AlertSettingsCreate) createSpec() (*AlertSettings, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.NotifyRecovery(); ok {
 		_spec.SetField(alertsettings.FieldNotifyRecovery, field.TypeBool, value)
 		_node.NotifyRecovery = value
+	}
+	if value, ok := _c.mutation.PushEnabled(); ok {
+		_spec.SetField(alertsettings.FieldPushEnabled, field.TypeBool, value)
+		_node.PushEnabled = value
+	}
+	if value, ok := _c.mutation.FirebaseProjectID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseProjectID, field.TypeString, value)
+		_node.FirebaseProjectID = value
+	}
+	if value, ok := _c.mutation.FirebaseAPIKey(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseAPIKey, field.TypeString, value)
+		_node.FirebaseAPIKey = value
+	}
+	if value, ok := _c.mutation.FirebaseAppID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseAppID, field.TypeString, value)
+		_node.FirebaseAppID = value
+	}
+	if value, ok := _c.mutation.FirebaseSenderID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseSenderID, field.TypeString, value)
+		_node.FirebaseSenderID = value
+	}
+	if value, ok := _c.mutation.FcmClientEmail(); ok {
+		_spec.SetField(alertsettings.FieldFcmClientEmail, field.TypeString, value)
+		_node.FcmClientEmail = value
+	}
+	if value, ok := _c.mutation.FcmPrivateKey(); ok {
+		_spec.SetField(alertsettings.FieldFcmPrivateKey, field.TypeString, value)
+		_node.FcmPrivateKey = value
 	}
 	return _node, _spec
 }

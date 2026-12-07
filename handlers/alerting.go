@@ -436,6 +436,16 @@ func (s *Server) alertSenders() []AlertSender {
 				slog.Warn("alert engine: email enabled but no SMTP settings", "source", "alerting", "error", eerr)
 			}
 		}
+		if as.PushEnabled {
+			senders = append(senders, &PushSender{
+				DB: s.DB,
+				Cfg: FCMConfig{
+					ProjectID:   as.FirebaseProjectID,
+					ClientEmail: as.FcmClientEmail,
+					PrivateKey:  as.FcmPrivateKey,
+				},
+			})
+		}
 	}
 	return senders
 }
@@ -477,8 +487,9 @@ func (s *Server) AdminAlertSettings(c *gin.Context) {
 		settings = nil
 	}
 	s.renderPage(c, 200, "alert_settings.html", gin.H{
-		"settings":    settings,
-		"hasSettings": settings != nil,
+		"settings":      settings,
+		"hasSettings":   settings != nil,
+		"fcmPrivateSet": settings != nil && settings.FcmPrivateKey != "",
 	})
 }
 
@@ -494,6 +505,25 @@ func (s *Server) AdminAlertSettingsSave(c *gin.Context) {
 	staleMult := atoiDefault(c.PostForm("stale_multiplier"), 3)
 	notifyRecovery := c.PostForm("notify_recovery") == "on"
 
+	// Push (FCM). The private key is write-only: blank keeps the stored value,
+	// and the clear checkbox removes it.
+	pushEnabled := c.PostForm("push_enabled") == "on"
+	firebaseProjectID := strings.TrimSpace(c.PostForm("firebase_project_id"))
+	firebaseAPIKey := strings.TrimSpace(c.PostForm("firebase_api_key"))
+	firebaseAppID := strings.TrimSpace(c.PostForm("firebase_app_id"))
+	firebaseSenderID := strings.TrimSpace(c.PostForm("firebase_sender_id"))
+	fcmClientEmail := strings.TrimSpace(c.PostForm("fcm_client_email"))
+	fcmPrivateKey := strings.TrimSpace(c.PostForm("fcm_private_key"))
+	clearFCMPrivate := c.PostForm("fcm_clear_private") == "on"
+
+	existing, _ := s.DB.AlertSettings.Query().Only(s.Ctx)
+	if existing != nil && fcmPrivateKey == "" && !clearFCMPrivate {
+		fcmPrivateKey = existing.FcmPrivateKey
+	}
+	if clearFCMPrivate {
+		fcmPrivateKey = ""
+	}
+
 	v := NewValidator().
 		RangeInt("Failure threshold", failureThreshold, 1, 1000).
 		RangeInt("Cooldown minutes", cooldown, 1, 10080).
@@ -503,6 +533,21 @@ func (s *Server) AdminAlertSettingsSave(c *gin.Context) {
 	}
 	if emailEnabled {
 		v.Required("Recipient email", recipient)
+	}
+	if pushEnabled {
+		v.Required("Firebase project ID", firebaseProjectID).
+			Required("Firebase API key", firebaseAPIKey).
+			Required("Firebase app ID", firebaseAppID).
+			Required("Firebase messaging sender ID", firebaseSenderID).
+			Required("FCM client email", fcmClientEmail).
+			Required("FCM private key", fcmPrivateKey)
+		if fcmPrivateKey != "" {
+			if err := validateServiceAccountKey(fcmPrivateKey); err != nil {
+				SetFlash(c, "danger", "FCM private key is not a valid service-account PEM key")
+				c.Redirect(302, "/admin/settings/alerts")
+				return
+			}
+		}
 	}
 	if !v.Valid() {
 		SetFlash(c, "danger", v.Error())
@@ -522,6 +567,13 @@ func (s *Server) AdminAlertSettingsSave(c *gin.Context) {
 			SetCooldownMinutes(cooldown).
 			SetStaleMultiplier(staleMult).
 			SetNotifyRecovery(notifyRecovery).
+			SetPushEnabled(pushEnabled).
+			SetFirebaseProjectID(firebaseProjectID).
+			SetFirebaseAPIKey(firebaseAPIKey).
+			SetFirebaseAppID(firebaseAppID).
+			SetFirebaseSenderID(firebaseSenderID).
+			SetFcmClientEmail(fcmClientEmail).
+			SetFcmPrivateKey(fcmPrivateKey).
 			Save(s.Ctx)
 		if err != nil {
 			slog.Error("failed to create alert settings", "source", "alerting", "error", err)
@@ -540,6 +592,13 @@ func (s *Server) AdminAlertSettingsSave(c *gin.Context) {
 			SetCooldownMinutes(cooldown).
 			SetStaleMultiplier(staleMult).
 			SetNotifyRecovery(notifyRecovery).
+			SetPushEnabled(pushEnabled).
+			SetFirebaseProjectID(firebaseProjectID).
+			SetFirebaseAPIKey(firebaseAPIKey).
+			SetFirebaseAppID(firebaseAppID).
+			SetFirebaseSenderID(firebaseSenderID).
+			SetFcmClientEmail(fcmClientEmail).
+			SetFcmPrivateKey(fcmPrivateKey).
 			Save(s.Ctx)
 		if err != nil {
 			slog.Error("failed to update alert settings", "source", "alerting", "error", err)

@@ -1,15 +1,26 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'src/api_client.dart';
+import 'src/push/push_service.dart';
 import 'src/screens/dashboard_screen.dart';
 import 'src/screens/onboarding_screen.dart';
 import 'src/state.dart';
 import 'src/telemetry/telemetry.dart';
 
+/// Lets a notification that arrives while the app is open be shown anywhere,
+/// without a BuildContext.
+final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Registered before the app starts so a data message that wakes the
+  // background isolate finds a handler. The handler only logs; the tray draws
+  // notification messages by itself.
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   runApp(const ProviderScope(child: LeditApp()));
 }
 
@@ -22,6 +33,7 @@ class LeditApp extends ConsumerWidget {
     return TelemetryBootstrap(
       child: MaterialApp(
         title: 'LEDit',
+        scaffoldMessengerKey: scaffoldMessengerKey,
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
@@ -31,18 +43,99 @@ class LeditApp extends ConsumerWidget {
           scaffoldBackgroundColor: const Color(0xFF050806),
           useMaterial3: true,
         ),
-        home: session.when(
-          loading: () => const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+        home: PushBootstrap(
+          child: session.when(
+            loading: () => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, _) => Scaffold(
+              body: Center(child: Text('Could not read stored settings: $error')),
+            ),
+            data: (config) =>
+                config == null ? const OnboardingScreen() : const DashboardScreen(),
           ),
-          error: (error, _) => Scaffold(
-            body: Center(child: Text('Could not read stored settings: $error')),
-          ),
-          data: (config) =>
-              config == null ? const OnboardingScreen() : const DashboardScreen(),
         ),
       ),
     );
+  }
+}
+
+/// Connects the push service for the active session.
+///
+/// Signing in (or changing server) rebuilds [pushServiceProvider]; this widget
+/// follows that rebuild, restores Firebase for a device that already had
+/// notifications on, and shows a message that arrives while the app is open.
+/// It never blocks the first frame and never throws.
+class PushBootstrap extends ConsumerStatefulWidget {
+  const PushBootstrap({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<PushBootstrap> createState() => _PushBootstrapState();
+}
+
+class _PushBootstrapState extends ConsumerState<PushBootstrap> {
+  /// The service whose streams are currently wired up.
+  PushService? _bound;
+  StreamSubscription<RemoteMessage>? _messages;
+  bool _binding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_bind()));
+  }
+
+  @override
+  void dispose() {
+    _messages?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _bind() async {
+    if (_binding) return;
+    final service = ref.read(pushServiceProvider);
+    if (identical(service, _bound)) return;
+    _binding = true;
+    try {
+      await _messages?.cancel();
+      _messages = null;
+      _bound = service;
+      if (service != null) {
+        await service.prepare();
+        if (mounted && identical(ref.read(pushServiceProvider), service)) {
+          _messages = service.foregroundMessages.listen(_showMessage);
+        }
+      }
+    } catch (_) {
+      // Push must never affect the rest of the app.
+    } finally {
+      _binding = false;
+    }
+    // The session changed while Firebase was starting: bind again.
+    if (!identical(ref.read(pushServiceProvider), _bound)) {
+      unawaited(_bind());
+    }
+  }
+
+  /// Draws a foreground message in the app: Android does not show a tray
+  /// notification for a message that arrives while the app is visible.
+  void _showMessage(RemoteMessage message) {
+    final title = message.notification?.title ?? message.data['title'] ?? 'LEDit';
+    final body = message.notification?.body ?? message.data['body'] ?? '';
+    final text = body.isEmpty ? title : '$title\n$body';
+    scaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text(text), duration: const Duration(seconds: 6)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<PushService?>(pushServiceProvider, (previous, next) {
+      unawaited(_bind());
+    });
+    return widget.child;
   }
 }
 

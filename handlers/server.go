@@ -482,6 +482,12 @@ func (s *Server) setupRoutes() {
 	{
 		me.GET("/me/export", s.APIMeExport)
 		me.DELETE("/me", s.APIMeDelete)
+
+		// Android push (FCM). The config carries only public Firebase client
+		// options; registering a device binds the token to the account.
+		me.GET("/push/config", s.APIPushConfig)
+		me.POST("/push/devices", s.APIUpsertPushDevice)
+		me.DELETE("/push/devices", s.APIDeletePushDevice)
 	}
 
 	// OIDC SSO via Authelia (no-op 404 when OIDC_ENABLED=false).

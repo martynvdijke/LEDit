@@ -47,6 +47,23 @@ void main() {
     expect(gradle, contains('signingConfigs.getByName("debug")'));
   });
 
+  test('manifest declares the notification permission and FCM channel', () {
+    expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
+    expect(
+      manifest,
+      contains(
+        'com.google.firebase.messaging.default_notification_channel_id',
+      ),
+    );
+  });
+
+  test('push is configured at runtime, not baked into the build', () {
+    // The Firebase client options come from the server, so the build must not
+    // depend on a google-services.json or the Gradle plugin that reads it.
+    expect(File('android/app/google-services.json').existsSync(), isFalse);
+    expect(gradle, isNot(contains('com.google.gms.google-services')));
+  });
+
   test('launcher icon and splash use the LEDit brand mark', () {
     expect(
       File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml')

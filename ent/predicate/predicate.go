@@ -168,6 +168,9 @@ type Playlist func(*sql.Selector)
 // Proxmox is the predicate function for proxmox builders.
 type Proxmox func(*sql.Selector)
 
+// PushDevice is the predicate function for pushdevice builders.
+type PushDevice func(*sql.Selector)
+
 // Qbittorrent is the predicate function for qbittorrent builders.
 type Qbittorrent func(*sql.Selector)
 

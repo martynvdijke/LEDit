@@ -55,6 +55,7 @@ import (
 	"ledit/ent/pixelart"
 	"ledit/ent/playlist"
 	"ledit/ent/proxmox"
+	"ledit/ent/pushdevice"
 	"ledit/ent/qbittorrent"
 	"ledit/ent/qrcode"
 	"ledit/ent/radarr"
@@ -185,6 +186,34 @@ func init() {
 	alertsettingsDescNotifyRecovery := alertsettingsFields[8].Descriptor()
 	// alertsettings.DefaultNotifyRecovery holds the default value on creation for the notify_recovery field.
 	alertsettings.DefaultNotifyRecovery = alertsettingsDescNotifyRecovery.Default.(bool)
+	// alertsettingsDescPushEnabled is the schema descriptor for push_enabled field.
+	alertsettingsDescPushEnabled := alertsettingsFields[9].Descriptor()
+	// alertsettings.DefaultPushEnabled holds the default value on creation for the push_enabled field.
+	alertsettings.DefaultPushEnabled = alertsettingsDescPushEnabled.Default.(bool)
+	// alertsettingsDescFirebaseProjectID is the schema descriptor for firebase_project_id field.
+	alertsettingsDescFirebaseProjectID := alertsettingsFields[10].Descriptor()
+	// alertsettings.DefaultFirebaseProjectID holds the default value on creation for the firebase_project_id field.
+	alertsettings.DefaultFirebaseProjectID = alertsettingsDescFirebaseProjectID.Default.(string)
+	// alertsettingsDescFirebaseAPIKey is the schema descriptor for firebase_api_key field.
+	alertsettingsDescFirebaseAPIKey := alertsettingsFields[11].Descriptor()
+	// alertsettings.DefaultFirebaseAPIKey holds the default value on creation for the firebase_api_key field.
+	alertsettings.DefaultFirebaseAPIKey = alertsettingsDescFirebaseAPIKey.Default.(string)
+	// alertsettingsDescFirebaseAppID is the schema descriptor for firebase_app_id field.
+	alertsettingsDescFirebaseAppID := alertsettingsFields[12].Descriptor()
+	// alertsettings.DefaultFirebaseAppID holds the default value on creation for the firebase_app_id field.
+	alertsettings.DefaultFirebaseAppID = alertsettingsDescFirebaseAppID.Default.(string)
+	// alertsettingsDescFirebaseSenderID is the schema descriptor for firebase_sender_id field.
+	alertsettingsDescFirebaseSenderID := alertsettingsFields[13].Descriptor()
+	// alertsettings.DefaultFirebaseSenderID holds the default value on creation for the firebase_sender_id field.
+	alertsettings.DefaultFirebaseSenderID = alertsettingsDescFirebaseSenderID.Default.(string)
+	// alertsettingsDescFcmClientEmail is the schema descriptor for fcm_client_email field.
+	alertsettingsDescFcmClientEmail := alertsettingsFields[14].Descriptor()
+	// alertsettings.DefaultFcmClientEmail holds the default value on creation for the fcm_client_email field.
+	alertsettings.DefaultFcmClientEmail = alertsettingsDescFcmClientEmail.Default.(string)
+	// alertsettingsDescFcmPrivateKey is the schema descriptor for fcm_private_key field.
+	alertsettingsDescFcmPrivateKey := alertsettingsFields[15].Descriptor()
+	// alertsettings.DefaultFcmPrivateKey holds the default value on creation for the fcm_private_key field.
+	alertsettings.DefaultFcmPrivateKey = alertsettingsDescFcmPrivateKey.Default.(string)
 	apitokenFields := schema.ApiToken{}.Fields()
 	_ = apitokenFields
 	// apitokenDescName is the schema descriptor for name field.
@@ -1473,6 +1502,28 @@ func init() {
 	proxmoxDescURL := proxmoxFields[1].Descriptor()
 	// proxmox.DefaultURL holds the default value on creation for the url field.
 	proxmox.DefaultURL = proxmoxDescURL.Default.(string)
+	pushdeviceFields := schema.PushDevice{}.Fields()
+	_ = pushdeviceFields
+	// pushdeviceDescPlatform is the schema descriptor for platform field.
+	pushdeviceDescPlatform := pushdeviceFields[2].Descriptor()
+	// pushdevice.DefaultPlatform holds the default value on creation for the platform field.
+	pushdevice.DefaultPlatform = pushdeviceDescPlatform.Default.(string)
+	// pushdeviceDescDeviceName is the schema descriptor for device_name field.
+	pushdeviceDescDeviceName := pushdeviceFields[3].Descriptor()
+	// pushdevice.DefaultDeviceName holds the default value on creation for the device_name field.
+	pushdevice.DefaultDeviceName = pushdeviceDescDeviceName.Default.(string)
+	// pushdeviceDescAppVersion is the schema descriptor for app_version field.
+	pushdeviceDescAppVersion := pushdeviceFields[4].Descriptor()
+	// pushdevice.DefaultAppVersion holds the default value on creation for the app_version field.
+	pushdevice.DefaultAppVersion = pushdeviceDescAppVersion.Default.(string)
+	// pushdeviceDescOwnerID is the schema descriptor for owner_id field.
+	pushdeviceDescOwnerID := pushdeviceFields[5].Descriptor()
+	// pushdevice.DefaultOwnerID holds the default value on creation for the owner_id field.
+	pushdevice.DefaultOwnerID = pushdeviceDescOwnerID.Default.(int)
+	// pushdeviceDescDisabled is the schema descriptor for disabled field.
+	pushdeviceDescDisabled := pushdeviceFields[6].Descriptor()
+	// pushdevice.DefaultDisabled holds the default value on creation for the disabled field.
+	pushdevice.DefaultDisabled = pushdeviceDescDisabled.Default.(bool)
 	qbittorrentFields := schema.Qbittorrent{}.Fields()
 	_ = qbittorrentFields
 	// qbittorrentDescToken is the schema descriptor for token field.

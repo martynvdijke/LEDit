@@ -61,6 +61,7 @@ import (
 	"ledit/ent/playlist"
 	"ledit/ent/predicate"
 	"ledit/ent/proxmox"
+	"ledit/ent/pushdevice"
 	"ledit/ent/qbittorrent"
 	"ledit/ent/qrcode"
 	"ledit/ent/radarr"
@@ -162,6 +163,7 @@ const (
 	TypePixelArt           = "PixelArt"
 	TypePlaylist           = "Playlist"
 	TypeProxmox            = "Proxmox"
+	TypePushDevice         = "PushDevice"
 	TypeQbittorrent        = "Qbittorrent"
 	TypeQrcode             = "Qrcode"
 	TypeRadarr             = "Radarr"
@@ -2529,6 +2531,13 @@ type AlertSettingsMutation struct {
 	stale_multiplier     *int
 	addstale_multiplier  *int
 	notify_recovery      *bool
+	push_enabled         *bool
+	firebase_project_id  *string
+	firebase_api_key     *string
+	firebase_app_id      *string
+	firebase_sender_id   *string
+	fcm_client_email     *string
+	fcm_private_key      *string
 	clearedFields        map[string]struct{}
 	done                 bool
 	oldValue             func(context.Context) (*AlertSettings, error)
@@ -3056,6 +3065,336 @@ func (m *AlertSettingsMutation) ResetNotifyRecovery() {
 	m.notify_recovery = nil
 }
 
+// SetPushEnabled sets the "push_enabled" field.
+func (m *AlertSettingsMutation) SetPushEnabled(b bool) {
+	m.push_enabled = &b
+}
+
+// PushEnabled returns the value of the "push_enabled" field in the mutation.
+func (m *AlertSettingsMutation) PushEnabled() (r bool, exists bool) {
+	v := m.push_enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPushEnabled returns the old "push_enabled" field's value of the AlertSettings entity.
+// If the AlertSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSettingsMutation) OldPushEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPushEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPushEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPushEnabled: %w", err)
+	}
+	return oldValue.PushEnabled, nil
+}
+
+// ResetPushEnabled resets all changes to the "push_enabled" field.
+func (m *AlertSettingsMutation) ResetPushEnabled() {
+	m.push_enabled = nil
+}
+
+// SetFirebaseProjectID sets the "firebase_project_id" field.
+func (m *AlertSettingsMutation) SetFirebaseProjectID(s string) {
+	m.firebase_project_id = &s
+}
+
+// FirebaseProjectID returns the value of the "firebase_project_id" field in the mutation.
+func (m *AlertSettingsMutation) FirebaseProjectID() (r string, exists bool) {
+	v := m.firebase_project_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirebaseProjectID returns the old "firebase_project_id" field's value of the AlertSettings entity.
+// If the AlertSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSettingsMutation) OldFirebaseProjectID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirebaseProjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirebaseProjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirebaseProjectID: %w", err)
+	}
+	return oldValue.FirebaseProjectID, nil
+}
+
+// ClearFirebaseProjectID clears the value of the "firebase_project_id" field.
+func (m *AlertSettingsMutation) ClearFirebaseProjectID() {
+	m.firebase_project_id = nil
+	m.clearedFields[alertsettings.FieldFirebaseProjectID] = struct{}{}
+}
+
+// FirebaseProjectIDCleared returns if the "firebase_project_id" field was cleared in this mutation.
+func (m *AlertSettingsMutation) FirebaseProjectIDCleared() bool {
+	_, ok := m.clearedFields[alertsettings.FieldFirebaseProjectID]
+	return ok
+}
+
+// ResetFirebaseProjectID resets all changes to the "firebase_project_id" field.
+func (m *AlertSettingsMutation) ResetFirebaseProjectID() {
+	m.firebase_project_id = nil
+	delete(m.clearedFields, alertsettings.FieldFirebaseProjectID)
+}
+
+// SetFirebaseAPIKey sets the "firebase_api_key" field.
+func (m *AlertSettingsMutation) SetFirebaseAPIKey(s string) {
+	m.firebase_api_key = &s
+}
+
+// FirebaseAPIKey returns the value of the "firebase_api_key" field in the mutation.
+func (m *AlertSettingsMutation) FirebaseAPIKey() (r string, exists bool) {
+	v := m.firebase_api_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirebaseAPIKey returns the old "firebase_api_key" field's value of the AlertSettings entity.
+// If the AlertSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSettingsMutation) OldFirebaseAPIKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirebaseAPIKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirebaseAPIKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirebaseAPIKey: %w", err)
+	}
+	return oldValue.FirebaseAPIKey, nil
+}
+
+// ClearFirebaseAPIKey clears the value of the "firebase_api_key" field.
+func (m *AlertSettingsMutation) ClearFirebaseAPIKey() {
+	m.firebase_api_key = nil
+	m.clearedFields[alertsettings.FieldFirebaseAPIKey] = struct{}{}
+}
+
+// FirebaseAPIKeyCleared returns if the "firebase_api_key" field was cleared in this mutation.
+func (m *AlertSettingsMutation) FirebaseAPIKeyCleared() bool {
+	_, ok := m.clearedFields[alertsettings.FieldFirebaseAPIKey]
+	return ok
+}
+
+// ResetFirebaseAPIKey resets all changes to the "firebase_api_key" field.
+func (m *AlertSettingsMutation) ResetFirebaseAPIKey() {
+	m.firebase_api_key = nil
+	delete(m.clearedFields, alertsettings.FieldFirebaseAPIKey)
+}
+
+// SetFirebaseAppID sets the "firebase_app_id" field.
+func (m *AlertSettingsMutation) SetFirebaseAppID(s string) {
+	m.firebase_app_id = &s
+}
+
+// FirebaseAppID returns the value of the "firebase_app_id" field in the mutation.
+func (m *AlertSettingsMutation) FirebaseAppID() (r string, exists bool) {
+	v := m.firebase_app_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirebaseAppID returns the old "firebase_app_id" field's value of the AlertSettings entity.
+// If the AlertSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSettingsMutation) OldFirebaseAppID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirebaseAppID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirebaseAppID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirebaseAppID: %w", err)
+	}
+	return oldValue.FirebaseAppID, nil
+}
+
+// ClearFirebaseAppID clears the value of the "firebase_app_id" field.
+func (m *AlertSettingsMutation) ClearFirebaseAppID() {
+	m.firebase_app_id = nil
+	m.clearedFields[alertsettings.FieldFirebaseAppID] = struct{}{}
+}
+
+// FirebaseAppIDCleared returns if the "firebase_app_id" field was cleared in this mutation.
+func (m *AlertSettingsMutation) FirebaseAppIDCleared() bool {
+	_, ok := m.clearedFields[alertsettings.FieldFirebaseAppID]
+	return ok
+}
+
+// ResetFirebaseAppID resets all changes to the "firebase_app_id" field.
+func (m *AlertSettingsMutation) ResetFirebaseAppID() {
+	m.firebase_app_id = nil
+	delete(m.clearedFields, alertsettings.FieldFirebaseAppID)
+}
+
+// SetFirebaseSenderID sets the "firebase_sender_id" field.
+func (m *AlertSettingsMutation) SetFirebaseSenderID(s string) {
+	m.firebase_sender_id = &s
+}
+
+// FirebaseSenderID returns the value of the "firebase_sender_id" field in the mutation.
+func (m *AlertSettingsMutation) FirebaseSenderID() (r string, exists bool) {
+	v := m.firebase_sender_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirebaseSenderID returns the old "firebase_sender_id" field's value of the AlertSettings entity.
+// If the AlertSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSettingsMutation) OldFirebaseSenderID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirebaseSenderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirebaseSenderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirebaseSenderID: %w", err)
+	}
+	return oldValue.FirebaseSenderID, nil
+}
+
+// ClearFirebaseSenderID clears the value of the "firebase_sender_id" field.
+func (m *AlertSettingsMutation) ClearFirebaseSenderID() {
+	m.firebase_sender_id = nil
+	m.clearedFields[alertsettings.FieldFirebaseSenderID] = struct{}{}
+}
+
+// FirebaseSenderIDCleared returns if the "firebase_sender_id" field was cleared in this mutation.
+func (m *AlertSettingsMutation) FirebaseSenderIDCleared() bool {
+	_, ok := m.clearedFields[alertsettings.FieldFirebaseSenderID]
+	return ok
+}
+
+// ResetFirebaseSenderID resets all changes to the "firebase_sender_id" field.
+func (m *AlertSettingsMutation) ResetFirebaseSenderID() {
+	m.firebase_sender_id = nil
+	delete(m.clearedFields, alertsettings.FieldFirebaseSenderID)
+}
+
+// SetFcmClientEmail sets the "fcm_client_email" field.
+func (m *AlertSettingsMutation) SetFcmClientEmail(s string) {
+	m.fcm_client_email = &s
+}
+
+// FcmClientEmail returns the value of the "fcm_client_email" field in the mutation.
+func (m *AlertSettingsMutation) FcmClientEmail() (r string, exists bool) {
+	v := m.fcm_client_email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFcmClientEmail returns the old "fcm_client_email" field's value of the AlertSettings entity.
+// If the AlertSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSettingsMutation) OldFcmClientEmail(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFcmClientEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFcmClientEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFcmClientEmail: %w", err)
+	}
+	return oldValue.FcmClientEmail, nil
+}
+
+// ClearFcmClientEmail clears the value of the "fcm_client_email" field.
+func (m *AlertSettingsMutation) ClearFcmClientEmail() {
+	m.fcm_client_email = nil
+	m.clearedFields[alertsettings.FieldFcmClientEmail] = struct{}{}
+}
+
+// FcmClientEmailCleared returns if the "fcm_client_email" field was cleared in this mutation.
+func (m *AlertSettingsMutation) FcmClientEmailCleared() bool {
+	_, ok := m.clearedFields[alertsettings.FieldFcmClientEmail]
+	return ok
+}
+
+// ResetFcmClientEmail resets all changes to the "fcm_client_email" field.
+func (m *AlertSettingsMutation) ResetFcmClientEmail() {
+	m.fcm_client_email = nil
+	delete(m.clearedFields, alertsettings.FieldFcmClientEmail)
+}
+
+// SetFcmPrivateKey sets the "fcm_private_key" field.
+func (m *AlertSettingsMutation) SetFcmPrivateKey(s string) {
+	m.fcm_private_key = &s
+}
+
+// FcmPrivateKey returns the value of the "fcm_private_key" field in the mutation.
+func (m *AlertSettingsMutation) FcmPrivateKey() (r string, exists bool) {
+	v := m.fcm_private_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFcmPrivateKey returns the old "fcm_private_key" field's value of the AlertSettings entity.
+// If the AlertSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSettingsMutation) OldFcmPrivateKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFcmPrivateKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFcmPrivateKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFcmPrivateKey: %w", err)
+	}
+	return oldValue.FcmPrivateKey, nil
+}
+
+// ClearFcmPrivateKey clears the value of the "fcm_private_key" field.
+func (m *AlertSettingsMutation) ClearFcmPrivateKey() {
+	m.fcm_private_key = nil
+	m.clearedFields[alertsettings.FieldFcmPrivateKey] = struct{}{}
+}
+
+// FcmPrivateKeyCleared returns if the "fcm_private_key" field was cleared in this mutation.
+func (m *AlertSettingsMutation) FcmPrivateKeyCleared() bool {
+	_, ok := m.clearedFields[alertsettings.FieldFcmPrivateKey]
+	return ok
+}
+
+// ResetFcmPrivateKey resets all changes to the "fcm_private_key" field.
+func (m *AlertSettingsMutation) ResetFcmPrivateKey() {
+	m.fcm_private_key = nil
+	delete(m.clearedFields, alertsettings.FieldFcmPrivateKey)
+}
+
 // Where appends a list predicates to the AlertSettingsMutation builder.
 func (m *AlertSettingsMutation) Where(ps ...predicate.AlertSettings) {
 	m.predicates = append(m.predicates, ps...)
@@ -3090,7 +3429,7 @@ func (m *AlertSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AlertSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 16)
 	if m.gotify_enabled != nil {
 		fields = append(fields, alertsettings.FieldGotifyEnabled)
 	}
@@ -3118,6 +3457,27 @@ func (m *AlertSettingsMutation) Fields() []string {
 	if m.notify_recovery != nil {
 		fields = append(fields, alertsettings.FieldNotifyRecovery)
 	}
+	if m.push_enabled != nil {
+		fields = append(fields, alertsettings.FieldPushEnabled)
+	}
+	if m.firebase_project_id != nil {
+		fields = append(fields, alertsettings.FieldFirebaseProjectID)
+	}
+	if m.firebase_api_key != nil {
+		fields = append(fields, alertsettings.FieldFirebaseAPIKey)
+	}
+	if m.firebase_app_id != nil {
+		fields = append(fields, alertsettings.FieldFirebaseAppID)
+	}
+	if m.firebase_sender_id != nil {
+		fields = append(fields, alertsettings.FieldFirebaseSenderID)
+	}
+	if m.fcm_client_email != nil {
+		fields = append(fields, alertsettings.FieldFcmClientEmail)
+	}
+	if m.fcm_private_key != nil {
+		fields = append(fields, alertsettings.FieldFcmPrivateKey)
+	}
 	return fields
 }
 
@@ -3144,6 +3504,20 @@ func (m *AlertSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.StaleMultiplier()
 	case alertsettings.FieldNotifyRecovery:
 		return m.NotifyRecovery()
+	case alertsettings.FieldPushEnabled:
+		return m.PushEnabled()
+	case alertsettings.FieldFirebaseProjectID:
+		return m.FirebaseProjectID()
+	case alertsettings.FieldFirebaseAPIKey:
+		return m.FirebaseAPIKey()
+	case alertsettings.FieldFirebaseAppID:
+		return m.FirebaseAppID()
+	case alertsettings.FieldFirebaseSenderID:
+		return m.FirebaseSenderID()
+	case alertsettings.FieldFcmClientEmail:
+		return m.FcmClientEmail()
+	case alertsettings.FieldFcmPrivateKey:
+		return m.FcmPrivateKey()
 	}
 	return nil, false
 }
@@ -3171,6 +3545,20 @@ func (m *AlertSettingsMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldStaleMultiplier(ctx)
 	case alertsettings.FieldNotifyRecovery:
 		return m.OldNotifyRecovery(ctx)
+	case alertsettings.FieldPushEnabled:
+		return m.OldPushEnabled(ctx)
+	case alertsettings.FieldFirebaseProjectID:
+		return m.OldFirebaseProjectID(ctx)
+	case alertsettings.FieldFirebaseAPIKey:
+		return m.OldFirebaseAPIKey(ctx)
+	case alertsettings.FieldFirebaseAppID:
+		return m.OldFirebaseAppID(ctx)
+	case alertsettings.FieldFirebaseSenderID:
+		return m.OldFirebaseSenderID(ctx)
+	case alertsettings.FieldFcmClientEmail:
+		return m.OldFcmClientEmail(ctx)
+	case alertsettings.FieldFcmPrivateKey:
+		return m.OldFcmPrivateKey(ctx)
 	}
 	return nil, fmt.Errorf("unknown AlertSettings field %s", name)
 }
@@ -3242,6 +3630,55 @@ func (m *AlertSettingsMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetNotifyRecovery(v)
+		return nil
+	case alertsettings.FieldPushEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPushEnabled(v)
+		return nil
+	case alertsettings.FieldFirebaseProjectID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirebaseProjectID(v)
+		return nil
+	case alertsettings.FieldFirebaseAPIKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirebaseAPIKey(v)
+		return nil
+	case alertsettings.FieldFirebaseAppID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirebaseAppID(v)
+		return nil
+	case alertsettings.FieldFirebaseSenderID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirebaseSenderID(v)
+		return nil
+	case alertsettings.FieldFcmClientEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFcmClientEmail(v)
+		return nil
+	case alertsettings.FieldFcmPrivateKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFcmPrivateKey(v)
 		return nil
 	}
 	return fmt.Errorf("unknown AlertSettings field %s", name)
@@ -3321,6 +3758,24 @@ func (m *AlertSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(alertsettings.FieldRecipientEmail) {
 		fields = append(fields, alertsettings.FieldRecipientEmail)
 	}
+	if m.FieldCleared(alertsettings.FieldFirebaseProjectID) {
+		fields = append(fields, alertsettings.FieldFirebaseProjectID)
+	}
+	if m.FieldCleared(alertsettings.FieldFirebaseAPIKey) {
+		fields = append(fields, alertsettings.FieldFirebaseAPIKey)
+	}
+	if m.FieldCleared(alertsettings.FieldFirebaseAppID) {
+		fields = append(fields, alertsettings.FieldFirebaseAppID)
+	}
+	if m.FieldCleared(alertsettings.FieldFirebaseSenderID) {
+		fields = append(fields, alertsettings.FieldFirebaseSenderID)
+	}
+	if m.FieldCleared(alertsettings.FieldFcmClientEmail) {
+		fields = append(fields, alertsettings.FieldFcmClientEmail)
+	}
+	if m.FieldCleared(alertsettings.FieldFcmPrivateKey) {
+		fields = append(fields, alertsettings.FieldFcmPrivateKey)
+	}
 	return fields
 }
 
@@ -3343,6 +3798,24 @@ func (m *AlertSettingsMutation) ClearField(name string) error {
 		return nil
 	case alertsettings.FieldRecipientEmail:
 		m.ClearRecipientEmail()
+		return nil
+	case alertsettings.FieldFirebaseProjectID:
+		m.ClearFirebaseProjectID()
+		return nil
+	case alertsettings.FieldFirebaseAPIKey:
+		m.ClearFirebaseAPIKey()
+		return nil
+	case alertsettings.FieldFirebaseAppID:
+		m.ClearFirebaseAppID()
+		return nil
+	case alertsettings.FieldFirebaseSenderID:
+		m.ClearFirebaseSenderID()
+		return nil
+	case alertsettings.FieldFcmClientEmail:
+		m.ClearFcmClientEmail()
+		return nil
+	case alertsettings.FieldFcmPrivateKey:
+		m.ClearFcmPrivateKey()
 		return nil
 	}
 	return fmt.Errorf("unknown AlertSettings nullable field %s", name)
@@ -3378,6 +3851,27 @@ func (m *AlertSettingsMutation) ResetField(name string) error {
 		return nil
 	case alertsettings.FieldNotifyRecovery:
 		m.ResetNotifyRecovery()
+		return nil
+	case alertsettings.FieldPushEnabled:
+		m.ResetPushEnabled()
+		return nil
+	case alertsettings.FieldFirebaseProjectID:
+		m.ResetFirebaseProjectID()
+		return nil
+	case alertsettings.FieldFirebaseAPIKey:
+		m.ResetFirebaseAPIKey()
+		return nil
+	case alertsettings.FieldFirebaseAppID:
+		m.ResetFirebaseAppID()
+		return nil
+	case alertsettings.FieldFirebaseSenderID:
+		m.ResetFirebaseSenderID()
+		return nil
+	case alertsettings.FieldFcmClientEmail:
+		m.ResetFcmClientEmail()
+		return nil
+	case alertsettings.FieldFcmPrivateKey:
+		m.ResetFcmPrivateKey()
 		return nil
 	}
 	return fmt.Errorf("unknown AlertSettings field %s", name)
@@ -42978,6 +43472,793 @@ func (m *ProxmoxMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ProxmoxMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Proxmox edge %s", name)
+}
+
+// PushDeviceMutation represents an operation that mutates the PushDevice nodes in the graph.
+type PushDeviceMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	token         *string
+	platform      *string
+	device_name   *string
+	app_version   *string
+	owner_id      *int
+	addowner_id   *int
+	disabled      *bool
+	created_at    *time.Time
+	updated_at    *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*PushDevice, error)
+	predicates    []predicate.PushDevice
+}
+
+var _ ent.Mutation = (*PushDeviceMutation)(nil)
+
+// pushdeviceOption allows management of the mutation configuration using functional options.
+type pushdeviceOption func(*PushDeviceMutation)
+
+// newPushDeviceMutation creates new mutation for the PushDevice entity.
+func newPushDeviceMutation(c config, op Op, opts ...pushdeviceOption) *PushDeviceMutation {
+	m := &PushDeviceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePushDevice,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPushDeviceID sets the ID field of the mutation.
+func withPushDeviceID(id int) pushdeviceOption {
+	return func(m *PushDeviceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PushDevice
+		)
+		m.oldValue = func(ctx context.Context) (*PushDevice, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PushDevice.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPushDevice sets the old PushDevice of the mutation.
+func withPushDevice(node *PushDevice) pushdeviceOption {
+	return func(m *PushDeviceMutation) {
+		m.oldValue = func(context.Context) (*PushDevice, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PushDeviceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PushDeviceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of PushDevice entities.
+func (m *PushDeviceMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PushDeviceMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PushDeviceMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PushDevice.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetToken sets the "token" field.
+func (m *PushDeviceMutation) SetToken(s string) {
+	m.token = &s
+}
+
+// Token returns the value of the "token" field in the mutation.
+func (m *PushDeviceMutation) Token() (r string, exists bool) {
+	v := m.token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToken returns the old "token" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldToken(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToken: %w", err)
+	}
+	return oldValue.Token, nil
+}
+
+// ResetToken resets all changes to the "token" field.
+func (m *PushDeviceMutation) ResetToken() {
+	m.token = nil
+}
+
+// SetPlatform sets the "platform" field.
+func (m *PushDeviceMutation) SetPlatform(s string) {
+	m.platform = &s
+}
+
+// Platform returns the value of the "platform" field in the mutation.
+func (m *PushDeviceMutation) Platform() (r string, exists bool) {
+	v := m.platform
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlatform returns the old "platform" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldPlatform(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlatform is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlatform requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlatform: %w", err)
+	}
+	return oldValue.Platform, nil
+}
+
+// ResetPlatform resets all changes to the "platform" field.
+func (m *PushDeviceMutation) ResetPlatform() {
+	m.platform = nil
+}
+
+// SetDeviceName sets the "device_name" field.
+func (m *PushDeviceMutation) SetDeviceName(s string) {
+	m.device_name = &s
+}
+
+// DeviceName returns the value of the "device_name" field in the mutation.
+func (m *PushDeviceMutation) DeviceName() (r string, exists bool) {
+	v := m.device_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeviceName returns the old "device_name" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldDeviceName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeviceName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeviceName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeviceName: %w", err)
+	}
+	return oldValue.DeviceName, nil
+}
+
+// ClearDeviceName clears the value of the "device_name" field.
+func (m *PushDeviceMutation) ClearDeviceName() {
+	m.device_name = nil
+	m.clearedFields[pushdevice.FieldDeviceName] = struct{}{}
+}
+
+// DeviceNameCleared returns if the "device_name" field was cleared in this mutation.
+func (m *PushDeviceMutation) DeviceNameCleared() bool {
+	_, ok := m.clearedFields[pushdevice.FieldDeviceName]
+	return ok
+}
+
+// ResetDeviceName resets all changes to the "device_name" field.
+func (m *PushDeviceMutation) ResetDeviceName() {
+	m.device_name = nil
+	delete(m.clearedFields, pushdevice.FieldDeviceName)
+}
+
+// SetAppVersion sets the "app_version" field.
+func (m *PushDeviceMutation) SetAppVersion(s string) {
+	m.app_version = &s
+}
+
+// AppVersion returns the value of the "app_version" field in the mutation.
+func (m *PushDeviceMutation) AppVersion() (r string, exists bool) {
+	v := m.app_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAppVersion returns the old "app_version" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldAppVersion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAppVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAppVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAppVersion: %w", err)
+	}
+	return oldValue.AppVersion, nil
+}
+
+// ClearAppVersion clears the value of the "app_version" field.
+func (m *PushDeviceMutation) ClearAppVersion() {
+	m.app_version = nil
+	m.clearedFields[pushdevice.FieldAppVersion] = struct{}{}
+}
+
+// AppVersionCleared returns if the "app_version" field was cleared in this mutation.
+func (m *PushDeviceMutation) AppVersionCleared() bool {
+	_, ok := m.clearedFields[pushdevice.FieldAppVersion]
+	return ok
+}
+
+// ResetAppVersion resets all changes to the "app_version" field.
+func (m *PushDeviceMutation) ResetAppVersion() {
+	m.app_version = nil
+	delete(m.clearedFields, pushdevice.FieldAppVersion)
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (m *PushDeviceMutation) SetOwnerID(i int) {
+	m.owner_id = &i
+	m.addowner_id = nil
+}
+
+// OwnerID returns the value of the "owner_id" field in the mutation.
+func (m *PushDeviceMutation) OwnerID() (r int, exists bool) {
+	v := m.owner_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOwnerID returns the old "owner_id" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldOwnerID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOwnerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOwnerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOwnerID: %w", err)
+	}
+	return oldValue.OwnerID, nil
+}
+
+// AddOwnerID adds i to the "owner_id" field.
+func (m *PushDeviceMutation) AddOwnerID(i int) {
+	if m.addowner_id != nil {
+		*m.addowner_id += i
+	} else {
+		m.addowner_id = &i
+	}
+}
+
+// AddedOwnerID returns the value that was added to the "owner_id" field in this mutation.
+func (m *PushDeviceMutation) AddedOwnerID() (r int, exists bool) {
+	v := m.addowner_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOwnerID resets all changes to the "owner_id" field.
+func (m *PushDeviceMutation) ResetOwnerID() {
+	m.owner_id = nil
+	m.addowner_id = nil
+}
+
+// SetDisabled sets the "disabled" field.
+func (m *PushDeviceMutation) SetDisabled(b bool) {
+	m.disabled = &b
+}
+
+// Disabled returns the value of the "disabled" field in the mutation.
+func (m *PushDeviceMutation) Disabled() (r bool, exists bool) {
+	v := m.disabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisabled returns the old "disabled" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldDisabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisabled: %w", err)
+	}
+	return oldValue.Disabled, nil
+}
+
+// ResetDisabled resets all changes to the "disabled" field.
+func (m *PushDeviceMutation) ResetDisabled() {
+	m.disabled = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PushDeviceMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PushDeviceMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PushDeviceMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *PushDeviceMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *PushDeviceMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the PushDevice entity.
+// If the PushDevice object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PushDeviceMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *PushDeviceMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the PushDeviceMutation builder.
+func (m *PushDeviceMutation) Where(ps ...predicate.PushDevice) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PushDeviceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PushDeviceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PushDevice, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PushDeviceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PushDeviceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PushDevice).
+func (m *PushDeviceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PushDeviceMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.token != nil {
+		fields = append(fields, pushdevice.FieldToken)
+	}
+	if m.platform != nil {
+		fields = append(fields, pushdevice.FieldPlatform)
+	}
+	if m.device_name != nil {
+		fields = append(fields, pushdevice.FieldDeviceName)
+	}
+	if m.app_version != nil {
+		fields = append(fields, pushdevice.FieldAppVersion)
+	}
+	if m.owner_id != nil {
+		fields = append(fields, pushdevice.FieldOwnerID)
+	}
+	if m.disabled != nil {
+		fields = append(fields, pushdevice.FieldDisabled)
+	}
+	if m.created_at != nil {
+		fields = append(fields, pushdevice.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, pushdevice.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PushDeviceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case pushdevice.FieldToken:
+		return m.Token()
+	case pushdevice.FieldPlatform:
+		return m.Platform()
+	case pushdevice.FieldDeviceName:
+		return m.DeviceName()
+	case pushdevice.FieldAppVersion:
+		return m.AppVersion()
+	case pushdevice.FieldOwnerID:
+		return m.OwnerID()
+	case pushdevice.FieldDisabled:
+		return m.Disabled()
+	case pushdevice.FieldCreatedAt:
+		return m.CreatedAt()
+	case pushdevice.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PushDeviceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case pushdevice.FieldToken:
+		return m.OldToken(ctx)
+	case pushdevice.FieldPlatform:
+		return m.OldPlatform(ctx)
+	case pushdevice.FieldDeviceName:
+		return m.OldDeviceName(ctx)
+	case pushdevice.FieldAppVersion:
+		return m.OldAppVersion(ctx)
+	case pushdevice.FieldOwnerID:
+		return m.OldOwnerID(ctx)
+	case pushdevice.FieldDisabled:
+		return m.OldDisabled(ctx)
+	case pushdevice.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case pushdevice.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown PushDevice field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PushDeviceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case pushdevice.FieldToken:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToken(v)
+		return nil
+	case pushdevice.FieldPlatform:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlatform(v)
+		return nil
+	case pushdevice.FieldDeviceName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeviceName(v)
+		return nil
+	case pushdevice.FieldAppVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAppVersion(v)
+		return nil
+	case pushdevice.FieldOwnerID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOwnerID(v)
+		return nil
+	case pushdevice.FieldDisabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisabled(v)
+		return nil
+	case pushdevice.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case pushdevice.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PushDevice field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PushDeviceMutation) AddedFields() []string {
+	var fields []string
+	if m.addowner_id != nil {
+		fields = append(fields, pushdevice.FieldOwnerID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PushDeviceMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case pushdevice.FieldOwnerID:
+		return m.AddedOwnerID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PushDeviceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case pushdevice.FieldOwnerID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOwnerID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PushDevice numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PushDeviceMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(pushdevice.FieldDeviceName) {
+		fields = append(fields, pushdevice.FieldDeviceName)
+	}
+	if m.FieldCleared(pushdevice.FieldAppVersion) {
+		fields = append(fields, pushdevice.FieldAppVersion)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PushDeviceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PushDeviceMutation) ClearField(name string) error {
+	switch name {
+	case pushdevice.FieldDeviceName:
+		m.ClearDeviceName()
+		return nil
+	case pushdevice.FieldAppVersion:
+		m.ClearAppVersion()
+		return nil
+	}
+	return fmt.Errorf("unknown PushDevice nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PushDeviceMutation) ResetField(name string) error {
+	switch name {
+	case pushdevice.FieldToken:
+		m.ResetToken()
+		return nil
+	case pushdevice.FieldPlatform:
+		m.ResetPlatform()
+		return nil
+	case pushdevice.FieldDeviceName:
+		m.ResetDeviceName()
+		return nil
+	case pushdevice.FieldAppVersion:
+		m.ResetAppVersion()
+		return nil
+	case pushdevice.FieldOwnerID:
+		m.ResetOwnerID()
+		return nil
+	case pushdevice.FieldDisabled:
+		m.ResetDisabled()
+		return nil
+	case pushdevice.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case pushdevice.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown PushDevice field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PushDeviceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PushDeviceMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PushDeviceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PushDeviceMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PushDeviceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PushDeviceMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PushDeviceMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown PushDevice unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PushDeviceMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown PushDevice edge %s", name)
 }
 
 // QbittorrentMutation represents an operation that mutates the Qbittorrent nodes in the graph.

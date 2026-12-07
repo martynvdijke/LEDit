@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api_client.dart';
+import '../push/notification_controller.dart';
 import '../state.dart';
 
 /// Account and legal settings for the signed-in remote.
@@ -91,6 +94,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final session = ref.watch(sessionControllerProvider).value;
+    final notifications = ref.watch(notificationControllerProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
@@ -117,6 +121,61 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _error!,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Text('Notifications', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: notifications.available
+                        ? SwitchListTile(
+                            secondary: const Icon(
+                              Icons.notifications_outlined,
+                            ),
+                            title: const Text('Alert notifications'),
+                            subtitle: Text(
+                              notifications.enabled
+                                  ? 'This device receives alerts when a source fails or a device goes offline.'
+                                  : 'Get a push notification when a source fails or a device goes offline.',
+                            ),
+                            value: notifications.enabled,
+                            onChanged: notifications.busy
+                                ? null
+                                : (value) => unawaited(
+                                    ref
+                                        .read(
+                                          notificationControllerProvider
+                                              .notifier,
+                                        )
+                                        .setEnabled(value),
+                                  ),
+                          )
+                        : ListTile(
+                            leading: const Icon(
+                              Icons.notifications_off_outlined,
+                            ),
+                            title: const Text('Alert notifications'),
+                            subtitle: Text(
+                              notifications.busy
+                                  ? 'Checking with the server…'
+                                  : 'This server has not configured push notifications.',
+                            ),
+                            trailing: notifications.busy
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                  ),
+                  if (notifications.error.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      notifications.error,
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ],

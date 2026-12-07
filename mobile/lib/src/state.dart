@@ -7,6 +7,7 @@ import 'package:web_socket_channel/io.dart';
 import 'api_client.dart';
 import 'models.dart';
 import 'preview_frame.dart';
+import 'push/push_service.dart';
 
 /// Hosted LEDit instance offered when the user has not chosen a server yet.
 ///
@@ -92,6 +93,18 @@ final apiProvider = Provider<LeditApi?>((ref) {
   final session = ref.watch(sessionControllerProvider).value;
   if (session == null || session.baseUrl.isEmpty) return null;
   return LeditApi(baseUrl: session.baseUrl, headers: session.authHeaders);
+});
+
+/// Push (FCM) service for the active session; null before onboarding.
+///
+/// Rebuilt whenever the server or credentials change, which is what makes
+/// login start Firebase and sign-out drop it.
+final pushServiceProvider = Provider<PushService?>((ref) {
+  final api = ref.watch(apiProvider);
+  if (api == null) return null;
+  final service = PushService(api);
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final devicesProvider = FutureProvider<List<Device>>((ref) async {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import 'models.dart';
+import 'push/push_config.dart';
 
 /// How the app authenticates against the LEDit server.
 ///
@@ -210,6 +211,35 @@ class LeditApi {
   /// Deletes the current account. [confirm] must equal the username exactly.
   Future<void> deleteAccount(String confirm) async {
     await _deleteJson('/api/v1/me', {'confirm': confirm});
+  }
+
+  /// The server's runtime push configuration (`GET /api/v1/push/config`).
+  ///
+  /// Client Firebase options only; the server never exposes the service
+  /// account. A server without push configured answers `{"enabled": false}`.
+  Future<PushConfig> pushConfig() async {
+    final res = await _get('/api/v1/push/config');
+    return PushConfig.fromJson(_decode(res));
+  }
+
+  /// Registers (or refreshes) this device's FCM token for alert delivery.
+  Future<void> registerDevice({
+    required String token,
+    required String platform,
+    required String deviceName,
+    required String appVersion,
+  }) async {
+    await _postJson('/api/v1/push/devices', {
+      'token': token,
+      'platform': platform,
+      'device_name': deviceName,
+      'app_version': appVersion,
+    });
+  }
+
+  /// Forgets a push token, so the device stops receiving alerts.
+  Future<void> unregisterDevice(String token) async {
+    await _deleteJson('/api/v1/push/devices', {'token': token});
   }
 
   Future<List<Device>> devices() async {

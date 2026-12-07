@@ -192,6 +192,140 @@ func (_u *AlertSettingsUpdate) SetNillableNotifyRecovery(v *bool) *AlertSettings
 	return _u
 }
 
+// SetPushEnabled sets the "push_enabled" field.
+func (_u *AlertSettingsUpdate) SetPushEnabled(v bool) *AlertSettingsUpdate {
+	_u.mutation.SetPushEnabled(v)
+	return _u
+}
+
+// SetNillablePushEnabled sets the "push_enabled" field if the given value is not nil.
+func (_u *AlertSettingsUpdate) SetNillablePushEnabled(v *bool) *AlertSettingsUpdate {
+	if v != nil {
+		_u.SetPushEnabled(*v)
+	}
+	return _u
+}
+
+// SetFirebaseProjectID sets the "firebase_project_id" field.
+func (_u *AlertSettingsUpdate) SetFirebaseProjectID(v string) *AlertSettingsUpdate {
+	_u.mutation.SetFirebaseProjectID(v)
+	return _u
+}
+
+// SetNillableFirebaseProjectID sets the "firebase_project_id" field if the given value is not nil.
+func (_u *AlertSettingsUpdate) SetNillableFirebaseProjectID(v *string) *AlertSettingsUpdate {
+	if v != nil {
+		_u.SetFirebaseProjectID(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseProjectID clears the value of the "firebase_project_id" field.
+func (_u *AlertSettingsUpdate) ClearFirebaseProjectID() *AlertSettingsUpdate {
+	_u.mutation.ClearFirebaseProjectID()
+	return _u
+}
+
+// SetFirebaseAPIKey sets the "firebase_api_key" field.
+func (_u *AlertSettingsUpdate) SetFirebaseAPIKey(v string) *AlertSettingsUpdate {
+	_u.mutation.SetFirebaseAPIKey(v)
+	return _u
+}
+
+// SetNillableFirebaseAPIKey sets the "firebase_api_key" field if the given value is not nil.
+func (_u *AlertSettingsUpdate) SetNillableFirebaseAPIKey(v *string) *AlertSettingsUpdate {
+	if v != nil {
+		_u.SetFirebaseAPIKey(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseAPIKey clears the value of the "firebase_api_key" field.
+func (_u *AlertSettingsUpdate) ClearFirebaseAPIKey() *AlertSettingsUpdate {
+	_u.mutation.ClearFirebaseAPIKey()
+	return _u
+}
+
+// SetFirebaseAppID sets the "firebase_app_id" field.
+func (_u *AlertSettingsUpdate) SetFirebaseAppID(v string) *AlertSettingsUpdate {
+	_u.mutation.SetFirebaseAppID(v)
+	return _u
+}
+
+// SetNillableFirebaseAppID sets the "firebase_app_id" field if the given value is not nil.
+func (_u *AlertSettingsUpdate) SetNillableFirebaseAppID(v *string) *AlertSettingsUpdate {
+	if v != nil {
+		_u.SetFirebaseAppID(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseAppID clears the value of the "firebase_app_id" field.
+func (_u *AlertSettingsUpdate) ClearFirebaseAppID() *AlertSettingsUpdate {
+	_u.mutation.ClearFirebaseAppID()
+	return _u
+}
+
+// SetFirebaseSenderID sets the "firebase_sender_id" field.
+func (_u *AlertSettingsUpdate) SetFirebaseSenderID(v string) *AlertSettingsUpdate {
+	_u.mutation.SetFirebaseSenderID(v)
+	return _u
+}
+
+// SetNillableFirebaseSenderID sets the "firebase_sender_id" field if the given value is not nil.
+func (_u *AlertSettingsUpdate) SetNillableFirebaseSenderID(v *string) *AlertSettingsUpdate {
+	if v != nil {
+		_u.SetFirebaseSenderID(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseSenderID clears the value of the "firebase_sender_id" field.
+func (_u *AlertSettingsUpdate) ClearFirebaseSenderID() *AlertSettingsUpdate {
+	_u.mutation.ClearFirebaseSenderID()
+	return _u
+}
+
+// SetFcmClientEmail sets the "fcm_client_email" field.
+func (_u *AlertSettingsUpdate) SetFcmClientEmail(v string) *AlertSettingsUpdate {
+	_u.mutation.SetFcmClientEmail(v)
+	return _u
+}
+
+// SetNillableFcmClientEmail sets the "fcm_client_email" field if the given value is not nil.
+func (_u *AlertSettingsUpdate) SetNillableFcmClientEmail(v *string) *AlertSettingsUpdate {
+	if v != nil {
+		_u.SetFcmClientEmail(*v)
+	}
+	return _u
+}
+
+// ClearFcmClientEmail clears the value of the "fcm_client_email" field.
+func (_u *AlertSettingsUpdate) ClearFcmClientEmail() *AlertSettingsUpdate {
+	_u.mutation.ClearFcmClientEmail()
+	return _u
+}
+
+// SetFcmPrivateKey sets the "fcm_private_key" field.
+func (_u *AlertSettingsUpdate) SetFcmPrivateKey(v string) *AlertSettingsUpdate {
+	_u.mutation.SetFcmPrivateKey(v)
+	return _u
+}
+
+// SetNillableFcmPrivateKey sets the "fcm_private_key" field if the given value is not nil.
+func (_u *AlertSettingsUpdate) SetNillableFcmPrivateKey(v *string) *AlertSettingsUpdate {
+	if v != nil {
+		_u.SetFcmPrivateKey(*v)
+	}
+	return _u
+}
+
+// ClearFcmPrivateKey clears the value of the "fcm_private_key" field.
+func (_u *AlertSettingsUpdate) ClearFcmPrivateKey() *AlertSettingsUpdate {
+	_u.mutation.ClearFcmPrivateKey()
+	return _u
+}
+
 // Mutation returns the AlertSettingsMutation object of the builder.
 func (_u *AlertSettingsUpdate) Mutation() *AlertSettingsMutation {
 	return _u.mutation
@@ -277,6 +411,45 @@ func (_u *AlertSettingsUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.NotifyRecovery(); ok {
 		_spec.SetField(alertsettings.FieldNotifyRecovery, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.PushEnabled(); ok {
+		_spec.SetField(alertsettings.FieldPushEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.FirebaseProjectID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseProjectID, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseProjectIDCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseProjectID, field.TypeString)
+	}
+	if value, ok := _u.mutation.FirebaseAPIKey(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseAPIKey, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseAPIKeyCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseAPIKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.FirebaseAppID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseAppID, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseAppIDCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseAppID, field.TypeString)
+	}
+	if value, ok := _u.mutation.FirebaseSenderID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseSenderID, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseSenderIDCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseSenderID, field.TypeString)
+	}
+	if value, ok := _u.mutation.FcmClientEmail(); ok {
+		_spec.SetField(alertsettings.FieldFcmClientEmail, field.TypeString, value)
+	}
+	if _u.mutation.FcmClientEmailCleared() {
+		_spec.ClearField(alertsettings.FieldFcmClientEmail, field.TypeString)
+	}
+	if value, ok := _u.mutation.FcmPrivateKey(); ok {
+		_spec.SetField(alertsettings.FieldFcmPrivateKey, field.TypeString, value)
+	}
+	if _u.mutation.FcmPrivateKeyCleared() {
+		_spec.ClearField(alertsettings.FieldFcmPrivateKey, field.TypeString)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -463,6 +636,140 @@ func (_u *AlertSettingsUpdateOne) SetNillableNotifyRecovery(v *bool) *AlertSetti
 	return _u
 }
 
+// SetPushEnabled sets the "push_enabled" field.
+func (_u *AlertSettingsUpdateOne) SetPushEnabled(v bool) *AlertSettingsUpdateOne {
+	_u.mutation.SetPushEnabled(v)
+	return _u
+}
+
+// SetNillablePushEnabled sets the "push_enabled" field if the given value is not nil.
+func (_u *AlertSettingsUpdateOne) SetNillablePushEnabled(v *bool) *AlertSettingsUpdateOne {
+	if v != nil {
+		_u.SetPushEnabled(*v)
+	}
+	return _u
+}
+
+// SetFirebaseProjectID sets the "firebase_project_id" field.
+func (_u *AlertSettingsUpdateOne) SetFirebaseProjectID(v string) *AlertSettingsUpdateOne {
+	_u.mutation.SetFirebaseProjectID(v)
+	return _u
+}
+
+// SetNillableFirebaseProjectID sets the "firebase_project_id" field if the given value is not nil.
+func (_u *AlertSettingsUpdateOne) SetNillableFirebaseProjectID(v *string) *AlertSettingsUpdateOne {
+	if v != nil {
+		_u.SetFirebaseProjectID(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseProjectID clears the value of the "firebase_project_id" field.
+func (_u *AlertSettingsUpdateOne) ClearFirebaseProjectID() *AlertSettingsUpdateOne {
+	_u.mutation.ClearFirebaseProjectID()
+	return _u
+}
+
+// SetFirebaseAPIKey sets the "firebase_api_key" field.
+func (_u *AlertSettingsUpdateOne) SetFirebaseAPIKey(v string) *AlertSettingsUpdateOne {
+	_u.mutation.SetFirebaseAPIKey(v)
+	return _u
+}
+
+// SetNillableFirebaseAPIKey sets the "firebase_api_key" field if the given value is not nil.
+func (_u *AlertSettingsUpdateOne) SetNillableFirebaseAPIKey(v *string) *AlertSettingsUpdateOne {
+	if v != nil {
+		_u.SetFirebaseAPIKey(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseAPIKey clears the value of the "firebase_api_key" field.
+func (_u *AlertSettingsUpdateOne) ClearFirebaseAPIKey() *AlertSettingsUpdateOne {
+	_u.mutation.ClearFirebaseAPIKey()
+	return _u
+}
+
+// SetFirebaseAppID sets the "firebase_app_id" field.
+func (_u *AlertSettingsUpdateOne) SetFirebaseAppID(v string) *AlertSettingsUpdateOne {
+	_u.mutation.SetFirebaseAppID(v)
+	return _u
+}
+
+// SetNillableFirebaseAppID sets the "firebase_app_id" field if the given value is not nil.
+func (_u *AlertSettingsUpdateOne) SetNillableFirebaseAppID(v *string) *AlertSettingsUpdateOne {
+	if v != nil {
+		_u.SetFirebaseAppID(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseAppID clears the value of the "firebase_app_id" field.
+func (_u *AlertSettingsUpdateOne) ClearFirebaseAppID() *AlertSettingsUpdateOne {
+	_u.mutation.ClearFirebaseAppID()
+	return _u
+}
+
+// SetFirebaseSenderID sets the "firebase_sender_id" field.
+func (_u *AlertSettingsUpdateOne) SetFirebaseSenderID(v string) *AlertSettingsUpdateOne {
+	_u.mutation.SetFirebaseSenderID(v)
+	return _u
+}
+
+// SetNillableFirebaseSenderID sets the "firebase_sender_id" field if the given value is not nil.
+func (_u *AlertSettingsUpdateOne) SetNillableFirebaseSenderID(v *string) *AlertSettingsUpdateOne {
+	if v != nil {
+		_u.SetFirebaseSenderID(*v)
+	}
+	return _u
+}
+
+// ClearFirebaseSenderID clears the value of the "firebase_sender_id" field.
+func (_u *AlertSettingsUpdateOne) ClearFirebaseSenderID() *AlertSettingsUpdateOne {
+	_u.mutation.ClearFirebaseSenderID()
+	return _u
+}
+
+// SetFcmClientEmail sets the "fcm_client_email" field.
+func (_u *AlertSettingsUpdateOne) SetFcmClientEmail(v string) *AlertSettingsUpdateOne {
+	_u.mutation.SetFcmClientEmail(v)
+	return _u
+}
+
+// SetNillableFcmClientEmail sets the "fcm_client_email" field if the given value is not nil.
+func (_u *AlertSettingsUpdateOne) SetNillableFcmClientEmail(v *string) *AlertSettingsUpdateOne {
+	if v != nil {
+		_u.SetFcmClientEmail(*v)
+	}
+	return _u
+}
+
+// ClearFcmClientEmail clears the value of the "fcm_client_email" field.
+func (_u *AlertSettingsUpdateOne) ClearFcmClientEmail() *AlertSettingsUpdateOne {
+	_u.mutation.ClearFcmClientEmail()
+	return _u
+}
+
+// SetFcmPrivateKey sets the "fcm_private_key" field.
+func (_u *AlertSettingsUpdateOne) SetFcmPrivateKey(v string) *AlertSettingsUpdateOne {
+	_u.mutation.SetFcmPrivateKey(v)
+	return _u
+}
+
+// SetNillableFcmPrivateKey sets the "fcm_private_key" field if the given value is not nil.
+func (_u *AlertSettingsUpdateOne) SetNillableFcmPrivateKey(v *string) *AlertSettingsUpdateOne {
+	if v != nil {
+		_u.SetFcmPrivateKey(*v)
+	}
+	return _u
+}
+
+// ClearFcmPrivateKey clears the value of the "fcm_private_key" field.
+func (_u *AlertSettingsUpdateOne) ClearFcmPrivateKey() *AlertSettingsUpdateOne {
+	_u.mutation.ClearFcmPrivateKey()
+	return _u
+}
+
 // Mutation returns the AlertSettingsMutation object of the builder.
 func (_u *AlertSettingsUpdateOne) Mutation() *AlertSettingsMutation {
 	return _u.mutation
@@ -578,6 +885,45 @@ func (_u *AlertSettingsUpdateOne) sqlSave(ctx context.Context) (_node *AlertSett
 	}
 	if value, ok := _u.mutation.NotifyRecovery(); ok {
 		_spec.SetField(alertsettings.FieldNotifyRecovery, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.PushEnabled(); ok {
+		_spec.SetField(alertsettings.FieldPushEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.FirebaseProjectID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseProjectID, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseProjectIDCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseProjectID, field.TypeString)
+	}
+	if value, ok := _u.mutation.FirebaseAPIKey(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseAPIKey, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseAPIKeyCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseAPIKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.FirebaseAppID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseAppID, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseAppIDCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseAppID, field.TypeString)
+	}
+	if value, ok := _u.mutation.FirebaseSenderID(); ok {
+		_spec.SetField(alertsettings.FieldFirebaseSenderID, field.TypeString, value)
+	}
+	if _u.mutation.FirebaseSenderIDCleared() {
+		_spec.ClearField(alertsettings.FieldFirebaseSenderID, field.TypeString)
+	}
+	if value, ok := _u.mutation.FcmClientEmail(); ok {
+		_spec.SetField(alertsettings.FieldFcmClientEmail, field.TypeString, value)
+	}
+	if _u.mutation.FcmClientEmailCleared() {
+		_spec.ClearField(alertsettings.FieldFcmClientEmail, field.TypeString)
+	}
+	if value, ok := _u.mutation.FcmPrivateKey(); ok {
+		_spec.SetField(alertsettings.FieldFcmPrivateKey, field.TypeString, value)
+	}
+	if _u.mutation.FcmPrivateKeyCleared() {
+		_spec.ClearField(alertsettings.FieldFcmPrivateKey, field.TypeString)
 	}
 	_node = &AlertSettings{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -33,7 +33,21 @@ type AlertSettings struct {
 	// StaleMultiplier holds the value of the "stale_multiplier" field.
 	StaleMultiplier int `json:"stale_multiplier,omitempty"`
 	// NotifyRecovery holds the value of the "notify_recovery" field.
-	NotifyRecovery                  bool `json:"notify_recovery,omitempty"`
+	NotifyRecovery bool `json:"notify_recovery,omitempty"`
+	// PushEnabled holds the value of the "push_enabled" field.
+	PushEnabled bool `json:"push_enabled,omitempty"`
+	// FirebaseProjectID holds the value of the "firebase_project_id" field.
+	FirebaseProjectID string `json:"firebase_project_id,omitempty"`
+	// FirebaseAPIKey holds the value of the "firebase_api_key" field.
+	FirebaseAPIKey string `json:"firebase_api_key,omitempty"`
+	// FirebaseAppID holds the value of the "firebase_app_id" field.
+	FirebaseAppID string `json:"firebase_app_id,omitempty"`
+	// FirebaseSenderID holds the value of the "firebase_sender_id" field.
+	FirebaseSenderID string `json:"firebase_sender_id,omitempty"`
+	// FcmClientEmail holds the value of the "fcm_client_email" field.
+	FcmClientEmail string `json:"fcm_client_email,omitempty"`
+	// FcmPrivateKey holds the value of the "fcm_private_key" field.
+	FcmPrivateKey                   string `json:"fcm_private_key,omitempty"`
 	general_settings_alert_settings *int
 	selectValues                    sql.SelectValues
 }
@@ -43,11 +57,11 @@ func (*AlertSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case alertsettings.FieldGotifyEnabled, alertsettings.FieldEmailEnabled, alertsettings.FieldNotifyRecovery:
+		case alertsettings.FieldGotifyEnabled, alertsettings.FieldEmailEnabled, alertsettings.FieldNotifyRecovery, alertsettings.FieldPushEnabled:
 			values[i] = new(sql.NullBool)
 		case alertsettings.FieldID, alertsettings.FieldFailureThreshold, alertsettings.FieldCooldownMinutes, alertsettings.FieldStaleMultiplier:
 			values[i] = new(sql.NullInt64)
-		case alertsettings.FieldGotifyURL, alertsettings.FieldGotifyToken, alertsettings.FieldRecipientEmail:
+		case alertsettings.FieldGotifyURL, alertsettings.FieldGotifyToken, alertsettings.FieldRecipientEmail, alertsettings.FieldFirebaseProjectID, alertsettings.FieldFirebaseAPIKey, alertsettings.FieldFirebaseAppID, alertsettings.FieldFirebaseSenderID, alertsettings.FieldFcmClientEmail, alertsettings.FieldFcmPrivateKey:
 			values[i] = new(sql.NullString)
 		case alertsettings.ForeignKeys[0]: // general_settings_alert_settings
 			values[i] = new(sql.NullInt64)
@@ -126,6 +140,48 @@ func (_m *AlertSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.NotifyRecovery = value.Bool
 			}
+		case alertsettings.FieldPushEnabled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field push_enabled", values[i])
+			} else if value.Valid {
+				_m.PushEnabled = value.Bool
+			}
+		case alertsettings.FieldFirebaseProjectID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field firebase_project_id", values[i])
+			} else if value.Valid {
+				_m.FirebaseProjectID = value.String
+			}
+		case alertsettings.FieldFirebaseAPIKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field firebase_api_key", values[i])
+			} else if value.Valid {
+				_m.FirebaseAPIKey = value.String
+			}
+		case alertsettings.FieldFirebaseAppID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field firebase_app_id", values[i])
+			} else if value.Valid {
+				_m.FirebaseAppID = value.String
+			}
+		case alertsettings.FieldFirebaseSenderID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field firebase_sender_id", values[i])
+			} else if value.Valid {
+				_m.FirebaseSenderID = value.String
+			}
+		case alertsettings.FieldFcmClientEmail:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field fcm_client_email", values[i])
+			} else if value.Valid {
+				_m.FcmClientEmail = value.String
+			}
+		case alertsettings.FieldFcmPrivateKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field fcm_private_key", values[i])
+			} else if value.Valid {
+				_m.FcmPrivateKey = value.String
+			}
 		case alertsettings.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for edge-field general_settings_alert_settings", value)
@@ -195,6 +251,27 @@ func (_m *AlertSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("notify_recovery=")
 	builder.WriteString(fmt.Sprintf("%v", _m.NotifyRecovery))
+	builder.WriteString(", ")
+	builder.WriteString("push_enabled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PushEnabled))
+	builder.WriteString(", ")
+	builder.WriteString("firebase_project_id=")
+	builder.WriteString(_m.FirebaseProjectID)
+	builder.WriteString(", ")
+	builder.WriteString("firebase_api_key=")
+	builder.WriteString(_m.FirebaseAPIKey)
+	builder.WriteString(", ")
+	builder.WriteString("firebase_app_id=")
+	builder.WriteString(_m.FirebaseAppID)
+	builder.WriteString(", ")
+	builder.WriteString("firebase_sender_id=")
+	builder.WriteString(_m.FirebaseSenderID)
+	builder.WriteString(", ")
+	builder.WriteString("fcm_client_email=")
+	builder.WriteString(_m.FcmClientEmail)
+	builder.WriteString(", ")
+	builder.WriteString("fcm_private_key=")
+	builder.WriteString(_m.FcmPrivateKey)
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -98,6 +98,41 @@ func NotifyRecovery(v bool) predicate.AlertSettings {
 	return predicate.AlertSettings(sql.FieldEQ(FieldNotifyRecovery, v))
 }
 
+// PushEnabled applies equality check predicate on the "push_enabled" field. It's identical to PushEnabledEQ.
+func PushEnabled(v bool) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldPushEnabled, v))
+}
+
+// FirebaseProjectID applies equality check predicate on the "firebase_project_id" field. It's identical to FirebaseProjectIDEQ.
+func FirebaseProjectID(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseProjectID, v))
+}
+
+// FirebaseAPIKey applies equality check predicate on the "firebase_api_key" field. It's identical to FirebaseAPIKeyEQ.
+func FirebaseAPIKey(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAppID applies equality check predicate on the "firebase_app_id" field. It's identical to FirebaseAppIDEQ.
+func FirebaseAppID(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseAppID, v))
+}
+
+// FirebaseSenderID applies equality check predicate on the "firebase_sender_id" field. It's identical to FirebaseSenderIDEQ.
+func FirebaseSenderID(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseSenderID, v))
+}
+
+// FcmClientEmail applies equality check predicate on the "fcm_client_email" field. It's identical to FcmClientEmailEQ.
+func FcmClientEmail(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFcmClientEmail, v))
+}
+
+// FcmPrivateKey applies equality check predicate on the "fcm_private_key" field. It's identical to FcmPrivateKeyEQ.
+func FcmPrivateKey(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFcmPrivateKey, v))
+}
+
 // GotifyEnabledEQ applies the EQ predicate on the "gotify_enabled" field.
 func GotifyEnabledEQ(v bool) predicate.AlertSettings {
 	return predicate.AlertSettings(sql.FieldEQ(FieldGotifyEnabled, v))
@@ -471,6 +506,466 @@ func NotifyRecoveryEQ(v bool) predicate.AlertSettings {
 // NotifyRecoveryNEQ applies the NEQ predicate on the "notify_recovery" field.
 func NotifyRecoveryNEQ(v bool) predicate.AlertSettings {
 	return predicate.AlertSettings(sql.FieldNEQ(FieldNotifyRecovery, v))
+}
+
+// PushEnabledEQ applies the EQ predicate on the "push_enabled" field.
+func PushEnabledEQ(v bool) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldPushEnabled, v))
+}
+
+// PushEnabledNEQ applies the NEQ predicate on the "push_enabled" field.
+func PushEnabledNEQ(v bool) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNEQ(FieldPushEnabled, v))
+}
+
+// FirebaseProjectIDEQ applies the EQ predicate on the "firebase_project_id" field.
+func FirebaseProjectIDEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDNEQ applies the NEQ predicate on the "firebase_project_id" field.
+func FirebaseProjectIDNEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNEQ(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDIn applies the In predicate on the "firebase_project_id" field.
+func FirebaseProjectIDIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIn(FieldFirebaseProjectID, vs...))
+}
+
+// FirebaseProjectIDNotIn applies the NotIn predicate on the "firebase_project_id" field.
+func FirebaseProjectIDNotIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotIn(FieldFirebaseProjectID, vs...))
+}
+
+// FirebaseProjectIDGT applies the GT predicate on the "firebase_project_id" field.
+func FirebaseProjectIDGT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGT(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDGTE applies the GTE predicate on the "firebase_project_id" field.
+func FirebaseProjectIDGTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGTE(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDLT applies the LT predicate on the "firebase_project_id" field.
+func FirebaseProjectIDLT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLT(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDLTE applies the LTE predicate on the "firebase_project_id" field.
+func FirebaseProjectIDLTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLTE(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDContains applies the Contains predicate on the "firebase_project_id" field.
+func FirebaseProjectIDContains(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContains(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDHasPrefix applies the HasPrefix predicate on the "firebase_project_id" field.
+func FirebaseProjectIDHasPrefix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasPrefix(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDHasSuffix applies the HasSuffix predicate on the "firebase_project_id" field.
+func FirebaseProjectIDHasSuffix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasSuffix(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDIsNil applies the IsNil predicate on the "firebase_project_id" field.
+func FirebaseProjectIDIsNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIsNull(FieldFirebaseProjectID))
+}
+
+// FirebaseProjectIDNotNil applies the NotNil predicate on the "firebase_project_id" field.
+func FirebaseProjectIDNotNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotNull(FieldFirebaseProjectID))
+}
+
+// FirebaseProjectIDEqualFold applies the EqualFold predicate on the "firebase_project_id" field.
+func FirebaseProjectIDEqualFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEqualFold(FieldFirebaseProjectID, v))
+}
+
+// FirebaseProjectIDContainsFold applies the ContainsFold predicate on the "firebase_project_id" field.
+func FirebaseProjectIDContainsFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContainsFold(FieldFirebaseProjectID, v))
+}
+
+// FirebaseAPIKeyEQ applies the EQ predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyNEQ applies the NEQ predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyNEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNEQ(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyIn applies the In predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIn(FieldFirebaseAPIKey, vs...))
+}
+
+// FirebaseAPIKeyNotIn applies the NotIn predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyNotIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotIn(FieldFirebaseAPIKey, vs...))
+}
+
+// FirebaseAPIKeyGT applies the GT predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyGT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGT(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyGTE applies the GTE predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyGTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGTE(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyLT applies the LT predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyLT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLT(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyLTE applies the LTE predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyLTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLTE(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyContains applies the Contains predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyContains(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContains(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyHasPrefix applies the HasPrefix predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyHasPrefix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasPrefix(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyHasSuffix applies the HasSuffix predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyHasSuffix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasSuffix(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyIsNil applies the IsNil predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyIsNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIsNull(FieldFirebaseAPIKey))
+}
+
+// FirebaseAPIKeyNotNil applies the NotNil predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyNotNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotNull(FieldFirebaseAPIKey))
+}
+
+// FirebaseAPIKeyEqualFold applies the EqualFold predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyEqualFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEqualFold(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAPIKeyContainsFold applies the ContainsFold predicate on the "firebase_api_key" field.
+func FirebaseAPIKeyContainsFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContainsFold(FieldFirebaseAPIKey, v))
+}
+
+// FirebaseAppIDEQ applies the EQ predicate on the "firebase_app_id" field.
+func FirebaseAppIDEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDNEQ applies the NEQ predicate on the "firebase_app_id" field.
+func FirebaseAppIDNEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNEQ(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDIn applies the In predicate on the "firebase_app_id" field.
+func FirebaseAppIDIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIn(FieldFirebaseAppID, vs...))
+}
+
+// FirebaseAppIDNotIn applies the NotIn predicate on the "firebase_app_id" field.
+func FirebaseAppIDNotIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotIn(FieldFirebaseAppID, vs...))
+}
+
+// FirebaseAppIDGT applies the GT predicate on the "firebase_app_id" field.
+func FirebaseAppIDGT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGT(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDGTE applies the GTE predicate on the "firebase_app_id" field.
+func FirebaseAppIDGTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGTE(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDLT applies the LT predicate on the "firebase_app_id" field.
+func FirebaseAppIDLT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLT(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDLTE applies the LTE predicate on the "firebase_app_id" field.
+func FirebaseAppIDLTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLTE(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDContains applies the Contains predicate on the "firebase_app_id" field.
+func FirebaseAppIDContains(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContains(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDHasPrefix applies the HasPrefix predicate on the "firebase_app_id" field.
+func FirebaseAppIDHasPrefix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasPrefix(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDHasSuffix applies the HasSuffix predicate on the "firebase_app_id" field.
+func FirebaseAppIDHasSuffix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasSuffix(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDIsNil applies the IsNil predicate on the "firebase_app_id" field.
+func FirebaseAppIDIsNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIsNull(FieldFirebaseAppID))
+}
+
+// FirebaseAppIDNotNil applies the NotNil predicate on the "firebase_app_id" field.
+func FirebaseAppIDNotNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotNull(FieldFirebaseAppID))
+}
+
+// FirebaseAppIDEqualFold applies the EqualFold predicate on the "firebase_app_id" field.
+func FirebaseAppIDEqualFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEqualFold(FieldFirebaseAppID, v))
+}
+
+// FirebaseAppIDContainsFold applies the ContainsFold predicate on the "firebase_app_id" field.
+func FirebaseAppIDContainsFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContainsFold(FieldFirebaseAppID, v))
+}
+
+// FirebaseSenderIDEQ applies the EQ predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDNEQ applies the NEQ predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDNEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNEQ(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDIn applies the In predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIn(FieldFirebaseSenderID, vs...))
+}
+
+// FirebaseSenderIDNotIn applies the NotIn predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDNotIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotIn(FieldFirebaseSenderID, vs...))
+}
+
+// FirebaseSenderIDGT applies the GT predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDGT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGT(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDGTE applies the GTE predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDGTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGTE(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDLT applies the LT predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDLT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLT(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDLTE applies the LTE predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDLTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLTE(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDContains applies the Contains predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDContains(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContains(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDHasPrefix applies the HasPrefix predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDHasPrefix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasPrefix(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDHasSuffix applies the HasSuffix predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDHasSuffix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasSuffix(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDIsNil applies the IsNil predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDIsNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIsNull(FieldFirebaseSenderID))
+}
+
+// FirebaseSenderIDNotNil applies the NotNil predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDNotNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotNull(FieldFirebaseSenderID))
+}
+
+// FirebaseSenderIDEqualFold applies the EqualFold predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDEqualFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEqualFold(FieldFirebaseSenderID, v))
+}
+
+// FirebaseSenderIDContainsFold applies the ContainsFold predicate on the "firebase_sender_id" field.
+func FirebaseSenderIDContainsFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContainsFold(FieldFirebaseSenderID, v))
+}
+
+// FcmClientEmailEQ applies the EQ predicate on the "fcm_client_email" field.
+func FcmClientEmailEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailNEQ applies the NEQ predicate on the "fcm_client_email" field.
+func FcmClientEmailNEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNEQ(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailIn applies the In predicate on the "fcm_client_email" field.
+func FcmClientEmailIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIn(FieldFcmClientEmail, vs...))
+}
+
+// FcmClientEmailNotIn applies the NotIn predicate on the "fcm_client_email" field.
+func FcmClientEmailNotIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotIn(FieldFcmClientEmail, vs...))
+}
+
+// FcmClientEmailGT applies the GT predicate on the "fcm_client_email" field.
+func FcmClientEmailGT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGT(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailGTE applies the GTE predicate on the "fcm_client_email" field.
+func FcmClientEmailGTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGTE(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailLT applies the LT predicate on the "fcm_client_email" field.
+func FcmClientEmailLT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLT(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailLTE applies the LTE predicate on the "fcm_client_email" field.
+func FcmClientEmailLTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLTE(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailContains applies the Contains predicate on the "fcm_client_email" field.
+func FcmClientEmailContains(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContains(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailHasPrefix applies the HasPrefix predicate on the "fcm_client_email" field.
+func FcmClientEmailHasPrefix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasPrefix(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailHasSuffix applies the HasSuffix predicate on the "fcm_client_email" field.
+func FcmClientEmailHasSuffix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasSuffix(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailIsNil applies the IsNil predicate on the "fcm_client_email" field.
+func FcmClientEmailIsNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIsNull(FieldFcmClientEmail))
+}
+
+// FcmClientEmailNotNil applies the NotNil predicate on the "fcm_client_email" field.
+func FcmClientEmailNotNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotNull(FieldFcmClientEmail))
+}
+
+// FcmClientEmailEqualFold applies the EqualFold predicate on the "fcm_client_email" field.
+func FcmClientEmailEqualFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEqualFold(FieldFcmClientEmail, v))
+}
+
+// FcmClientEmailContainsFold applies the ContainsFold predicate on the "fcm_client_email" field.
+func FcmClientEmailContainsFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContainsFold(FieldFcmClientEmail, v))
+}
+
+// FcmPrivateKeyEQ applies the EQ predicate on the "fcm_private_key" field.
+func FcmPrivateKeyEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEQ(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyNEQ applies the NEQ predicate on the "fcm_private_key" field.
+func FcmPrivateKeyNEQ(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNEQ(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyIn applies the In predicate on the "fcm_private_key" field.
+func FcmPrivateKeyIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIn(FieldFcmPrivateKey, vs...))
+}
+
+// FcmPrivateKeyNotIn applies the NotIn predicate on the "fcm_private_key" field.
+func FcmPrivateKeyNotIn(vs ...string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotIn(FieldFcmPrivateKey, vs...))
+}
+
+// FcmPrivateKeyGT applies the GT predicate on the "fcm_private_key" field.
+func FcmPrivateKeyGT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGT(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyGTE applies the GTE predicate on the "fcm_private_key" field.
+func FcmPrivateKeyGTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldGTE(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyLT applies the LT predicate on the "fcm_private_key" field.
+func FcmPrivateKeyLT(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLT(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyLTE applies the LTE predicate on the "fcm_private_key" field.
+func FcmPrivateKeyLTE(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldLTE(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyContains applies the Contains predicate on the "fcm_private_key" field.
+func FcmPrivateKeyContains(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContains(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyHasPrefix applies the HasPrefix predicate on the "fcm_private_key" field.
+func FcmPrivateKeyHasPrefix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasPrefix(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyHasSuffix applies the HasSuffix predicate on the "fcm_private_key" field.
+func FcmPrivateKeyHasSuffix(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldHasSuffix(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyIsNil applies the IsNil predicate on the "fcm_private_key" field.
+func FcmPrivateKeyIsNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldIsNull(FieldFcmPrivateKey))
+}
+
+// FcmPrivateKeyNotNil applies the NotNil predicate on the "fcm_private_key" field.
+func FcmPrivateKeyNotNil() predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldNotNull(FieldFcmPrivateKey))
+}
+
+// FcmPrivateKeyEqualFold applies the EqualFold predicate on the "fcm_private_key" field.
+func FcmPrivateKeyEqualFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldEqualFold(FieldFcmPrivateKey, v))
+}
+
+// FcmPrivateKeyContainsFold applies the ContainsFold predicate on the "fcm_private_key" field.
+func FcmPrivateKeyContainsFold(v string) predicate.AlertSettings {
+	return predicate.AlertSettings(sql.FieldContainsFold(FieldFcmPrivateKey, v))
 }
 
 // And groups predicates with the AND operator between them.

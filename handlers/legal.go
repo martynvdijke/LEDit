@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"ledit/ent"
 	"ledit/ent/apitoken"
+	"ledit/ent/pushdevice"
 	"ledit/internal/account"
 )
 
@@ -298,8 +299,19 @@ func (s *Server) APIMeDelete(c *gin.Context) {
 // accountExport is the user's own data. Secrets are never included: tokens
 // appear as metadata only, exactly as they do in the token listing.
 type accountExport struct {
-	Profile profileExport      `json:"profile"`
-	Tokens  []accountTokenView `json:"api_tokens"`
+	Profile     profileExport           `json:"profile"`
+	Tokens      []accountTokenView      `json:"api_tokens"`
+	PushDevices []accountPushDeviceView `json:"push_devices"`
+}
+
+// accountPushDeviceView names a registered phone without exposing the FCM
+// token itself: the token is a credential, not a label.
+type accountPushDeviceView struct {
+	Platform   string    `json:"platform"`
+	DeviceName string    `json:"device_name"`
+	AppVersion string    `json:"app_version"`
+	CreatedAt  time.Time `json:"created_at"`
+	Disabled   bool      `json:"disabled"`
 }
 
 type profileExport struct {
@@ -340,7 +352,8 @@ func (s *Server) APIMeExport(c *gin.Context) {
 			CreatedAt:   u.CreatedAt,
 			LastLoginAt: u.LastLoginAt,
 		},
-		Tokens: []accountTokenView{},
+		Tokens:      []accountTokenView{},
+		PushDevices: []accountPushDeviceView{},
 	}
 	tokens, err := s.DB.ApiToken.Query().
 		Where(apitoken.OwnerIDEQ(u.ID)).
@@ -357,6 +370,21 @@ func (s *Server) APIMeExport(c *gin.Context) {
 				ExpiresAt:  t.ExpiresAt,
 				RevokedAt:  t.RevokedAt,
 				LastUsedAt: t.LastUsedAt,
+			})
+		}
+	}
+	devices, err := s.DB.PushDevice.Query().
+		Where(pushdevice.OwnerIDEQ(u.ID)).
+		Order(ent.Desc(pushdevice.FieldCreatedAt)).
+		All(c.Request.Context())
+	if err == nil {
+		for _, d := range devices {
+			out.PushDevices = append(out.PushDevices, accountPushDeviceView{
+				Platform:   d.Platform,
+				DeviceName: d.DeviceName,
+				AppVersion: d.AppVersion,
+				CreatedAt:  d.CreatedAt,
+				Disabled:   d.Disabled,
 			})
 		}
 	}

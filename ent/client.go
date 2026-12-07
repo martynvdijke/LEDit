@@ -65,6 +65,7 @@ import (
 	"ledit/ent/pixelart"
 	"ledit/ent/playlist"
 	"ledit/ent/proxmox"
+	"ledit/ent/pushdevice"
 	"ledit/ent/qbittorrent"
 	"ledit/ent/qrcode"
 	"ledit/ent/radarr"
@@ -216,6 +217,8 @@ type Client struct {
 	Playlist *PlaylistClient
 	// Proxmox is the client for interacting with the Proxmox builders.
 	Proxmox *ProxmoxClient
+	// PushDevice is the client for interacting with the PushDevice builders.
+	PushDevice *PushDeviceClient
 	// Qbittorrent is the client for interacting with the Qbittorrent builders.
 	Qbittorrent *QbittorrentClient
 	// Qrcode is the client for interacting with the Qrcode builders.
@@ -343,6 +346,7 @@ func (c *Client) init() {
 	c.PixelArt = NewPixelArtClient(c.config)
 	c.Playlist = NewPlaylistClient(c.config)
 	c.Proxmox = NewProxmoxClient(c.config)
+	c.PushDevice = NewPushDeviceClient(c.config)
 	c.Qbittorrent = NewQbittorrentClient(c.config)
 	c.Qrcode = NewQrcodeClient(c.config)
 	c.Radarr = NewRadarrClient(c.config)
@@ -520,6 +524,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		PixelArt:           NewPixelArtClient(cfg),
 		Playlist:           NewPlaylistClient(cfg),
 		Proxmox:            NewProxmoxClient(cfg),
+		PushDevice:         NewPushDeviceClient(cfg),
 		Qbittorrent:        NewQbittorrentClient(cfg),
 		Qrcode:             NewQrcodeClient(cfg),
 		Radarr:             NewRadarrClient(cfg),
@@ -624,6 +629,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		PixelArt:           NewPixelArtClient(cfg),
 		Playlist:           NewPlaylistClient(cfg),
 		Proxmox:            NewProxmoxClient(cfg),
+		PushDevice:         NewPushDeviceClient(cfg),
 		Qbittorrent:        NewQbittorrentClient(cfg),
 		Qrcode:             NewQrcodeClient(cfg),
 		Radarr:             NewRadarrClient(cfg),
@@ -695,12 +701,12 @@ func (c *Client) Use(hooks ...Hook) {
 		c.LogSettings, c.MPD, c.MQTTSettings, c.MatrixLayout, c.NewsFeed,
 		c.Notification, c.NowPlayingSource, c.OutboundSettings, c.OutboundWebhook,
 		c.Overseerr, c.Parcel, c.PiHole, c.PixelArt, c.Playlist, c.Proxmox,
-		c.Qbittorrent, c.Qrcode, c.Radarr, c.RssFeed, c.Sabnzbd, c.Scene, c.Schedule,
-		c.Sonarr, c.Speedtest, c.Sports, c.Stock, c.SunMoon, c.TelegramSettings,
-		c.TextSlide, c.Theme, c.ThemeAssignment, c.TimelapseFrame, c.Transit,
-		c.Transmission, c.UmamiSettings, c.Untappd, c.Uptime, c.UptimeKuma, c.User,
-		c.Video, c.WakeAlarm, c.Waste, c.Weather, c.WebSession, c.WebhookSettings,
-		c.Zigbee2MQTT,
+		c.PushDevice, c.Qbittorrent, c.Qrcode, c.Radarr, c.RssFeed, c.Sabnzbd, c.Scene,
+		c.Schedule, c.Sonarr, c.Speedtest, c.Sports, c.Stock, c.SunMoon,
+		c.TelegramSettings, c.TextSlide, c.Theme, c.ThemeAssignment, c.TimelapseFrame,
+		c.Transit, c.Transmission, c.UmamiSettings, c.Untappd, c.Uptime, c.UptimeKuma,
+		c.User, c.Video, c.WakeAlarm, c.Waste, c.Weather, c.WebSession,
+		c.WebhookSettings, c.Zigbee2MQTT,
 	} {
 		n.Use(hooks...)
 	}
@@ -721,12 +727,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.LogSettings, c.MPD, c.MQTTSettings, c.MatrixLayout, c.NewsFeed,
 		c.Notification, c.NowPlayingSource, c.OutboundSettings, c.OutboundWebhook,
 		c.Overseerr, c.Parcel, c.PiHole, c.PixelArt, c.Playlist, c.Proxmox,
-		c.Qbittorrent, c.Qrcode, c.Radarr, c.RssFeed, c.Sabnzbd, c.Scene, c.Schedule,
-		c.Sonarr, c.Speedtest, c.Sports, c.Stock, c.SunMoon, c.TelegramSettings,
-		c.TextSlide, c.Theme, c.ThemeAssignment, c.TimelapseFrame, c.Transit,
-		c.Transmission, c.UmamiSettings, c.Untappd, c.Uptime, c.UptimeKuma, c.User,
-		c.Video, c.WakeAlarm, c.Waste, c.Weather, c.WebSession, c.WebhookSettings,
-		c.Zigbee2MQTT,
+		c.PushDevice, c.Qbittorrent, c.Qrcode, c.Radarr, c.RssFeed, c.Sabnzbd, c.Scene,
+		c.Schedule, c.Sonarr, c.Speedtest, c.Sports, c.Stock, c.SunMoon,
+		c.TelegramSettings, c.TextSlide, c.Theme, c.ThemeAssignment, c.TimelapseFrame,
+		c.Transit, c.Transmission, c.UmamiSettings, c.Untappd, c.Uptime, c.UptimeKuma,
+		c.User, c.Video, c.WakeAlarm, c.Waste, c.Weather, c.WebSession,
+		c.WebhookSettings, c.Zigbee2MQTT,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -843,6 +849,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Playlist.mutate(ctx, m)
 	case *ProxmoxMutation:
 		return c.Proxmox.mutate(ctx, m)
+	case *PushDeviceMutation:
+		return c.PushDevice.mutate(ctx, m)
 	case *QbittorrentMutation:
 		return c.Qbittorrent.mutate(ctx, m)
 	case *QrcodeMutation:
@@ -9052,6 +9060,139 @@ func (c *ProxmoxClient) mutate(ctx context.Context, m *ProxmoxMutation) (Value, 
 	}
 }
 
+// PushDeviceClient is a client for the PushDevice schema.
+type PushDeviceClient struct {
+	config
+}
+
+// NewPushDeviceClient returns a client for the PushDevice from the given config.
+func NewPushDeviceClient(c config) *PushDeviceClient {
+	return &PushDeviceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `pushdevice.Hooks(f(g(h())))`.
+func (c *PushDeviceClient) Use(hooks ...Hook) {
+	c.hooks.PushDevice = append(c.hooks.PushDevice, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `pushdevice.Intercept(f(g(h())))`.
+func (c *PushDeviceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PushDevice = append(c.inters.PushDevice, interceptors...)
+}
+
+// Create returns a builder for creating a PushDevice entity.
+func (c *PushDeviceClient) Create() *PushDeviceCreate {
+	mutation := newPushDeviceMutation(c.config, OpCreate)
+	return &PushDeviceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PushDevice entities.
+func (c *PushDeviceClient) CreateBulk(builders ...*PushDeviceCreate) *PushDeviceCreateBulk {
+	return &PushDeviceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PushDeviceClient) MapCreateBulk(slice any, setFunc func(*PushDeviceCreate, int)) *PushDeviceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PushDeviceCreateBulk{err: fmt.Errorf("calling to PushDeviceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PushDeviceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PushDeviceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PushDevice.
+func (c *PushDeviceClient) Update() *PushDeviceUpdate {
+	mutation := newPushDeviceMutation(c.config, OpUpdate)
+	return &PushDeviceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PushDeviceClient) UpdateOne(_m *PushDevice) *PushDeviceUpdateOne {
+	mutation := newPushDeviceMutation(c.config, OpUpdateOne, withPushDevice(_m))
+	return &PushDeviceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PushDeviceClient) UpdateOneID(id int) *PushDeviceUpdateOne {
+	mutation := newPushDeviceMutation(c.config, OpUpdateOne, withPushDeviceID(id))
+	return &PushDeviceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PushDevice.
+func (c *PushDeviceClient) Delete() *PushDeviceDelete {
+	mutation := newPushDeviceMutation(c.config, OpDelete)
+	return &PushDeviceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PushDeviceClient) DeleteOne(_m *PushDevice) *PushDeviceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PushDeviceClient) DeleteOneID(id int) *PushDeviceDeleteOne {
+	builder := c.Delete().Where(pushdevice.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PushDeviceDeleteOne{builder}
+}
+
+// Query returns a query builder for PushDevice.
+func (c *PushDeviceClient) Query() *PushDeviceQuery {
+	return &PushDeviceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePushDevice},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PushDevice entity by its id.
+func (c *PushDeviceClient) Get(ctx context.Context, id int) (*PushDevice, error) {
+	return c.Query().Where(pushdevice.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PushDeviceClient) GetX(ctx context.Context, id int) *PushDevice {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PushDeviceClient) Hooks() []Hook {
+	return c.hooks.PushDevice
+}
+
+// Interceptors returns the client interceptors.
+func (c *PushDeviceClient) Interceptors() []Interceptor {
+	return c.inters.PushDevice
+}
+
+func (c *PushDeviceClient) mutate(ctx context.Context, m *PushDeviceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PushDeviceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PushDeviceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PushDeviceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PushDeviceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PushDevice mutation op: %q", m.Op())
+	}
+}
+
 // QbittorrentClient is a client for the Qbittorrent schema.
 type QbittorrentClient struct {
 	config
@@ -13235,8 +13376,8 @@ type (
 		InboundAdapter, Incident, InputBinding, Jellyfin, LogEntry, LogSettings, MPD,
 		MQTTSettings, MatrixLayout, NewsFeed, Notification, NowPlayingSource,
 		OutboundSettings, OutboundWebhook, Overseerr, Parcel, PiHole, PixelArt,
-		Playlist, Proxmox, Qbittorrent, Qrcode, Radarr, RssFeed, Sabnzbd, Scene,
-		Schedule, Sonarr, Speedtest, Sports, Stock, SunMoon, TelegramSettings,
+		Playlist, Proxmox, PushDevice, Qbittorrent, Qrcode, Radarr, RssFeed, Sabnzbd,
+		Scene, Schedule, Sonarr, Speedtest, Sports, Stock, SunMoon, TelegramSettings,
 		TextSlide, Theme, ThemeAssignment, TimelapseFrame, Transit, Transmission,
 		UmamiSettings, Untappd, Uptime, UptimeKuma, User, Video, WakeAlarm, Waste,
 		Weather, WebSession, WebhookSettings, Zigbee2MQTT []ent.Hook
@@ -13251,8 +13392,8 @@ type (
 		InboundAdapter, Incident, InputBinding, Jellyfin, LogEntry, LogSettings, MPD,
 		MQTTSettings, MatrixLayout, NewsFeed, Notification, NowPlayingSource,
 		OutboundSettings, OutboundWebhook, Overseerr, Parcel, PiHole, PixelArt,
-		Playlist, Proxmox, Qbittorrent, Qrcode, Radarr, RssFeed, Sabnzbd, Scene,
-		Schedule, Sonarr, Speedtest, Sports, Stock, SunMoon, TelegramSettings,
+		Playlist, Proxmox, PushDevice, Qbittorrent, Qrcode, Radarr, RssFeed, Sabnzbd,
+		Scene, Schedule, Sonarr, Speedtest, Sports, Stock, SunMoon, TelegramSettings,
 		TextSlide, Theme, ThemeAssignment, TimelapseFrame, Transit, Transmission,
 		UmamiSettings, Untappd, Uptime, UptimeKuma, User, Video, WakeAlarm, Waste,
 		Weather, WebSession, WebhookSettings, Zigbee2MQTT []ent.Interceptor
