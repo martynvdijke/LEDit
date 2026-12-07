@@ -33,9 +33,9 @@ oauth_fixed_expiry_ms: ''
 custom_fields:
 - keyname: bio
   name: About This Plugin
-  category: entertainment
+  category: analytics
   field_type: author_bio
-  description: Keep an eye on your LEDit server - system stats and display analytics on your e-ink display.
+  description: "Bring LEDit system health and display analytics to e-ink. This plugin reports the essentials from a self-hosted LEDit server: active displays, render counts, and service status, arranged for full, half, and quadrant layouts. It refreshes on a short interval and needs only the LEDit base URL. Useful for anyone running LED signage or a matrix display who wants a quiet, always-visible health check in a hallway, studio, or homelab."
   github_url: https://github.com/martynvdijke/LEDit
   learn_more_url: https://github.com/martynvdijke/LEDit
   email_address: martyn@vandijke.xyz
