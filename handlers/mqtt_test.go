@@ -66,6 +66,7 @@ func (f *fakeClient) SubscribeMultiple(filters map[string]byte, callback mqtt.Me
 }
 func (f *fakeClient) Unsubscribe(topics ...string) mqtt.Token             { return fakeToken{} }
 func (f *fakeClient) AddRoute(topic string, callback mqtt.MessageHandler) {}
+func (f *fakeClient) DeleteRoute(topic string)                            {}
 func (f *fakeClient) OptionsReader() mqtt.ClientOptionsReader             { return mqtt.ClientOptionsReader{} }
 func newTestServerWithDB(t *testing.T) *Server {
 	t.Helper()
