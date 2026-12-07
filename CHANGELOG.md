@@ -1,3 +1,10 @@
+# [1.60.0](https://github.com/martynvdijke/LEDit/compare/v1.59.0...v1.60.0) (2026-12-07)
+
+
+### Features
+
+* **trmnl:** polish plugin metadata and layout ([38b8ddb](https://github.com/martynvdijke/LEDit/commit/38b8ddb8c724efeca8955c353c0cfd444c2b5ae5))
+
 # [1.59.0](https://github.com/martynvdijke/LEDit/compare/v1.58.6...v1.59.0) (2026-12-07)
 
 
