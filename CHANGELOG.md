@@ -1,3 +1,15 @@
+# [1.59.0](https://github.com/martynvdijke/LEDit/compare/v1.58.6...v1.59.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([8ca2630](https://github.com/martynvdijke/LEDit/commit/8ca263025bc18950defe610bd995e9c2715ff760))
+
+
+### Features
+
+* **notifications:** enable Firebase Cloud Messaging ([f17c212](https://github.com/martynvdijke/LEDit/commit/f17c212ebfcf793881a573d3a7c26cff2a636ede))
+
 ## [1.58.6](https://github.com/martynvdijke/LEDit/compare/v1.58.5...v1.58.6) (2026-12-01)
 
 ## [1.58.5](https://github.com/martynvdijke/LEDit/compare/v1.58.4...v1.58.5) (2026-11-22)
