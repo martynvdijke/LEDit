@@ -15,6 +15,10 @@ import 'src/telemetry/telemetry.dart';
 /// without a BuildContext.
 final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
+/// Lets the session layer return to the first route after a credential expires,
+/// even when a detail screen is pushed on top of the dashboard.
+final navigatorKey = GlobalKey<NavigatorState>();
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // Registered before the app starts so a data message that wakes the
@@ -30,10 +34,22 @@ class LeditApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionControllerProvider);
+    // A session that ends (expired credential or explicit sign-out) must not
+    // leave a pushed detail screen stranded above the onboarding route.
+    ref.listen<AsyncValue<SessionConfig?>>(sessionControllerProvider, (
+      previous,
+      next,
+    ) {
+      final hadSession = previous?.value != null;
+      if (hadSession && next is AsyncData<SessionConfig?> && next.value == null) {
+        navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      }
+    });
     return TelemetryBootstrap(
       child: MaterialApp(
         title: 'LEDit',
         scaffoldMessengerKey: scaffoldMessengerKey,
+        navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(

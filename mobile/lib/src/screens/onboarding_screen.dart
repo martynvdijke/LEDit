@@ -134,6 +134,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final notice = ref.watch(sessionNoticeProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Connect to LEDit')),
       body: SafeArea(
@@ -265,6 +266,33 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       : null,
                 ),
               const SizedBox(height: 24),
+              if (notice != null) ...[
+                Card(
+                  color: theme.colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.lock_clock_outlined,
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            notice,
+                            style: TextStyle(
+                              color: theme.colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               if (_error != null) ...[
                 Card(
                   color: theme.colorScheme.errorContainer,

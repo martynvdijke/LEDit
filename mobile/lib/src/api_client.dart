@@ -127,20 +127,38 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
+  /// True when the server said the credential is missing, expired or invalid,
+  /// rather than the request itself being wrong.
+  bool get isAuthFailure => statusCode == 401 || statusCode == 403;
+
   @override
   String toString() => message;
 }
+
+/// Invoked once per rejected request whose status is 401 or 403.
+///
+/// The session layer uses it to sign out centrally instead of every screen
+/// having to recognise an expired credential.
+typedef AuthFailureHandler = void Function(int statusCode);
 
 /// Thin REST client over the LEDit control API.
 class LeditApi {
   LeditApi({
     required this.baseUrl,
     this.headers = const {},
+    this.onAuthFailure,
     Dio? dio,
   }) : _dio = dio ?? Dio();
 
   final String baseUrl;
   final Map<String, String> headers;
+
+  /// Called for every 401/403 response before [ApiException] is thrown.
+  ///
+  /// Detached from the thrown error so callers that want local handling still
+  /// receive the exception; the session layer signs out once.
+  final AuthFailureHandler? onAuthFailure;
+
   final Dio _dio;
 
   static const previewPath = '/ws/device';
@@ -166,10 +184,15 @@ class LeditApi {
   }
 
   Never _fail(Response<dynamic> res) {
+    final status = res.statusCode;
     final body = _decode(res);
     final message = (body['error'] as String?) ??
         '${res.requestOptions.method} ${res.requestOptions.path} failed (${res.statusCode})';
-    throw ApiException(message, statusCode: res.statusCode);
+    final exception = ApiException(message, statusCode: status);
+    if (exception.isAuthFailure) {
+      onAuthFailure?.call(status!);
+    }
+    throw exception;
   }
 
   Future<Response<dynamic>> _get(String path) async {

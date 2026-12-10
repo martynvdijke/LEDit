@@ -69,14 +69,85 @@ final savedServerUrlProvider = FutureProvider<String?>(
   (ref) => ref.watch(sessionStoreProvider).loadServerUrl(),
 );
 
+/// One-shot message shown on the onboarding screen, e.g. after the stored
+/// credential expired. In-memory only: it never survives a restart.
+class SessionNotice extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void show(String message) => state = message;
+
+  void clear() => state = null;
+}
+
+final sessionNoticeProvider =
+    NotifierProvider<SessionNotice, String?>(SessionNotice.new);
+
 /// Holds the active server + credential pair, or null when onboarding is due.
 class SessionController extends AsyncNotifier<SessionConfig?> {
+  bool _handlingAuthFailure = false;
+
   @override
-  Future<SessionConfig?> build() => ref.read(sessionStoreProvider).load();
+  Future<SessionConfig?> build() async {
+    final config = await ref.read(sessionStoreProvider).load();
+    if (config != null) {
+      // Validate once at startup, but never block the first frame on it: an
+      // offline launch stays on the dashboard, a rejected credential drops to
+      // onboarding as soon as the server answers.
+      unawaited(_probe(config));
+    }
+    return config;
+  }
+
+  /// Confirms the stored credential still works against the cheapest endpoint.
+  ///
+  /// A 401/403 is routed through [handleAuthFailure] (also via the client's
+  /// callback). Anything else — timeout, DNS, server down — leaves the session
+  /// intact so the app remains usable offline.
+  Future<void> _probe(SessionConfig config) async {
+    try {
+      // Wait for `build` to publish the dashboard before the probe can change
+      // it; if that build failed there is nothing to validate.
+      await future;
+    } catch (_) {
+      return;
+    }
+    if (state.value == null) return;
+    final api = LeditApi(
+      baseUrl: config.baseUrl,
+      headers: config.authHeaders,
+      onAuthFailure: handleAuthFailure,
+    );
+    try {
+      await api.devices();
+    } catch (_) {
+      // Offline or transient: stay signed in.
+    }
+  }
 
   Future<void> save(SessionConfig config) async {
     await ref.read(sessionStoreProvider).save(config);
+    ref.read(sessionNoticeProvider.notifier).clear();
     state = AsyncData(config);
+  }
+
+  /// Central handler for a 401/403 from any request: sign out once and leave a
+  /// notice for the onboarding screen.
+  void handleAuthFailure(int statusCode) {
+    if (_handlingAuthFailure) return;
+    _handlingAuthFailure = true;
+    ref
+        .read(sessionNoticeProvider.notifier)
+        .show('Your session has expired. Please sign in again.');
+    unawaited(_signOutAfterAuthFailure());
+  }
+
+  Future<void> _signOutAfterAuthFailure() async {
+    try {
+      await signOut();
+    } finally {
+      _handlingAuthFailure = false;
+    }
   }
 
   Future<void> signOut() async {
@@ -89,10 +160,19 @@ final sessionControllerProvider =
     AsyncNotifierProvider<SessionController, SessionConfig?>(SessionController.new);
 
 /// REST client for the active session; null before onboarding completes.
+///
+/// Every rejected credential (401/403) is reported to [SessionController], so a
+/// token that expires mid-session signs the app out once instead of surfacing
+/// per-screen errors.
 final apiProvider = Provider<LeditApi?>((ref) {
   final session = ref.watch(sessionControllerProvider).value;
   if (session == null || session.baseUrl.isEmpty) return null;
-  return LeditApi(baseUrl: session.baseUrl, headers: session.authHeaders);
+  return LeditApi(
+    baseUrl: session.baseUrl,
+    headers: session.authHeaders,
+    onAuthFailure: (statusCode) =>
+        ref.read(sessionControllerProvider.notifier).handleAuthFailure(statusCode),
+  );
 });
 
 /// Push (FCM) service for the active session; null before onboarding.
