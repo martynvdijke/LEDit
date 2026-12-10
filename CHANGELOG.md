@@ -1,3 +1,10 @@
+## [1.60.1](https://github.com/martynvdijke/LEDit/compare/v1.60.0...v1.60.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **auth:** keep login across restarts and offline starts ([9d6a6d2](https://github.com/martynvdijke/LEDit/commit/9d6a6d265f8f8982e6d0469b2e854f004cde67d8))
+
 # [1.60.0](https://github.com/martynvdijke/LEDit/compare/v1.59.0...v1.60.0) (2026-12-07)
 
 
