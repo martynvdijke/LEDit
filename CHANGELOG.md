@@ -1,3 +1,10 @@
+## [1.60.4](https://github.com/martynvdijke/LEDit/compare/v1.60.3...v1.60.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **play-store:** use the tracks input and publish to the closed testing track ([e773b07](https://github.com/martynvdijke/LEDit/commit/e773b0789d71b8a47d0fbb3c360b4af01ef3547a))
+
 ## [1.60.3](https://github.com/martynvdijke/LEDit/compare/v1.60.2...v1.60.3) (2026-12-11)
 
 
