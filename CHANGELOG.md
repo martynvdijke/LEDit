@@ -1,3 +1,10 @@
+## [1.60.3](https://github.com/martynvdijke/LEDit/compare/v1.60.2...v1.60.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **play-store:** fail the release when the Play upload fails ([4df5c93](https://github.com/martynvdijke/LEDit/commit/4df5c93b586829b18407ba47b02be00f3404e1c1))
+
 ## [1.60.2](https://github.com/martynvdijke/LEDit/compare/v1.60.1...v1.60.2) (2026-12-10)
 
 
