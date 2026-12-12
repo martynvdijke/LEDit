@@ -1,3 +1,10 @@
+## [1.61.1](https://github.com/martynvdijke/LEDit/compare/v1.61.0...v1.61.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **trmnl:** add overflow columns and X sizing ([1cf5cf4](https://github.com/martynvdijke/LEDit/commit/1cf5cf4d79e985532bb2fc0008167b7ff9ac45bf))
+
 # [1.61.0](https://github.com/martynvdijke/LEDit/compare/v1.60.4...v1.61.0) (2026-12-12)
 
 
