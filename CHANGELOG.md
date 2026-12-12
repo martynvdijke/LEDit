@@ -1,3 +1,10 @@
+# [1.61.0](https://github.com/martynvdijke/LEDit/compare/v1.60.4...v1.61.0) (2026-12-12)
+
+
+### Features
+
+* **app:** show the app version in settings ([2162ed4](https://github.com/martynvdijke/LEDit/commit/2162ed484d06170b4249a148d8ea903e0393f664))
+
 ## [1.60.4](https://github.com/martynvdijke/LEDit/compare/v1.60.3...v1.60.4) (2026-12-11)
 
 
