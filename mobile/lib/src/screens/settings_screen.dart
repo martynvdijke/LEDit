@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api_client.dart';
 import '../push/notification_controller.dart';
 import '../state.dart';
+import '../widgets/app_version_label.dart';
 
 /// Account and legal settings for the signed-in remote.
 ///
@@ -218,6 +219,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     icon: const Icon(Icons.logout),
                     label: const Text('Sign out'),
                   ),
+                  const SizedBox(height: 24),
+                  const AppVersionLabel(),
                 ],
               ),
       ),
