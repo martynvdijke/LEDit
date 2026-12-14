@@ -1,3 +1,10 @@
+## [1.61.2](https://github.com/martynvdijke/LEDit/compare/v1.61.1...v1.61.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **trmnl:** full-height grids for overflow lists and portrait grid ([caf3701](https://github.com/martynvdijke/LEDit/commit/caf37014a84603a5a524a3294018165cbbb8b5d4))
+
 ## [1.61.1](https://github.com/martynvdijke/LEDit/compare/v1.61.0...v1.61.1) (2026-12-12)
 
 
