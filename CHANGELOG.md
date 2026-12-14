@@ -1,3 +1,10 @@
+## [1.61.3](https://github.com/martynvdijke/LEDit/compare/v1.61.2...v1.61.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([d0e2a6b](https://github.com/martynvdijke/LEDit/commit/d0e2a6b80d09d346485393cd5bfe923e38214d94))
+
 ## [1.61.2](https://github.com/martynvdijke/LEDit/compare/v1.61.1...v1.61.2) (2026-12-14)
 
 
