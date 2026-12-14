@@ -44,7 +44,7 @@ custom_fields:
   name: Address of LEDit instance
   description: URL
   placeholder: https://ledit.example.com
-  help_text: Please include http:// or https:// - replace the host in the polling URL with this value.
+  help_text: Please include http:// or https://
 name: LEDit Stats
 description: LEDit system stats & analytics
 refresh_interval: 1440
