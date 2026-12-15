@@ -1,3 +1,10 @@
+# [1.62.0](https://github.com/martynvdijke/LEDit/compare/v1.61.3...v1.62.0) (2026-12-15)
+
+
+### Features
+
+* **ui:** add confirmation dialogs, nav, live previews and device tools ([b8a8310](https://github.com/martynvdijke/LEDit/commit/b8a831038b449d91488a87feccd2661e7d9937f8))
+
 ## [1.61.3](https://github.com/martynvdijke/LEDit/compare/v1.61.2...v1.61.3) (2026-12-14)
 
 
