@@ -104,7 +104,7 @@
                         <td>{{if .Enabled}}yes{{else}}no{{end}}</td>
                         <td>{{.CreatedAt}}</td>
                         <td>
-                            <form method="POST" action="/admin/firmware/releases/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/firmware/releases/{{.ID}}/delete" style="display:inline" data-confirm="Delete firmware release {{.Version}}? Devices will no longer be offered this update." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                         </td>

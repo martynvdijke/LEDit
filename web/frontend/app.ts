@@ -17,6 +17,239 @@ document.querySelectorAll<HTMLElement>('[data-dismiss]').forEach((element) => {
 });
 
 // ---------------------------------------------------------------------------
+// Destructive actions: styled confirmation dialog for forms with data-confirm
+// ---------------------------------------------------------------------------
+
+type ConfirmOptions = { actionLabel?: string };
+
+let confirmDialog: HTMLDialogElement | null = null;
+let confirmResolve: ((confirmed: boolean) => void) | null = null;
+let confirmingForm: HTMLFormElement | null = null;
+
+function getConfirmDialog(): HTMLDialogElement {
+  if (confirmDialog) return confirmDialog;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'confirm-dialog';
+  dialog.setAttribute('aria-labelledby', 'confirm-dialog-title');
+
+  const card = document.createElement('form');
+  card.method = 'dialog';
+  card.className = 'confirm-dialog-card';
+
+  const icon = document.createElement('div');
+  icon.className = 'confirm-dialog-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = '!';
+
+  const body = document.createElement('div');
+  body.className = 'confirm-dialog-body';
+  const title = document.createElement('h2');
+  title.id = 'confirm-dialog-title';
+  title.textContent = 'Confirm action';
+  const message = document.createElement('p');
+  message.className = 'confirm-dialog-message';
+  message.dataset.confirmMessage = '';
+  body.appendChild(title);
+  body.appendChild(message);
+
+  const actions = document.createElement('div');
+  actions.className = 'confirm-dialog-actions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn btn-ghost';
+  cancel.dataset.confirmCancel = '';
+  cancel.textContent = 'Cancel';
+  const accept = document.createElement('button');
+  accept.type = 'button';
+  accept.className = 'btn btn-danger';
+  accept.dataset.confirmAccept = '';
+  accept.textContent = 'Confirm';
+  actions.appendChild(cancel);
+  actions.appendChild(accept);
+
+  card.appendChild(icon);
+  card.appendChild(body);
+  card.appendChild(actions);
+  dialog.appendChild(card);
+  document.body.appendChild(dialog);
+
+  cancel.addEventListener('click', () => finishConfirm(false));
+  accept.addEventListener('click', () => finishConfirm(true));
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    finishConfirm(false);
+  });
+  confirmDialog = dialog;
+  return dialog;
+}
+
+function finishConfirm(confirmed: boolean): void {
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  if (confirmDialog?.open) {
+    confirmDialog.close(confirmed ? 'accept' : 'cancel');
+  } else {
+    confirmDialog?.removeAttribute('open');
+  }
+  resolve?.(confirmed);
+}
+
+function confirmAction(message: string, options: ConfirmOptions = {}): Promise<boolean> {
+  const dialog = getConfirmDialog();
+  if (confirmResolve) {
+    const previous = confirmResolve;
+    confirmResolve = null;
+    previous(false);
+  }
+  if (dialog.open) dialog.close('cancel');
+  else dialog.removeAttribute('open');
+  const messageEl = dialog.querySelector<HTMLElement>('[data-confirm-message]');
+  if (messageEl) messageEl.textContent = message;
+  const accept = dialog.querySelector<HTMLButtonElement>('[data-confirm-accept]');
+  if (accept) accept.textContent = options.actionLabel ?? 'Confirm';
+  const cancel = dialog.querySelector<HTMLButtonElement>('[data-confirm-cancel]');
+
+  const promise = new Promise<boolean>((resolve) => {
+    confirmResolve = resolve;
+  });
+  dialog.returnValue = '';
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
+  cancel?.focus();
+  return promise;
+}
+
+document.addEventListener(
+  'submit',
+  (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLFormElement)) return;
+    const message = target.dataset.confirm;
+    if (!message) return;
+    if (confirmingForm === target) return;
+    event.preventDefault();
+    const submitter = event.submitter;
+    void confirmAction(message, {
+      actionLabel: target.dataset.confirmAction || 'Confirm',
+    }).then((confirmed) => {
+      if (!confirmed) return;
+      confirmingForm = target;
+      try {
+        if (typeof target.requestSubmit === 'function') {
+          const submitterEl =
+            submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement
+              ? submitter
+              : undefined;
+          target.requestSubmit(submitterEl);
+        } else {
+          target.submit();
+        }
+      } finally {
+        confirmingForm = null;
+      }
+    });
+  },
+  true,
+);
+
+declare global {
+  interface Window {
+    leditConfirm?: (message: string, options?: ConfirmOptions) => Promise<boolean>;
+  }
+}
+window.leditConfirm = (message, options) => confirmAction(message, options);
+
+// ---------------------------------------------------------------------------
+// Sidebar navigation filter
+// ---------------------------------------------------------------------------
+
+const navFilter = document.querySelector<HTMLInputElement>('[data-nav-filter]');
+const primaryNav = document.querySelector<HTMLElement>('#primary-nav');
+
+function applyNavFilter(query: string): void {
+  if (!primaryNav) return;
+  const q = query.trim().toLowerCase();
+  const details = Array.from(
+    primaryNav.querySelectorAll<HTMLDetailsElement>('details.nav-datasources'),
+  );
+  details.forEach((el) => {
+    const summary = el.querySelector<HTMLElement>('summary');
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a'));
+    if (!q) {
+      el.hidden = false;
+      links.forEach((a) => {
+        a.hidden = false;
+      });
+      return;
+    }
+    const summaryMatch = (summary?.textContent ?? '').toLowerCase().includes(q);
+    let any = summaryMatch;
+    links.forEach((a) => {
+      const match = summaryMatch || (a.textContent ?? '').toLowerCase().includes(q);
+      a.hidden = !match;
+      if (match) any = true;
+    });
+    el.hidden = !any;
+    if (any) el.open = true;
+  });
+
+  const direct = Array.from(primaryNav.children) as HTMLElement[];
+  const topLinks = direct.filter(
+    (el): el is HTMLAnchorElement =>
+      el instanceof HTMLAnchorElement && el.classList.contains('nav-link'),
+  );
+  topLinks.forEach((a) => {
+    a.hidden = q !== '' && !(a.textContent ?? '').toLowerCase().includes(q);
+  });
+
+  const labels = direct.filter((el) => el.classList.contains('nav-label'));
+  labels.forEach((label) => {
+    if (!q) {
+      label.hidden = false;
+      return;
+    }
+    const start = direct.indexOf(label) + 1;
+    let hasVisible = false;
+    for (let i = start; i < direct.length; i++) {
+      const el = direct[i];
+      if (el.classList.contains('nav-label')) break;
+      if (
+        el instanceof HTMLAnchorElement &&
+        el.classList.contains('nav-link') &&
+        !el.hidden
+      ) {
+        hasVisible = true;
+        break;
+      }
+      if (el instanceof HTMLDetailsElement && !el.hidden) {
+        hasVisible = true;
+        break;
+      }
+    }
+    label.hidden = !hasVisible;
+  });
+
+  const empty = primaryNav.querySelector<HTMLElement>('[data-nav-empty]');
+  if (empty) {
+    const anyVisible =
+      topLinks.some((a) => !a.hidden) || details.some((el) => !el.hidden);
+    empty.hidden = !(q !== '' && !anyVisible);
+  }
+}
+
+navFilter?.addEventListener('input', () => applyNavFilter(navFilter.value));
+navFilter?.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    navFilter.value = '';
+    applyNavFilter('');
+    navFilter.blur();
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Live previews: debounced PNG previews for datasource + matrix forms
 // ---------------------------------------------------------------------------
 
@@ -51,16 +284,100 @@ function debounce(fn: () => void, ms: number): () => void {
   };
 }
 
-async function postPreview(endpoint: string, data: FormData): Promise<void> {
-  const img = document.querySelector<HTMLImageElement>('[data-live-preview-img]');
+const previewSeq = new WeakMap<HTMLFormElement, number>();
+
+function previewImage(form: HTMLFormElement): HTMLImageElement | null {
+  return (
+    form.querySelector<HTMLImageElement>('[data-live-preview-img]') ??
+    document.querySelector<HTMLImageElement>('[data-live-preview-img]')
+  );
+}
+
+function previewStatus(img: HTMLImageElement): HTMLElement {
+  let status = img.parentElement?.querySelector<HTMLElement>('[data-preview-status]');
+  if (!status) {
+    status = document.createElement('div');
+    status.dataset.previewStatus = '';
+    status.className = 'preview-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    const spinner = document.createElement('span');
+    spinner.className = 'preview-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.dataset.previewStatusText = '';
+    status.appendChild(spinner);
+    status.appendChild(text);
+    img.insertAdjacentElement('afterend', status);
+  }
+  return status;
+}
+
+function setPreviewState(
+  form: HTMLFormElement,
+  img: HTMLImageElement,
+  state: 'loading' | 'error' | 'ok',
+  message = '',
+): void {
+  const status = previewStatus(img);
+  status.dataset.state = state;
+  const text = status.querySelector<HTMLElement>('[data-preview-status-text]');
+  if (state === 'ok') {
+    status.hidden = true;
+    if (text) text.textContent = '';
+    img.classList.remove('preview-stale');
+    form.dataset.previewValid = 'true';
+    form.dataset.previewState = 'ok';
+    return;
+  }
+  status.hidden = false;
+  if (state === 'loading') {
+    if (text) text.textContent = 'Updating preview\u2026';
+    img.classList.remove('preview-stale');
+    form.dataset.previewValid = 'false';
+    form.dataset.previewState = 'loading';
+  } else {
+    if (text) {
+      text.textContent =
+        message || 'Preview unavailable \u2014 check the settings above and try again.';
+    }
+    img.classList.add('preview-stale');
+    form.dataset.previewValid = 'false';
+    form.dataset.previewState = 'error';
+  }
+}
+
+async function postPreview(
+  form: HTMLFormElement,
+  endpoint: string,
+  data: FormData,
+): Promise<void> {
+  const img = previewImage(form);
   if (!img) return;
+  const seq = (previewSeq.get(form) ?? 0) + 1;
+  previewSeq.set(form, seq);
+  setPreviewState(form, img, 'loading');
   try {
-    const res = await fetch(endpoint, { method: 'POST', body: data });
-    if (!res.ok) return;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      body: data,
+      credentials: 'same-origin',
+    });
+    if (previewSeq.get(form) !== seq) return;
+    if (!res.ok) {
+      setPreviewState(form, img, 'error');
+      return;
+    }
     const blob = await res.blob();
-    img.src = URL.createObjectURL(blob);
+    if (previewSeq.get(form) !== seq) return;
+    if (img.dataset.objectUrl) URL.revokeObjectURL(img.dataset.objectUrl);
+    const objectUrl = URL.createObjectURL(blob);
+    img.dataset.objectUrl = objectUrl;
+    img.src = objectUrl;
+    setPreviewState(form, img, 'ok');
   } catch {
-    // Preview failures are non-fatal
+    if (previewSeq.get(form) !== seq) return;
+    setPreviewState(form, img, 'error');
   }
 }
 
@@ -72,12 +389,11 @@ liveForms.forEach((form) => {
   const endpoint = form.dataset.previewEndpoint ?? '/admin/preview/datasource';
   const type = form.dataset.previewType ?? '';
   const schedule = debounce(() => {
-    if (form.dataset.previewValid === 'false') return;
     const data = new FormData(form);
     if (type) data.set('type', type);
     data.set('w', String(PREVIEW_SIZE));
     data.set('h', String(PREVIEW_SIZE));
-    void postPreview(endpoint, data);
+    void postPreview(form, endpoint, data);
   }, DEBOUNCE_MS);
   form.addEventListener('input', schedule);
   form.addEventListener('change', schedule);
@@ -138,16 +454,17 @@ if (matrixForm) {
         c >= 1 &&
         c <= 8;
       if (warning) warning.style.display = ok ? 'none' : 'block';
-      matrixForm.dataset.previewValid = ok ? 'true' : 'false';
+      matrixForm.dataset.previewDimsValid = ok ? 'true' : 'false';
+      if (!ok) matrixForm.dataset.previewValid = 'false';
       return ok;
     };
 
     const schedulePreview = debounce(() => {
-      if (matrixForm.dataset.previewValid === 'false') return;
+      if (matrixForm.dataset.previewDimsValid === 'false') return;
       const data = new FormData(matrixForm);
       data.set('w', String(PREVIEW_SIZE));
       data.set('h', String(PREVIEW_SIZE));
-      void postPreview(endpoint, data);
+      void postPreview(matrixForm, endpoint, data);
     }, DEBOUNCE_MS);
 
     const hexRe = /^#?[0-9a-fA-F]{6}$/;
@@ -375,7 +692,12 @@ if (matrixForm) {
     colsInput.addEventListener('input', refresh);
 
     templateBtn?.addEventListener('click', async () => {
-      if (matrixForm.dataset.previewValid === 'false') return;
+      if (
+        matrixForm.dataset.previewDimsValid === 'false' ||
+        matrixForm.dataset.previewValid === 'false'
+      ) {
+        return;
+      }
       const data = new FormData(matrixForm);
       data.set('w', String(PREVIEW_SIZE));
       data.set('h', String(PREVIEW_SIZE));
@@ -433,3 +755,240 @@ document.querySelectorAll<HTMLFormElement>('[data-test-endpoint]').forEach((form
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// Copy to clipboard + secret visibility controls
+// ---------------------------------------------------------------------------
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to the selection-based copy below.
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+const copyTimers = new WeakMap<HTMLButtonElement, number>();
+
+function showCopyFeedback(button: HTMLButtonElement, ok: boolean): void {
+  const original = button.dataset.copyLabel ?? button.textContent?.trim() ?? 'Copy';
+  button.dataset.copyLabel = original;
+  button.textContent = ok ? 'Copied!' : 'Copy failed';
+  button.classList.toggle('copied', ok);
+  const existing = copyTimers.get(button);
+  if (existing) window.clearTimeout(existing);
+  const timer = window.setTimeout(() => {
+    button.textContent = button.dataset.copyLabel ?? 'Copy';
+    button.classList.remove('copied');
+    copyTimers.delete(button);
+  }, 1600);
+  copyTimers.set(button, timer);
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target as HTMLElement | null;
+  if (!target) return;
+  const copyBtn = target.closest<HTMLButtonElement>('[data-copy]');
+  if (copyBtn) {
+    const value = copyBtn.dataset.copyValue ?? '';
+    if (!value) return;
+    void copyText(value).then((ok) => showCopyFeedback(copyBtn, ok));
+    return;
+  }
+  const secretBtn = target.closest<HTMLButtonElement>('[data-secret-toggle]');
+  if (secretBtn) {
+    const selector = secretBtn.dataset.secretTarget;
+    const container = selector ? document.querySelector<HTMLElement>(selector) : null;
+    if (!container) return;
+    const masked = container.classList.toggle('secret-masked');
+    secretBtn.setAttribute('aria-pressed', String(!masked));
+    secretBtn.textContent = masked ? 'Show tokens' : 'Hide tokens';
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Sortable / filterable tables
+// ---------------------------------------------------------------------------
+
+function cellText(row: HTMLTableRowElement, index: number): string {
+  const cell = row.cells[index];
+  return cell ? (cell.textContent ?? '').trim() : '';
+}
+
+function sortValue(text: string, type: string): number | string {
+  if (type === 'number') {
+    const n = Number.parseFloat(text.replace(/[^0-9.-]+/g, ''));
+    return Number.isNaN(n) ? Number.NEGATIVE_INFINITY : n;
+  }
+  return text.toLowerCase();
+}
+
+function applyTableState(table: HTMLTableElement): void {
+  const tbody = table.tBodies[0];
+  if (!tbody) return;
+  const sortKey = table.dataset.sortKey;
+  if (sortKey) {
+    const button = table.querySelector<HTMLButtonElement>(
+      `thead [data-sort="${sortKey}"]`,
+    );
+    const th = button?.closest('th');
+    const index = th?.parentElement
+      ? Array.from(th.parentElement.children).indexOf(th)
+      : -1;
+    if (index >= 0) {
+      const type = button?.dataset.sortType ?? 'text';
+      const dir = table.dataset.sortDir === 'asc' ? 1 : -1;
+      const rows = Array.from(tbody.rows).filter(
+        (row) =>
+          !row.hasAttribute('data-empty') && !row.hasAttribute('data-filter-empty'),
+      );
+      rows.sort((a, b) => {
+        const va = sortValue(cellText(a, index), type);
+        const vb = sortValue(cellText(b, index), type);
+        if (va < vb) return -1 * dir;
+        if (va > vb) return 1 * dir;
+        return 0;
+      });
+      rows.forEach((row) => tbody.appendChild(row));
+    }
+  }
+
+  table
+    .querySelectorAll<HTMLButtonElement>('thead [data-sort]')
+    .forEach((button) => {
+      const th = button.closest('th');
+      const active = button.dataset.sort === sortKey;
+      if (th) {
+        th.setAttribute(
+          'aria-sort',
+          active ? (table.dataset.sortDir === 'asc' ? 'ascending' : 'descending') : 'none',
+        );
+      }
+      button.dataset.sorted = active ? (table.dataset.sortDir === 'asc' ? 'asc' : 'desc') : '';
+    });
+
+  const filterInput = table.id
+    ? document.querySelector<HTMLInputElement>(`[data-table-filter="${table.id}"]`)
+    : null;
+  const query = (filterInput?.value ?? '').trim().toLowerCase();
+  const dataRows = Array.from(tbody.rows).filter(
+    (row) =>
+      !row.hasAttribute('data-empty') && !row.hasAttribute('data-filter-empty'),
+  );
+  let visible = 0;
+  dataRows.forEach((row) => {
+    const match = query === '' || (row.textContent ?? '').toLowerCase().includes(query);
+    row.hidden = !match;
+    if (match) visible++;
+  });
+  const dataEmptyRow = tbody.querySelector<HTMLTableRowElement>('[data-empty]');
+  if (dataEmptyRow) dataEmptyRow.hidden = dataRows.length > 0;
+  const filterEmptyRow = tbody.querySelector<HTMLTableRowElement>('[data-filter-empty]');
+  if (filterEmptyRow) {
+    filterEmptyRow.hidden = !(dataRows.length > 0 && query !== '' && visible === 0);
+  }
+}
+
+function initTableTools(): void {
+  document.querySelectorAll<HTMLTableElement>('table[data-sortable]').forEach((table) => {
+    if (table.dataset.sortBound === 'true') {
+      applyTableState(table);
+      return;
+    }
+    table.dataset.sortBound = 'true';
+    table.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      const button = target.closest<HTMLButtonElement>('thead [data-sort]');
+      if (!button || !table.contains(button)) return;
+      const key = button.dataset.sort ?? '';
+      if (!key) return;
+      if (table.dataset.sortKey === key) {
+        table.dataset.sortDir = table.dataset.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        table.dataset.sortKey = key;
+        table.dataset.sortDir = 'asc';
+      }
+      applyTableState(table);
+    });
+    applyTableState(table);
+  });
+
+  document.querySelectorAll<HTMLInputElement>('[data-table-filter]').forEach((input) => {
+    if (input.dataset.filterBound === 'true') return;
+    input.dataset.filterBound = 'true';
+    const tableId = input.dataset.tableFilter;
+    const table = tableId ? document.getElementById(tableId) : null;
+    if (!(table instanceof HTMLTableElement)) return;
+    input.addEventListener('input', () => applyTableState(table));
+  });
+}
+initTableTools();
+
+// ---------------------------------------------------------------------------
+// Partial refresh for live tables (devices, discovered devices)
+// ---------------------------------------------------------------------------
+
+function initAutoRefresh(): void {
+  document.querySelectorAll<HTMLElement>('[data-auto-refresh]').forEach((region) => {
+    if (region.dataset.autoRefreshBound === 'true') return;
+    region.dataset.autoRefreshBound = 'true';
+    const interval = Math.max(1000, Number(region.dataset.autoRefresh) || 15000);
+    const key = region.dataset.refreshKey ?? '';
+    const url = region.dataset.refreshUrl || window.location.href;
+    let busy = false;
+
+    const refresh = async (): Promise<void> => {
+      if (busy || document.hidden) return;
+      if (region.contains(document.activeElement)) return;
+      if (document.querySelector('dialog[open]')) return;
+      busy = true;
+      try {
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+          headers: { Accept: 'text/html' },
+        });
+        if (!res.ok) return;
+        const html = await res.text();
+        if (document.hidden) return;
+        if (region.contains(document.activeElement)) return;
+        if (document.querySelector('dialog[open]')) return;
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const fresh = key
+          ? doc.querySelector<HTMLElement>(`[data-refresh-key="${key}"]`)
+          : doc.querySelector<HTMLElement>('[data-auto-refresh]');
+        if (!fresh) return;
+        region.innerHTML = fresh.innerHTML;
+        const table = region.closest('table');
+        if (table instanceof HTMLTableElement && table.hasAttribute('data-sortable')) {
+          applyTableState(table);
+        }
+      } catch {
+        // Transient failure: keep the rows already on screen.
+      } finally {
+        busy = false;
+      }
+    };
+
+    window.setInterval(() => {
+      void refresh();
+    }, interval);
+  });
+}
+initAutoRefresh();

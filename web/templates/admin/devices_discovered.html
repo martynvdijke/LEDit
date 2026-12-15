@@ -11,7 +11,6 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>Discovered Devices</h1>
-            {{if .discovered}}
             <table class="table table-striped mt-3">
                 <thead>
                     <tr>
@@ -24,7 +23,7 @@
                         <th>Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-auto-refresh="5000" data-refresh-key="discovered">
                     {{range .discovered}}
                     <tr>
                         <td>{{.Fingerprint}}</td>
@@ -39,24 +38,19 @@
                                 <button type="submit" class="btn btn-sm btn-primary">Enroll</button>
                             </form>
                             {{else if eq .State "approved"}}
-                            <form method="POST" action="/api/device/discovery/{{.Fingerprint}}/cancel" style="display:inline">
+                            <form method="POST" action="/api/device/discovery/{{.Fingerprint}}/cancel" style="display:inline" data-confirm="Cancel enrollment for {{.Fingerprint}}? It will return to pending." data-confirm-action="Cancel enrollment">
                                 <button type="submit" class="btn btn-sm btn-warning">Cancel</button>
                             </form>
                             {{end}}
                         </td>
                     </tr>
+                    {{else}}
+                    <tr><td colspan="7" class="text-muted">No discovered devices.</td></tr>
                     {{end}}
                 </tbody>
             </table>
-            {{else}}
-            <p class="text-muted mt-4">No discovered devices.</p>
-            {{end}}
         </div>
     </div>
-<script>
-if (typeof window !== 'undefined' && window.location && !window.Cypress) {
-    setInterval(function(){ location.reload(); }, 5000);
-}
-</script>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

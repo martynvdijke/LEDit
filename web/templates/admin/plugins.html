@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Plugins</title><link rel="stylesheet" href="/static/assets/styles.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Plugins</title><link rel="stylesheet" href="/static/assets/styles.css"></head>
 <body>
 <div class="d-flex">{{template "sidebar" .}}
 <div class="container-fluid p-4">
@@ -16,6 +16,8 @@
 <div class="col-auto"><button class="btn btn-outline-primary">Install from URL</button></div>
 </form>
 <table class="table table-striped"><thead><tr><th>Name</th><th>Kind</th><th>Target</th><th>Enabled</th><th>Timeout ms</th><th>Config</th><th>Actions</th></tr></thead><tbody>
-{{range .plugins}}<tr><td>{{.Name}}</td><td>{{.Kind}}</td><td>{{.Target}}</td><td>{{.Enabled}}</td><td>{{.TimeoutMs}}</td><td>{{if .Manifest}}<span class="badge bg-success">manifest</span>{{end}} {{if .Config}}{{if ne .Config "{}"}}<span class="badge bg-info text-dark">config</span>{{end}}{{end}}</td><td><a href="/admin/plugins/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a><form method="POST" action="/admin/plugins/{{.ID}}/delete" style="display:inline"><button class="btn btn-sm btn-danger">Delete</button></form><a href="/api/plugins/{{.ID}}/health" class="btn btn-sm btn-secondary">Health</a></td></tr>{{else}}<tr><td colspan="7">No plugins</td></tr>{{end}}
+{{range .plugins}}<tr><td>{{.Name}}</td><td>{{.Kind}}</td><td>{{.Target}}</td><td>{{.Enabled}}</td><td>{{.TimeoutMs}}</td><td>{{if .Manifest}}<span class="badge bg-success">manifest</span>{{end}} {{if .Config}}{{if ne .Config "{}"}}<span class="badge bg-info text-dark">config</span>{{end}}{{end}}</td><td><a href="/admin/plugins/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a><form method="POST" action="/admin/plugins/{{.ID}}/delete" style="display:inline" data-confirm="Delete plugin {{.Name}}? Sources using it will stop working." data-confirm-action="Delete"><button class="btn btn-sm btn-danger">Delete</button></form><a href="/api/plugins/{{.ID}}/health" class="btn btn-sm btn-secondary">Health</a></td></tr>{{else}}<tr><td colspan="7">No plugins</td></tr>{{end}}
 </tbody></table>
-</div></div></body></html>
+</div></div>
+<script type="module" src="/static/assets/app.js"></script>
+</body></html>

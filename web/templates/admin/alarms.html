@@ -51,7 +51,7 @@
                         <td>{{if .BrightnessEnabled}}{{.BrightnessStart}}→{{.BrightnessEnd}} over {{.BrightnessRampSeconds}}s{{else}}<span class="text-muted">off</span>{{end}}</td>
                         <td>
                             <a href="/admin/alarms/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
-                            <form method="POST" action="/admin/alarms/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/alarms/{{.ID}}/delete" style="display:inline" data-confirm="Delete wake alarm {{.Name}}? Its schedule will stop immediately." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                         </td>

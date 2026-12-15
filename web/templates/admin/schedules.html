@@ -31,7 +31,7 @@
                         <td>{{if .Enabled}}Yes{{else}}No{{end}}</td>
                         <td>
                             <a href="/admin/schedules/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
-                            <form method="POST" action="/admin/schedules/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/schedules/{{.ID}}/delete" style="display:inline" data-confirm="Delete schedule {{.Name}}? Automated switching will stop." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                         </td>

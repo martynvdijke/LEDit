@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { clickConfirm } from './helpers/confirm';
 import * as http from 'node:http';
 import { AddressInfo } from 'node:net';
 
@@ -25,7 +26,7 @@ async function seedCleanState(page: Page): Promise<void> {
   await page.goto('/admin/');
   let del = page.locator('tr:has-text("AI Digest") form[action$="/delete"] button');
   while ((await del.count()) > 0) {
-    await del.first().click();
+    await clickConfirm(page, del.first());
     await page.waitForLoadState('networkidle');
     await page.goto('/admin/');
     del = page.locator('tr:has-text("AI Digest") form[action$="/delete"] button');
@@ -108,8 +109,7 @@ test.describe('AI features', () => {
     await expect(page.locator('.sidebar a[href="/admin/aidigests/new"]')).toHaveCount(1);
 
     // Delete via the edit page's delete form.
-    page.on('dialog', (d) => d.accept());
-    await page.click('button:has-text("Delete")');
+    await clickConfirm(page, page.locator('button:has-text("Delete")'));
     await expect(page).toHaveURL(/\/admin\/$/);
     await expect(page.locator(`tr:has-text("${DIGEST_NAME}")`)).toHaveCount(0);
   });

@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { deviceRow, getDeviceId as findDeviceId } from './helpers/devices';
+import { clickConfirm } from './helpers/confirm';
 
 function pwName(prefix: string) {
   return `PW-${test.info().parallelIndex}-${Math.random().toString(36).slice(2, 6)}-${prefix}`;
@@ -124,7 +125,7 @@ test.describe('Device lifecycle', () => {
     const row = deviceRow(page, name);
     const token = (await row.locator('td code').first().textContent())?.trim() ?? '';
     // Delete
-    await row.locator('form[action$="/delete"] button').click();
+    await clickConfirm(page, row.locator('form[action$="/delete"] button'));
     await page.waitForLoadState('networkidle');
     await expect(page.locator('tbody tr').filter({ hasText: name })).toHaveCount(0);
     if (token) {

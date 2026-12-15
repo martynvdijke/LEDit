@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { clickConfirm } from './helpers/confirm';
 
 // Visual layout editor: template, drag, source assignment, live preview,
 // persistence round-trip, keyboard editing and reduced-motion operability.
@@ -68,7 +69,10 @@ test.describe('Visual layout editor', () => {
 
     // Cleanup.
     await page.goto('/admin/layouts');
-    await page.getByRole('row', { name: /PW-Layout/ }).getByRole('button', { name: 'Delete' }).click();
+    await clickConfirm(
+      page,
+      page.getByRole('row', { name: /PW-Layout/ }).getByRole('button', { name: 'Delete' }),
+    );
     await expect(page.getByRole('row', { name: /PW-Layout/ })).toHaveCount(0);
   });
 

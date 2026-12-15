@@ -35,7 +35,7 @@
                         <td>
                             <a href="/admin/layouts/{{.ID}}/edit" class="btn btn-sm btn-primary">Open editor</a>
                             <a href="/admin/api/artifacts/export/layout/{{.ID}}" class="btn btn-sm btn-outline-secondary">Export</a>
-                            <form method="POST" action="/admin/layouts/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/layouts/{{.ID}}/delete" style="display:inline" data-confirm="Delete layout {{.Name}}? This cannot be undone." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                         </td>

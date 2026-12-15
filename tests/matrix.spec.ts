@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { clickConfirm } from './helpers/confirm';
 
 // Matrix dashboard: new datasource forms, matrix layout editor, live previews
 // and the on-demand preview endpoint. Tests clean up after themselves so the
@@ -11,7 +12,7 @@ async function openAddDatasource(page: Page) {
 
 async function deleteSourceRow(page: Page, type: string) {
   const row = page.getByRole('row', { name: new RegExp(type) }).first();
-  await row.getByRole('button', { name: 'Delete' }).click();
+  await clickConfirm(page, row.getByRole('button', { name: 'Delete' }));
   await expect(page.getByRole('row', { name: new RegExp(type) })).toHaveCount(0);
 }
 
@@ -150,7 +151,10 @@ test.describe('Matrix layout editor', () => {
     await expect(page.locator('[data-matrix-grid] select').first()).toHaveValue(/googlecalendar:/);
 
     await page.goto('/admin/matrixlayouts');
-    await page.getByRole('row', { name: /Wall/ }).getByRole('button', { name: 'Delete' }).click();
+    await clickConfirm(
+      page,
+      page.getByRole('row', { name: /Wall/ }).getByRole('button', { name: 'Delete' }),
+    );
     await expect(page.getByRole('row', { name: /Wall/ })).toHaveCount(0);
 
     await page.goto('/admin/');

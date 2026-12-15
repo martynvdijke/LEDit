@@ -54,10 +54,10 @@
                         </td>
                         <td>
                             {{if not .RevokedAt}}
-                            <form method="POST" action="/admin/api-tokens/{{.ID}}/rotate" class="d-inline">
+                            <form method="POST" action="/admin/api-tokens/{{.ID}}/rotate" class="d-inline" data-confirm="Rotate API token {{.Name}}? The current secret will stop working immediately." data-confirm-action="Rotate">
                                 <button type="submit" class="btn btn-sm btn-warning">Rotate</button>
                             </form>
-                            <form method="POST" action="/admin/api-tokens/{{.ID}}/revoke" class="d-inline">
+                            <form method="POST" action="/admin/api-tokens/{{.ID}}/revoke" class="d-inline" data-confirm="Revoke API token {{.Name}}? Clients using it will be rejected." data-confirm-action="Revoke">
                                 <button type="submit" class="btn btn-sm btn-danger">Revoke</button>
                             </form>
                             {{end}}

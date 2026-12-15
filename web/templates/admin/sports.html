@@ -24,7 +24,7 @@
                     <td>{{.IdleRefreshSeconds}}</td>
                     <td>
                         <a href="/admin/datasources/sports/{{.ID}}/edit" class="btn btn-sm btn-secondary">Edit</a>
-                        <form method="POST" action="/admin/datasources/sports/{{.ID}}/delete" style="display:inline"><button class="btn btn-sm btn-danger">Delete</button></form>
+                        <form method="POST" action="/admin/datasources/sports/{{.ID}}/delete" style="display:inline" data-confirm="Delete sports source {{.Provider}}? This cannot be undone." data-confirm-action="Delete"><button class="btn btn-sm btn-danger">Delete</button></form>
                     </td>
                 </tr>
                 {{else}}<tr><td colspan="6">No sports sources</td></tr>{{end}}

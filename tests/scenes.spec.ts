@@ -1,10 +1,11 @@
 import { test, expect, type Page } from './fixtures';
+import { clickConfirm } from './helpers/confirm';
 
 async function clearScenes(page: Page): Promise<void> {
   await page.goto('/admin/scenes');
   let buttons = page.locator('table form[action$="/delete"] button');
   while ((await buttons.count()) > 0) {
-    await buttons.first().click();
+    await clickConfirm(page, buttons.first());
     await page.waitForLoadState('networkidle');
     await page.goto('/admin/scenes');
     buttons = page.locator('table form[action$="/delete"] button');

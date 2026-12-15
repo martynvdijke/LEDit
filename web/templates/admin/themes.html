@@ -49,7 +49,7 @@
                             </form>
                             {{if not .BuiltIn}}
                                 {{if not .IsDefault}}
-                                <form method="POST" action="/admin/themes/{{.ID}}/delete" style="display:inline">
+                                <form method="POST" action="/admin/themes/{{.ID}}/delete" style="display:inline" data-confirm="Delete theme {{.Name}}? This cannot be undone." data-confirm-action="Delete">
                                     <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                                 </form>
                                 {{end}}

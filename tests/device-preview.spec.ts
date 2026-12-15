@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { clickConfirm } from './helpers/confirm';
 
 const DEVICE_NAME = 'PW Preview Wall';
 
@@ -15,7 +16,7 @@ async function deleteAllDevices(page: Page): Promise<void> {
   await page.goto('/admin/devices');
   let del = page.locator('form[action$="/delete"] button');
   while ((await del.count()) > 0) {
-    await del.first().click();
+    await clickConfirm(page, del.first());
     await page.waitForLoadState('networkidle');
     del = page.locator('form[action$="/delete"] button');
   }

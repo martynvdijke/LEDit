@@ -14,11 +14,28 @@
             {{if .alarm_active}}<div class="alert alert-warning d-flex justify-content-between align-items-center">Wake alarm active: <strong>{{.alarm_name}}</strong> — showing <strong>{{.alarm_source}}</strong><form method="POST" action="/api/feed/alarm/dismiss" style="display:inline"><button type="submit" class="btn btn-sm btn-danger">Dismiss</button></form></div>{{end}}
             <a href="/admin/devices/new" class="btn btn-primary mb-3">New Device</a>
             {{range .groups}}<div class="card mb-3"><div class="card-header">{{.Name}} — {{index $.groupAgg .ID}}</div></div>{{end}}
-            <table class="table table-striped">
+            <div class="table-toolbar">
+                <label class="sr-only" for="devices-filter">Filter devices</label>
+                <input type="search" id="devices-filter" class="form-control" data-table-filter="devices-table" placeholder="Filter devices by name, IP, token…" autocomplete="off">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-secret-toggle data-secret-target="#devices-table" aria-pressed="false">Show tokens</button>
+            </div>
+            <table class="table table-striped secret-masked" id="devices-table" data-sortable>
                 <thead>
-                    <tr><th>ID</th><th>Name</th><th>IP</th><th>Port</th><th>Matrix</th><th>Enabled</th><th>Status</th><th>Frames</th><th>Token</th><th>Connection URL</th><th>Actions</th></tr>
+                    <tr>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="id" data-sort-type="number">ID</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="name" data-sort-type="text">Name</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="ip" data-sort-type="text">IP</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="port" data-sort-type="number">Port</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="matrix" data-sort-type="text">Matrix</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="enabled" data-sort-type="text">Enabled</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="status" data-sort-type="text">Status</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="frames" data-sort-type="number">Frames</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="token" data-sort-type="text">Token</button></th>
+                        <th aria-sort="none"><button type="button" class="sort-btn" data-sort="url" data-sort-type="text">Connection URL</button></th>
+                        <th>Actions</th>
+                    </tr>
                 </thead>
-                <tbody>
+                <tbody data-auto-refresh="15000" data-refresh-key="devices">
                     {{range .devices}}
                     <tr>
                         <td>{{.ID}}</td><td>{{.Name}}{{if eq .ContentMode "playlist"}}{{if .PlaylistName}}<span class="badge bg-info ms-1">{{.PlaylistName}}</span>{{else if .PlaylistID}}<span class="badge bg-secondary ms-1">#{{.PlaylistID}}</span>{{end}}{{end}}{{if eq .ContentMode "scheduled"}}<span class="badge bg-warning text-dark ms-1">Scheduled {{len .ScheduledIDs}} candidates{{if .FallbackName}} → {{.FallbackName}}{{end}}</span>{{end}}{{if .BrightnessEnabled}}<span class="badge bg-dark ms-1">Brightness {{if .BrightnessOverride}}{{.BrightnessOverride}}% (manual){{else}}on{{end}}</span>{{end}}</td><td>{{.IP}}</td><td>{{.Port}}</td>
@@ -31,23 +48,24 @@
                             {{if index $.lastErrors .ID}}<div class="small text-danger" title="Last error">{{index $.lastErrors .ID}}</div>{{end}}
                         </td>
                         <td>{{.FramesServed}}</td>
-                        <td><code>{{.Token}}</code></td>
-                        <td><code>ws://{{$.host}}/ws/device/{{.Token}}</code></td>
+                        <td class="secret-cell" data-secret><code>{{.Token}}</code><button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy data-copy-value="{{.Token}}" aria-label="Copy token for {{.Name}}">Copy</button></td>
+                        <td class="url-cell" data-secret><code>ws://{{$.host}}/ws/device/{{.Token}}</code><button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy data-copy-value="ws://{{$.host}}/ws/device/{{.Token}}" aria-label="Copy connection URL for {{.Name}}">Copy</button></td>
                         <td>
                             <a href="/admin/devices/{{.ID}}/preview" class="btn btn-sm btn-ghost">Preview</a>
                             <a href="/admin/devices/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
-                            <form method="POST" action="/admin/devices/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/devices/{{.ID}}/delete" style="display:inline" data-confirm="Delete device {{.Name}}? The wall will disconnect and this cannot be undone." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td colspan="11" class="text-muted">No devices configured.</td></tr>
+                    <tr data-empty><td colspan="11" class="text-muted">No devices configured.</td></tr>
                     {{end}}
+                    <tr data-filter-empty hidden><td colspan="11" class="text-muted">No devices match the filter.</td></tr>
                 </tbody>
             </table>
         </div>
     </div>
-    <script>setInterval(function(){ location.reload(); }, 15000);</script>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

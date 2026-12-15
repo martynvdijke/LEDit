@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Plugin Catalog</title><link rel="stylesheet" href="/static/assets/styles.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Plugin Catalog</title><link rel="stylesheet" href="/static/assets/styles.css"></head>
 <body>
 <div class="d-flex">{{template "sidebar" .}}
 <div class="container-fluid p-4">
@@ -19,4 +19,6 @@
 {{range .entries}}<tr><td>{{.Name}}</td><td>{{.Description}}</td><td><code>{{.URL}}</code></td><td><form method="POST" action="/admin/plugins/install"><input type="hidden" name="url" value="{{.URL}}"><button class="btn btn-sm btn-primary">Install</button></form></td></tr>{{else}}<tr><td colspan="4">Catalog is empty</td></tr>{{end}}
 </tbody></table>
 {{end}}
-</div></div></body></html>
+</div></div>
+<script type="module" src="/static/assets/app.js"></script>
+</body></html>

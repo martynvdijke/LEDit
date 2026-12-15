@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { clickConfirm } from './helpers/confirm';
 
 // Composition editor: free-form region layout over the source registry. Tests
 // clean up after themselves so the shared database stays pristine.
@@ -38,7 +39,10 @@ test.describe('Composition editor', () => {
     await expect(page.locator('#regions')).toHaveValue(/weather/);
 
     await page.goto('/admin/compositions');
-    await page.getByRole('row', { name: /Wall/ }).getByRole('button', { name: 'Delete' }).click();
+    await clickConfirm(
+      page,
+      page.getByRole('row', { name: /Wall/ }).getByRole('button', { name: 'Delete' }),
+    );
     await expect(page.getByRole('row', { name: /Wall/ })).toHaveCount(0);
   });
 

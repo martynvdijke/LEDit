@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { clickConfirm } from './helpers/confirm';
 
 const CD_NAME = 'PW Ship Window';
 
@@ -10,7 +11,7 @@ async function seedCleanState(page: Page): Promise<void> {
   await page.goto('/admin/');
   let del = page.locator('tr:has-text("Countdown") form[action$="/delete"] button');
   while ((await del.count()) > 0) {
-    await del.first().click();
+    await clickConfirm(page, del.first());
     await page.waitForLoadState('networkidle');
     await page.goto('/admin/');
     del = page.locator('tr:has-text("Countdown") form[action$="/delete"] button');
@@ -55,7 +56,7 @@ test.describe('Countdown (ambience modes)', () => {
     await expect(page.locator('.sidebar a[href="/admin/countdowns/new"]')).toHaveCount(1);
 
     // Delete via the edit page's delete form.
-    await page.click('button:has-text("Delete")');
+    await clickConfirm(page, page.locator('button:has-text("Delete")'));
     await expect(page).toHaveURL(/\/admin\/$/);
     await expect(page.locator(`tr:has-text("${CD_NAME}")`)).toHaveCount(0);
   });
@@ -100,7 +101,7 @@ test.describe('Countdown (ambience modes)', () => {
     // Live preview renders the configured state.
     await expect(page.locator('#live-preview-img')).toHaveAttribute('src', /^(blob:|data:image\/png)/, { timeout: 15000 });
 
-    await page.click('button:has-text("Delete")');
+    await clickConfirm(page, page.locator('button:has-text("Delete")'));
     await expect(page).toHaveURL(/\/admin\/$/);
   });
 });

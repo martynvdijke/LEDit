@@ -249,24 +249,24 @@
                             {{if eq .Endpoint "matrixlayout"}}
                             <a href="/admin/matrixlayouts/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
                             <a href="/admin/preview?type=matrix&id={{.ID}}&w=128&h=128" target="_blank" class="btn btn-sm btn-secondary">Preview</a>
-                            <form method="POST" action="/admin/matrixlayouts/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/matrixlayouts/{{.ID}}/delete" style="display:inline" data-confirm="Delete matrix layout {{.Name}}? This cannot be undone." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                             {{else if eq .Endpoint "countdowns"}}
                             <a href="/admin/countdowns/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
                             <a href="/admin/preview?type=countdown&id={{.ID}}&w=64&h=32" target="_blank" class="btn btn-sm btn-secondary">Preview</a>
-                            <form method="POST" action="/admin/countdowns/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/countdowns/{{.ID}}/delete" style="display:inline" data-confirm="Delete countdown {{.Name}}? This cannot be undone." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                             {{else if eq .Endpoint "aidigests"}}
                             <a href="/admin/aidigests/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
                             <a href="/admin/preview?type=aidigest&id={{.ID}}&w=64&h=32" target="_blank" class="btn btn-sm btn-secondary">Preview</a>
-                            <form method="POST" action="/admin/aidigests/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/aidigests/{{.ID}}/delete" style="display:inline" data-confirm="Delete AI Digest {{.Name}}? This cannot be undone." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                             {{else}}
                             <a href="/admin/datasources/{{.Endpoint}}/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
-                            <form method="POST" action="/admin/datasources/{{.Endpoint}}/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/datasources/{{.Endpoint}}/{{.ID}}/delete" style="display:inline" data-confirm="Delete {{.Name}}? This source will be removed from the rotation." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                             {{end}}

@@ -41,7 +41,7 @@
                                 <button type="submit" class="btn btn-sm btn-secondary">Duplicate</button>
                             </form>
                             {{if not .BuiltIn}}
-                            <form method="POST" action="/admin/effects/{{.ID}}/delete" style="display:inline">
+                            <form method="POST" action="/admin/effects/{{.ID}}/delete" style="display:inline" data-confirm="Delete effect preset {{.Name}}? Sources using it will fall back." data-confirm-action="Delete">
                                 <button type="submit" class="btn btn-sm btn-danger">Delete</button>
                             </form>
                             {{end}}
@@ -55,5 +55,6 @@
             {{end}}
         </div>
     </div>
+    <script type="module" src="/static/assets/app.js"></script>
 </body>
 </html>

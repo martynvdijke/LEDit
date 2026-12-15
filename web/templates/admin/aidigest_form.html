@@ -70,7 +70,7 @@
                         <form method="POST" action="/admin/aidigests/{{.obj.ID}}/refresh" class="d-inline">
                             <button type="submit" class="btn btn-ghost">Refresh now</button>
                         </form>
-                        <form method="POST" action="/admin/aidigests/{{.obj.ID}}/delete" class="d-inline" onsubmit="return confirm('Delete this AI Digest?');">
+                        <form method="POST" action="/admin/aidigests/{{.obj.ID}}/delete" class="d-inline" data-confirm="Delete AI Digest {{.obj.Name}}? This cannot be undone." data-confirm-action="Delete">
                             <button type="submit" class="btn btn-danger">Delete</button>
                         </form>
                     </div>

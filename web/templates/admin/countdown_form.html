@@ -73,7 +73,7 @@
                 <a href="/admin/" class="btn btn-secondary">Cancel</a>
             </form>
             {{if .edit}}
-            <form method="POST" action="/admin/countdowns/{{.obj.ID}}/delete" class="mt-3">
+            <form method="POST" action="/admin/countdowns/{{.obj.ID}}/delete" class="mt-3" data-confirm="Delete countdown {{.obj.Name}}? This cannot be undone." data-confirm-action="Delete">
                 <button type="submit" class="btn btn-danger">Delete</button>
             </form>
             <div class="mt-4">
