@@ -33,6 +33,28 @@ var (
 	authEnabled = false
 )
 
+// defaultSessionTTL is the default lifetime of a web session (90 days). The
+// lifetime can be overridden with SESSION_TTL as a Go duration string.
+const defaultSessionTTL = 90 * 24 * time.Hour
+
+// sessionTTL reports the configured session lifetime. Missing, invalid and
+// non-positive values fall back to defaultSessionTTL.
+func sessionTTL() time.Duration {
+	raw := strings.TrimSpace(os.Getenv("SESSION_TTL"))
+	if raw == "" {
+		return defaultSessionTTL
+	}
+	ttl, err := time.ParseDuration(raw)
+	if err != nil || ttl <= 0 {
+		return defaultSessionTTL
+	}
+	return ttl
+}
+
+func sessionCookieMaxAge(ttl time.Duration) int {
+	return int(ttl / time.Second)
+}
+
 // initSessionStore gives the session helpers a database handle so logins
 // survive restarts. The in-memory map stays as a hot cache and still works in
 // tests that do not create an ent client.
@@ -86,17 +108,42 @@ func putSession(db *ent.Client, sd sessionData) (string, error) {
 	return token, nil
 }
 
+// extendSession slides a session forward by a full TTL and persists the new
+// expiry to both the cache and the database.
+func extendSession(db *ent.Client, hash string, sd sessionData, now time.Time, ttl time.Duration) sessionData {
+	newExpiry := now.Add(ttl)
+	if db != nil {
+		if _, err := db.WebSession.Update().
+			Where(websession.TokenHashEQ(hash)).
+			SetExpiry(newExpiry).
+			Save(context.Background()); err != nil {
+			slog.Error("failed to slide session expiry", "error", err)
+		}
+	}
+	sd.Expiry = newExpiry
+	authMu.Lock()
+	sessions[hash] = sd
+	authMu.Unlock()
+	return sd
+}
+
 // lookupSession returns a cached session or reloads it from the database.
+// Valid sessions past the halfway point of their lifetime slide forward by a
+// full TTL; expired sessions are removed.
 func lookupSession(db *ent.Client, token string) (sessionData, bool) {
 	if token == "" {
 		return sessionData{}, false
 	}
 	hash := hashSessionToken(token)
 	now := time.Now()
+	ttl := sessionTTL()
 	authMu.Lock()
 	if sd, ok := sessions[hash]; ok {
 		if sd.Expiry.After(now) {
 			authMu.Unlock()
+			if sd.Expiry.Sub(now) < ttl/2 {
+				return extendSession(db, hash, sd, now, ttl), true
+			}
 			return sd, true
 		}
 		delete(sessions, hash)
@@ -114,6 +161,9 @@ func lookupSession(db *ent.Client, token string) (sessionData, bool) {
 		return sessionData{}, false
 	}
 	sd := sessionData{UserID: row.UserID, Username: row.Username, Role: row.Role, Expiry: row.Expiry}
+	if sd.Expiry.Sub(now) < ttl/2 {
+		return extendSession(db, hash, sd, now, ttl), true
+	}
 	authMu.Lock()
 	sessions[hash] = sd
 	authMu.Unlock()
@@ -167,7 +217,19 @@ func sessionCookieSecure(c *gin.Context) bool {
 
 func setSessionCookie(c *gin.Context, token string, maxAge int) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("session", token, maxAge, "/", "", sessionCookieSecure(c), true)
+	cookie := &http.Cookie{
+		Name:     "session",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   maxAge,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   sessionCookieSecure(c),
+		HttpOnly: true,
+	}
+	if maxAge > 0 {
+		cookie.Expires = time.Now().Add(time.Duration(maxAge) * time.Second)
+	}
+	http.SetCookie(c.Writer, cookie)
 }
 
 func clearSessionCookie(c *gin.Context) {
@@ -264,15 +326,31 @@ func (s *Server) LoginAction(c *gin.Context) {
 	c.Redirect(http.StatusFound, "/admin/")
 }
 
+// createSession persists a web session for the configured SESSION_TTL and
+// returns its raw token plus the matching cookie Max-Age in seconds.
+func (s *Server) createSession(uid int, username, role string) (string, int, error) {
+	ttl := sessionTTL()
+	token, err := putSession(s.DB, sessionData{
+		UserID:   uid,
+		Username: username,
+		Role:     role,
+		Expiry:   time.Now().Add(ttl),
+	})
+	if err != nil {
+		return "", 0, err
+	}
+	return token, sessionCookieMaxAge(ttl), nil
+}
+
 // startSession records an authenticated session in the database and issues the
 // `session` cookie. Password and OIDC logins share this so both methods produce
 // an identical cookie shape and feed the same session store.
 func (s *Server) startSession(c *gin.Context, uid int, username, role string) error {
-	token, err := putSession(s.DB, sessionData{UserID: uid, Username: username, Role: role, Expiry: time.Now().Add(24 * time.Hour)})
+	token, maxAge, err := s.createSession(uid, username, role)
 	if err != nil {
 		return err
 	}
-	setSessionCookie(c, token, 86400)
+	setSessionCookie(c, token, maxAge)
 	return nil
 }
 

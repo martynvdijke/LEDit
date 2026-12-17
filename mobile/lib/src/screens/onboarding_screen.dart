@@ -5,15 +5,38 @@ import '../api_client.dart';
 import '../state.dart';
 import 'browser_login_screen.dart';
 
+typedef BrowserLoginCallback = Future<String?> Function(
+  BuildContext context,
+  String serverUrl,
+);
+typedef ServerHealthCheck = Future<bool> Function(String baseUrl);
+typedef ServerOidcCheck = Future<bool> Function(String baseUrl);
+typedef SessionVerifier = Future<void> Function(SessionConfig config);
+
 /// First-run (and sign-out) screen: point the app at a server and pick how to
-/// authenticate. OIDC runs in an embedded browser because the IdP owns the
-/// login form; API tokens and username/password cover headless servers.
+/// authenticate. OIDC runs in the system browser (Custom Tab) because the IdP
+/// owns the login form and keeps the SSO cookie; API tokens and
+/// username/password cover headless servers.
 ///
 /// The hosted instance is prefilled so the common path (log in to
 /// ledit.vandijke.xyz) takes one tap, while the field stays editable for
 /// self-hosted servers. A previously saved address always takes precedence.
+///
+/// The optional callbacks are test seams for the connection/login flow; the
+/// app uses the server probe and Custom Tab implementation by default.
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({
+    super.key,
+    this.browserLogin,
+    this.healthCheck,
+    this.oidcCheck,
+    this.sessionVerifier,
+  });
+
+  final BrowserLoginCallback? browserLogin;
+  final ServerHealthCheck? healthCheck;
+  final ServerOidcCheck? oidcCheck;
+  final SessionVerifier? sessionVerifier;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -71,25 +94,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     });
     try {
       final serverUrl = normaliseServerUrl(_serverUrl.text);
-      final reachable = await LeditApi.health(serverUrl);
+      final reachable = await (widget.healthCheck ?? LeditApi.health)(
+        serverUrl,
+      );
       if (!reachable) {
         throw ApiException('Could not reach a LEDit server at $serverUrl.');
       }
 
       SessionConfig? config;
       if (_mode == AuthMode.oidc) {
-        if (!await LeditApi.oidcEnabled(serverUrl)) {
+        if (!await (widget.oidcCheck ?? LeditApi.oidcEnabled)(serverUrl)) {
           throw ApiException(
             'This server does not have OIDC enabled. '
             'Use an API token or username & password instead.',
           );
         }
         if (!mounted) return;
-        final cookie = await BrowserLoginScreen.show(context, serverUrl);
+        final browserLogin =
+            widget.browserLogin ??
+            (BuildContext context, String url) =>
+                BrowserLoginScreen.show(context, url);
+        final cookie = await browserLogin(context, serverUrl);
         if (cookie == null) return; // The user closed the login page.
         config = SessionConfig(
           serverUrl: serverUrl,
-          mode: AuthMode.oidcCookie,
+          mode: AuthMode.oidc,
           sessionCookie: cookie,
         );
       } else if (_mode == AuthMode.password) {
@@ -116,11 +145,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
 
       // Verify the credential against an authenticated read before persisting.
-      final api = LeditApi(
-        baseUrl: config.baseUrl,
-        headers: config.authHeaders,
-      );
-      await api.devices();
+      final verifier = widget.sessionVerifier;
+      if (verifier != null) {
+        await verifier(config);
+      } else {
+        final api = LeditApi(
+          baseUrl: config.baseUrl,
+          headers: config.authHeaders,
+        );
+        await api.devices();
+      }
       await ref.read(sessionControllerProvider.notifier).save(config);
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -209,10 +243,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         const SizedBox(width: 12),
                         const Expanded(
                           child: Text(
-                            'Sign-in happens on your server\'s own login page. '
-                            'Authelia (or the configured OIDC provider) handles '
-                            'your credentials; the app only keeps the session '
-                            'cookie it issues.',
+                            'Sign-in happens on your server\'s own login page, '
+                            'opened in your browser. Authelia (or the '
+                            'configured OIDC provider) handles your credentials; '
+                            'the app only keeps the session it issues.',
                           ),
                         ),
                       ],

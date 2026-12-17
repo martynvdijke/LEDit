@@ -7,9 +7,10 @@ playlist/scene switching, and priority text/image pushes.
 ## Features
 
 - **Onboarding** — server URL (no default; type the address of your instance)
-  plus browser-based OIDC sign-in: the app opens the server's own login page
-  in an embedded browser, lets Authelia (or the configured provider) handle
-  credentials, and keeps the `session` cookie issued by the OIDC callback.
+  plus browser-based OIDC sign-in: the app opens the server's login flow in the
+  system browser / Android Custom Tab via `flutter_web_auth_2`, lets Authelia
+  (or the configured provider) handle credentials and keep its SSO cookie, then
+  exchanges the one-time `ledit://auth` callback code for the `session` value.
   API tokens (Admin → API tokens) and username/password remain available for
   servers without OIDC.
 - **Branded icon** — the launcher/adaptive icon and splash screen use the PWA

@@ -21,6 +21,7 @@ every route, middleware, and API token check.
 | `OIDC_CLIENT_SECRET` | Fallback for local development only. Never commit a value. |
 | `OIDC_REDIRECT_URL` | Must match the Authelia client exactly, e.g. `https://ledit.vandijke.xyz/api/auth/oidc/callback`. Also decides whether cookies are set `Secure` (https → yes). |
 | `OIDC_SCOPES` | Space or comma separated, default `openid email profile groups`. |
+| `SESSION_TTL` | Web session lifetime as a Go duration (default `2160h` = 90 days). Sessions slide forward on use once less than half the TTL remains. |
 
 `docker-compose.yml` and `.env.example` already wire these up; enable by setting
 `OIDC_ENABLED=true` and pointing `OIDC_CLIENT_SECRET_FILE` at a mounted secret.
@@ -29,9 +30,17 @@ Routes:
 
 - `GET /api/auth/oidc/login` — sets short-lived `oidc_state`, `oidc_nonce`, and
   `oidc_verifier` cookies, then redirects to the provider with PKCE (S256).
+  With `?mobile=1` it also sets the 10-minute `oidc_mobile` cookie (SameSite
+  Lax, HttpOnly) for the native Custom Tab flow.
 - `GET /api/auth/oidc/callback` — validates state/nonce/PKCE, exchanges the
   code, verifies the ID token through the provider JWKS, links or provisions the
   user, and issues the normal `session` cookie before redirecting to `/admin/`.
+  For mobile logins it instead redirects to `ledit://auth?code=<one-time-code>`
+  (or `ledit://auth?error=<message>`), clearing the OIDC flow cookies.
+- `POST /api/auth/mobile/exchange` — accepts `{"code":"..."}` and atomically
+  consumes the 2-minute one-time code (stored hashed in `mobile_auth_codes`).
+  On success it creates a normal web session (respecting `SESSION_TTL`), sets
+  the same `session` cookie, and answers `{"session":"<cookie-value>"}`.
 - `GET /api/auth/oidc/logout` — clears the local session, then redirects to
   `<issuer>/logout` with a post-logout redirect back to the LEDit base URL.
 
@@ -100,6 +109,7 @@ or at minimum bypass these paths:
 - `/api/auth/oidc/login`
 - `/api/auth/oidc/callback`
 - `/api/auth/oidc/logout`
+- `/api/auth/mobile/exchange`
 
 In Nginx Proxy Manager create (or edit) the proxy host for
 `ledit.vandijke.xyz`, set **Access List → Publicly Accessible**, and make sure
@@ -158,9 +168,9 @@ Password login stays enabled while OIDC is on, so rolling back is a config
 change, not a code change:
 
 1. Set `OIDC_ENABLED=false` (or remove it) and restart LEDit. The
-   `/api/auth/oidc/*` routes then return `404 oidc_disabled`, the login page
-   stops showing the Authelia button, and password login, sessions, and API
-   tokens keep working unchanged.
+   `/api/auth/oidc/*` routes and `/api/auth/mobile/exchange` then return
+   `404 oidc_disabled`, the login page stops showing the Authelia button, and
+   password login, sessions, and API tokens keep working unchanged.
 2. Optionally remove the client from Authelia and the `OIDC_*` variables from the
    deployment.
 3. Users provisioned through OIDC remain in the database. They have no usable

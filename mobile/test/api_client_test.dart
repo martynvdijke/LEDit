@@ -27,12 +27,12 @@ class _RecordingAdapter implements HttpClientAdapter {
 }
 
 ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
-      jsonEncode(body),
-      status,
-      headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
-      },
-    );
+  jsonEncode(body),
+  status,
+  headers: {
+    Headers.contentTypeHeader: [Headers.jsonContentType],
+  },
+);
 
 void main() {
   late _RecordingAdapter adapter;
@@ -49,11 +49,20 @@ void main() {
   }
 
   test('devices() reads the fleet payload', () async {
-    api = buildApi((_) => _json({
-          'devices': [
-            {'id': 1, 'name': 'Matrix', 'enabled': true, 'width': 64, 'height': 32, 'online': true},
-          ],
-        }));
+    api = buildApi(
+      (_) => _json({
+        'devices': [
+          {
+            'id': 1,
+            'name': 'Matrix',
+            'enabled': true,
+            'width': 64,
+            'height': 32,
+            'online': true,
+          },
+        ],
+      }),
+    );
 
     final devices = await api.devices();
 
@@ -87,13 +96,15 @@ void main() {
     api = buildApi((_) => _json({'status': 'ok'}));
 
     await api.sendMessage(7, 'Dinner time', ttlSeconds: 30);
-    expect(
-      jsonDecode(adapter.requests.last.data as String),
-      {'text': 'Dinner time', 'ttl': 30},
-    );
+    expect(jsonDecode(adapter.requests.last.data as String), {
+      'text': 'Dinner time',
+      'ttl': 30,
+    });
 
     await api.sendMessage(7, 'Dinner time');
-    expect(jsonDecode(adapter.requests.last.data as String), {'text': 'Dinner time'});
+    expect(jsonDecode(adapter.requests.last.data as String), {
+      'text': 'Dinner time',
+    });
   });
 
   test('errors surface the server message', () async {
@@ -132,6 +143,95 @@ void main() {
     expect(isValidServerUrl('   '), isFalse);
     expect(isValidServerUrl('http://'), isFalse);
     expect(isValidServerUrl('https://'), isFalse);
+  });
+
+  test('mobile OIDC login URL marks the flow as mobile', () {
+    expect(
+      mobileOidcLoginUrl('ledit.local:8081/'),
+      'http://ledit.local:8081/api/auth/oidc/login?mobile=1',
+    );
+  });
+
+  test('mobile callback parsing accepts ledit://auth code', () {
+    expect(
+      mobileAuthCodeFromCallback('ledit://auth?code=one-time-code'),
+      'one-time-code',
+    );
+  });
+
+  test('mobile callback parsing surfaces provider errors', () {
+    expect(
+      () => mobileAuthCodeFromCallback('ledit://auth?error=access_denied'),
+      throwsA(
+        isA<ApiException>().having(
+          (e) => e.message,
+          'message',
+          'access_denied',
+        ),
+      ),
+    );
+  });
+
+  test('mobile callback parsing rejects wrong origin and missing code', () {
+    for (final bad in [
+      'https://auth?code=x',
+      'ledit://other?code=x',
+      'ledit://auth?error=',
+      'ledit://auth',
+      'not a url',
+    ]) {
+      expect(
+        () => mobileAuthCodeFromCallback(bad),
+        throwsA(isA<ApiException>()),
+        reason: bad,
+      );
+    }
+  });
+
+  test('exchangeMobileCode posts the code and parses session', () async {
+    final adapter = _RecordingAdapter((_) => _json({'session': 'sess-123'}));
+    final dio = Dio()..httpClientAdapter = adapter;
+
+    final session = await LeditApi.exchangeMobileCode(
+      'http://ledit.local:8081/',
+      'one-time-code',
+      dio: dio,
+    );
+
+    expect(session, 'sess-123');
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(
+      request.uri.toString(),
+      'http://ledit.local:8081/api/auth/mobile/exchange',
+    );
+    expect(jsonDecode(request.data as String), {'code': 'one-time-code'});
+  });
+
+  test('exchangeMobileCode surfaces server errors', () async {
+    final adapter = _RecordingAdapter(
+      (_) => _json({'error': 'invalid_code'}, status: 400),
+    );
+    final dio = Dio()..httpClientAdapter = adapter;
+
+    await expectLater(
+      LeditApi.exchangeMobileCode('http://ledit.local:8081', 'used', dio: dio),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.message, 'message', 'invalid_code')
+            .having((e) => e.statusCode, 'statusCode', 400),
+      ),
+    );
+  });
+
+  test('exchangeMobileCode rejects a response without a session', () async {
+    final adapter = _RecordingAdapter((_) => _json({'session': ''}));
+    final dio = Dio()..httpClientAdapter = adapter;
+
+    await expectLater(
+      LeditApi.exchangeMobileCode('http://ledit.local:8081', 'code', dio: dio),
+      throwsA(isA<ApiException>()),
+    );
   });
 }
 

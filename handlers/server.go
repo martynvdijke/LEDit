@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	stdsql "database/sql"
 	"encoding/json"
 	"html/template"
 	"io/fs"
@@ -24,6 +25,7 @@ import (
 type Server struct {
 	Router       *gin.Engine
 	DB           *ent.Client
+	RawDB        *stdsql.DB
 	WSHub        *WSHub
 	Ctx          context.Context
 	LogStore     *logging.LogStore
@@ -38,6 +40,12 @@ func New(driver *sql.Driver, telemetry *logging.Telemetry) *Server {
 
 	if err := client.Schema.Create(ctx); err != nil {
 		slog.Error("Failed to create schema resources", "error", err)
+		panic(err)
+	}
+
+	rawDB := driver.DB()
+	if err := ensureMobileAuthCodesTable(rawDB); err != nil {
+		slog.Error("Failed to create mobile auth code table", "error", err)
 		panic(err)
 	}
 
@@ -76,6 +84,7 @@ func New(driver *sql.Driver, telemetry *logging.Telemetry) *Server {
 	srv := &Server{
 		Router:       router,
 		DB:           client,
+		RawDB:        rawDB,
 		WSHub:        NewWSHub(client),
 		Ctx:          ctx,
 		LogStore:     logStore,
@@ -494,6 +503,9 @@ func (s *Server) setupRoutes() {
 	s.Router.GET("/api/auth/oidc/login", s.OIDCLogin)
 	s.Router.GET("/api/auth/oidc/callback", s.OIDCCallback)
 	s.Router.GET("/api/auth/oidc/logout", s.OIDCLogout)
+	// Native mobile clients exchange the one-time code from the Custom Tab
+	// callback for a normal web session.
+	s.Router.POST("/api/auth/mobile/exchange", s.MobileAuthExchange)
 
 	// Password recovery (public: no auth required)
 	s.Router.GET("/forgot-password", s.ForgotPasswordPage)

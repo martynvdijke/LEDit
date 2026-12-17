@@ -51,9 +51,11 @@ class SessionConfig {
   /// WebSocket origin (`http` -> `ws`, `https` -> `wss`).
   String get wsBaseUrl => wsBaseUrlFor(serverUrl);
 
-  Map<String, String> get authHeaders => authHeadersFor(mode, apiToken, sessionCookie);
+  Map<String, String> get authHeaders =>
+      authHeadersFor(mode, apiToken, sessionCookie);
 
-  String? get credential => mode == AuthMode.apiToken ? apiToken : sessionCookie;
+  String? get credential =>
+      mode == AuthMode.apiToken ? apiToken : sessionCookie;
 }
 
 /// Adds a scheme when the user typed a bare host and strips trailing slashes.
@@ -92,6 +94,36 @@ String wsBaseUrlFor(String baseUrl) {
     return 'ws://${base.substring('http://'.length)}';
   }
   return 'ws://$base';
+}
+
+/// Callback scheme/host for the native OIDC Custom Tab flow.
+const mobileAuthCallbackScheme = 'ledit';
+const mobileAuthCallbackHost = 'auth';
+
+/// OIDC login URL that asks the server to answer with a one-time code on
+/// `ledit://auth` instead of issuing the session cookie to the browser.
+String mobileOidcLoginUrl(String baseUrl) =>
+    '${normaliseServerUrl(baseUrl)}/api/auth/oidc/login?mobile=1';
+
+/// Extracts the one-time code from a `ledit://auth` callback URI, surfacing
+/// provider errors instead of silently swallowing them.
+String mobileAuthCodeFromCallback(String callbackUrl) {
+  final uri = Uri.tryParse(callbackUrl);
+  if (uri == null ||
+      uri.scheme != mobileAuthCallbackScheme ||
+      uri.host != mobileAuthCallbackHost) {
+    throw ApiException('Invalid sign-in callback.');
+  }
+  final params = uri.queryParameters;
+  final error = params['error'];
+  if (error != null && error.isNotEmpty) {
+    throw ApiException(error);
+  }
+  final code = params['code'];
+  if (code == null || code.isEmpty) {
+    throw ApiException('Sign-in did not return a code.');
+  }
+  return code;
 }
 
 /// Bearer header for API tokens, `session` cookie header otherwise.
@@ -167,7 +199,8 @@ class LeditApi {
   Uri previewUri(int deviceId) =>
       Uri.parse('${wsBaseUrlFor(baseUrl)}$previewPath/$deviceId/preview');
 
-  Options get _options => Options(headers: headers, validateStatus: (_) => true);
+  Options get _options =>
+      Options(headers: headers, validateStatus: (_) => true);
 
   Map<String, dynamic> _decode(Response<dynamic> res) {
     final data = res.data;
@@ -186,7 +219,8 @@ class LeditApi {
   Never _fail(Response<dynamic> res) {
     final status = res.statusCode;
     final body = _decode(res);
-    final message = (body['error'] as String?) ??
+    final message =
+        (body['error'] as String?) ??
         '${res.requestOptions.method} ${res.requestOptions.path} failed (${res.statusCode})';
     final exception = ApiException(message, statusCode: status);
     if (exception.isAuthFailure) {
@@ -201,7 +235,10 @@ class LeditApi {
     return res;
   }
 
-  Future<Response<dynamic>> _postJson(String path, Map<String, dynamic> body) async {
+  Future<Response<dynamic>> _postJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
     final res = await _dio.post<dynamic>(
       '$baseUrl$path',
       data: jsonEncode(body),
@@ -211,7 +248,10 @@ class LeditApi {
     return res;
   }
 
-  Future<Response<dynamic>> _deleteJson(String path, Map<String, dynamic> body) async {
+  Future<Response<dynamic>> _deleteJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
     final res = await _dio.delete<dynamic>(
       '$baseUrl$path',
       data: jsonEncode(body),
@@ -348,7 +388,11 @@ class LeditApi {
   }
 
   /// Exchanges username/password for a session cookie via `POST /login`.
-  static Future<String> login(String baseUrl, String username, String password) async {
+  static Future<String> login(
+    String baseUrl,
+    String username,
+    String password,
+  ) async {
     final dio = Dio();
     final res = await dio.post<dynamic>(
       '${normaliseServerUrl(baseUrl)}/login',
@@ -379,6 +423,51 @@ class LeditApi {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Exchanges the one-time code from `ledit://auth` for a session value.
+  ///
+  /// The server also sets the normal `session` cookie; native clients keep the
+  /// value returned in JSON as their `Cookie: session=<value>` credential.
+  static Future<String> exchangeMobileCode(
+    String baseUrl,
+    String code, {
+    Dio? dio,
+  }) async {
+    final res = await (dio ?? Dio()).post<dynamic>(
+      '${normaliseServerUrl(baseUrl)}/api/auth/mobile/exchange',
+      data: jsonEncode({'code': code}),
+      options: Options(
+        contentType: Headers.jsonContentType,
+        validateStatus: (_) => true,
+      ),
+    );
+    Map<String, dynamic> body = const {};
+    final data = res.data;
+    if (data is Map<String, dynamic>) {
+      body = data;
+    } else if (data is String && data.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(data);
+        if (decoded is Map<String, dynamic>) body = decoded;
+      } catch (_) {
+        // fall through to the generic error below
+      }
+    }
+    if (res.statusCode == null || res.statusCode! >= 400) {
+      final message =
+          body['error'] as String? ??
+          'Sign-in exchange failed (${res.statusCode}).';
+      throw ApiException(message, statusCode: res.statusCode);
+    }
+    final session = body['session'];
+    if (session is! String || session.isEmpty) {
+      throw ApiException(
+        'Sign-in exchange returned no session.',
+        statusCode: res.statusCode,
+      );
+    }
+    return session;
   }
 
   /// Whether the server exposes the OIDC (Authelia) login flow.

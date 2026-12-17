@@ -15,6 +15,8 @@ services:
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-ledit}
       - OTEL_TRACES_SAMPLER=${OTEL_TRACES_SAMPLER:-parentbased_always_on}
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES:-}
+      # Web session lifetime as a Go duration (default 90 days, sliding).
+      - SESSION_TTL=${SESSION_TTL:-2160h}
       # OIDC SSO via Authelia (see .env.example). Secret via file, never in git.
       - OIDC_ENABLED=${OIDC_ENABLED:-false}
       - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:-https://authelia.vandijke.xyz}

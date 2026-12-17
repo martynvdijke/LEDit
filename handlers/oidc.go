@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -134,6 +135,12 @@ func (s *Server) OIDCLogin(c *gin.Context) {
 	c.SetCookie("oidc_state", state, 600, "/", "", secure, true)
 	c.SetCookie("oidc_nonce", nonce, 600, "/", "", secure, true)
 	c.SetCookie("oidc_verifier", verifier, 600, "/", "", secure, true)
+	if c.Query("mobile") == "1" {
+		// Marks a Custom Tab (native app) login: the callback answers with a
+		// one-time code on ledit://auth instead of a session cookie + /admin/.
+		c.SetSameSite(http.SameSiteLaxMode)
+		c.SetCookie("oidc_mobile", "1", 600, "/", "", secure, true)
+	}
 
 	cfg := oidcOAuthConfig()
 	cfg.Endpoint = p.Endpoint()
@@ -152,37 +159,55 @@ type oidcClaims struct {
 	Nonce         string   `json:"nonce"`
 }
 
+// clearOIDCCallbackCookies removes the short-lived OIDC flow cookies. It is
+// called for both browser and mobile callbacks, on success and on every error.
+func clearOIDCCallbackCookies(c *gin.Context, secure bool) {
+	c.SetSameSite(http.SameSiteLaxMode)
+	for _, k := range []string{"oidc_state", "oidc_nonce", "oidc_verifier", "oidc_mobile"} {
+		c.SetCookie(k, "", -1, "/", "", secure, true)
+	}
+}
+
 // OIDCCallback verifies state/nonce/PKCE + ID token, links/provisions user.
 func (s *Server) OIDCCallback(c *gin.Context) {
 	if !oidcEnabled() {
 		c.JSON(http.StatusNotFound, gin.H{"error": "oidc_disabled"})
 		return
 	}
-	stateQ := c.Query("state")
-	stateC, err := c.Cookie("oidc_state")
-	if err != nil || stateQ == "" || stateQ != stateC {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Invalid OIDC state", "OIDCEnabled": true})
-		return
-	}
-	nonceC, err := c.Cookie("oidc_nonce")
-	if err != nil {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Missing OIDC nonce", "OIDCEnabled": true})
-		return
-	}
-	verifierC, err := c.Cookie("oidc_verifier")
-	if err != nil {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Missing PKCE verifier", "OIDCEnabled": true})
-		return
-	}
+	stateC, stateErr := c.Cookie("oidc_state")
+	nonceC, nonceErr := c.Cookie("oidc_nonce")
+	verifierC, verifierErr := c.Cookie("oidc_verifier")
+	mobileCookie, mobileErr := c.Cookie("oidc_mobile")
+	mobile := mobileErr == nil && mobileCookie != ""
 	secure := oidcCookieSecure()
-	for _, k := range []string{"oidc_state", "oidc_nonce", "oidc_verifier"} {
-		c.SetCookie(k, "", -1, "/", "", secure, true)
+	clearOIDCCallbackCookies(c, secure)
+
+	fail := func(message string) {
+		if mobile {
+			c.Redirect(http.StatusFound, mobileAuthCallbackScheme+"://"+mobileAuthCallbackHost+"?error="+url.QueryEscape(message))
+			return
+		}
+		c.HTML(http.StatusOK, "login.html", gin.H{"error": message, "OIDCEnabled": true})
+	}
+
+	stateQ := c.Query("state")
+	if stateErr != nil || stateQ == "" || stateQ != stateC {
+		fail("Invalid OIDC state")
+		return
+	}
+	if nonceErr != nil {
+		fail("Missing OIDC nonce")
+		return
+	}
+	if verifierErr != nil {
+		fail("Missing PKCE verifier")
+		return
 	}
 
 	ctx := c.Request.Context()
 	verifier, err := oidcVerifierFor(ctx)
 	if err != nil || oidcProvider == nil {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "OIDC discovery failed", "OIDCEnabled": true})
+		fail("OIDC discovery failed")
 		return
 	}
 	cfg := oidcOAuthConfig()
@@ -190,30 +215,30 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 	cfg.Endpoint.AuthStyle = oauth2.AuthStyleInParams
 	tok, err := cfg.Exchange(ctx, c.Query("code"), oauth2.VerifierOption(verifierC))
 	if err != nil {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "OIDC code exchange failed", "OIDCEnabled": true})
+		fail("OIDC code exchange failed")
 		return
 	}
 	rawID, ok := tok.Extra("id_token").(string)
 	if !ok || rawID == "" {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Missing ID token", "OIDCEnabled": true})
+		fail("Missing ID token")
 		return
 	}
 	idTok, err := verifier.Verify(ctx, rawID)
 	if err != nil {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Invalid ID token", "OIDCEnabled": true})
+		fail("Invalid ID token")
 		return
 	}
 	var cl oidcClaims
 	if err := idTok.Claims(&cl); err != nil {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Invalid ID token claims", "OIDCEnabled": true})
+		fail("Invalid ID token claims")
 		return
 	}
 	if cl.Nonce != nonceC {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Invalid OIDC nonce", "OIDCEnabled": true})
+		fail("Invalid OIDC nonce")
 		return
 	}
 	if !cl.EmailVerified || cl.Email == "" {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Verified email required", "OIDCEnabled": true})
+		fail("Verified email required")
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(cl.Email))
@@ -227,13 +252,24 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 
 	u, err := s.linkOIDCUser(cl.Sub, email, role, cl.PreferredName, cl.Name)
 	if err != nil || u == nil {
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Failed to provision user", "OIDCEnabled": true})
+		fail("Failed to provision user")
+		return
+	}
+
+	if mobile {
+		code, err := s.storeMobileAuthCode(u.ID)
+		if err != nil {
+			slog.Error("failed to create mobile auth code", "error", err)
+			fail("Unable to start session")
+			return
+		}
+		c.Redirect(http.StatusFound, mobileAuthCallbackScheme+"://"+mobileAuthCallbackHost+"?code="+url.QueryEscape(code))
 		return
 	}
 
 	if err := s.startSession(c, u.ID, u.Username, string(u.Role)); err != nil {
 		slog.Error("failed to persist OIDC session", "error", err)
-		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Unable to start session", "OIDCEnabled": true})
+		fail("Unable to start session")
 		return
 	}
 	c.Redirect(http.StatusFound, "/admin/")

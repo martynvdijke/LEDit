@@ -15,21 +15,22 @@ void main() {
     expect(manifest, contains('android:usesCleartextTraffic="false"'));
     expect(manifest, contains('android:allowBackup="false"'));
     expect(manifest, contains('android:fullBackupContent="false"'));
-    expect(manifest, contains('android:dataExtractionRules="@xml/data_extraction_rules"'));
+    expect(
+      manifest,
+      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+    );
   });
 
   test('debug manifest keeps cleartext for LAN development', () {
-    final debug = File(
-      'android/app/src/debug/AndroidManifest.xml',
-    ).readAsStringSync();
+    final debug = File('android/app/src/debug/AndroidManifest.xml')
+        .readAsStringSync();
     expect(debug, contains('android:usesCleartextTraffic="true"'));
     expect(debug, contains('tools:replace="android:usesCleartextTraffic"'));
   });
 
   test('backup rules exclude every domain', () {
-    final rules = File(
-      'android/app/src/main/res/xml/data_extraction_rules.xml',
-    ).readAsStringSync();
+    final rules = File('android/app/src/main/res/xml/data_extraction_rules.xml')
+        .readAsStringSync();
     for (final domain in [
       'root',
       'file',
@@ -51,10 +52,20 @@ void main() {
     expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
     expect(
       manifest,
-      contains(
-        'com.google.firebase.messaging.default_notification_channel_id',
-      ),
+      contains('com.google.firebase.messaging.default_notification_channel_id'),
     );
+  });
+
+  test('manifest registers the ledit://auth Custom Tab callback', () {
+    expect(
+      manifest,
+      contains('com.linusu.flutter_web_auth_2.CallbackActivity'),
+    );
+    expect(manifest, contains('android:scheme="ledit"'));
+    expect(manifest, contains('android:host="auth"'));
+    expect(manifest, contains('android.intent.action.VIEW'));
+    expect(manifest, contains('android.intent.category.BROWSABLE'));
+    expect(manifest, contains('android:taskAffinity=""'));
   });
 
   test('push is configured at runtime, not baked into the build', () {
