@@ -1,3 +1,10 @@
+## [1.62.1](https://github.com/martynvdijke/LEDit/compare/v1.62.0...v1.62.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **auth:** persist sessions for 90 days and use browser OIDC on Android ([2962df9](https://github.com/martynvdijke/LEDit/commit/2962df99f79b959be09e64a7410092c923ae4462))
+
 # [1.62.0](https://github.com/martynvdijke/LEDit/compare/v1.61.3...v1.62.0) (2026-12-15)
 
 
