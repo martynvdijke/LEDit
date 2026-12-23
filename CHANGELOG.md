@@ -1,3 +1,11 @@
+## [1.62.3](https://github.com/martynvdijke/LEDit/compare/v1.62.2...v1.62.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **android:** add MainActivity notification channel and FCM channel_id ([#117](https://github.com/martynvdijke/LEDit/issues/117)) ([e3ab6a5](https://github.com/martynvdijke/LEDit/commit/e3ab6a55f6c0765cfd2782f1ff9bbc68405a805c))
+* **deps:** update all non-major dependencies ([be45607](https://github.com/martynvdijke/LEDit/commit/be45607538849cb38e794bdae3446d905bc0748f))
+
 ## [1.62.2](https://github.com/martynvdijke/LEDit/compare/v1.62.1...v1.62.2) (2026-12-21)
 
 ## [1.62.1](https://github.com/martynvdijke/LEDit/compare/v1.62.0...v1.62.1) (2026-12-17)
