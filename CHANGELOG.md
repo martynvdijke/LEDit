@@ -1,3 +1,10 @@
+## [1.62.4](https://github.com/martynvdijke/LEDit/compare/v1.62.3...v1.62.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **mobile:** auto-enable push after login while honoring opt-out ([#118](https://github.com/martynvdijke/LEDit/issues/118)) ([297dde5](https://github.com/martynvdijke/LEDit/commit/297dde5d0f24ac688701a33056d7c275fc132c09))
+
 ## [1.62.3](https://github.com/martynvdijke/LEDit/compare/v1.62.2...v1.62.3) (2026-12-23)
 
 
