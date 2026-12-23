@@ -60,6 +60,19 @@ jobs:
         working-directory: mobile
         run: flutter build apk --release
 
+      - name: Verify launcher activity is packaged in release APK
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          tmp=$(mktemp -d)
+          unzip -q "$apk" 'classes*.dex' -d "$tmp"
+          hits=$({ grep -rlF 'Lxyz/vandijke/ledit/MainActivity;' "$tmp" || true; } | wc -l)
+          if [ "$hits" -eq 0 ]; then
+            echo "::error::MainActivity is missing from $apk; the APK would crash on launch"
+            exit 1
+          fi
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -68,6 +68,60 @@ void main() {
     expect(manifest, contains('android:taskAffinity=""'));
   });
 
+  test('launcher activity source is tracked and not hidden by .gitignore', () {
+    // A bare `ledit` entry in the root .gitignore once matched the whole
+    // xyz/vandijke/ledit package, so MainActivity never reached git and every
+    // release APK crashed on launch with ActivityNotFoundException. Keep the
+    // launcher activity's source committed and visible to a fresh checkout.
+    final launcherBlock = RegExp(
+      r'<activity\b.*?</activity>',
+      dotAll: true,
+    ).allMatches(manifest).cast<RegExpMatch>().where(
+      (m) => m.group(0)!.contains('android.intent.category.LAUNCHER'),
+    );
+    expect(launcherBlock, hasLength(1));
+    final launcherName = RegExp(
+      r'android:name="([^"]+)"',
+    ).firstMatch(launcherBlock.single.group(0)!)!.group(1)!;
+    final namespace = RegExp(
+      r'namespace\s*=\s*"([^"]+)"',
+    ).firstMatch(gradle)!.group(1)!;
+    final className = launcherName.startsWith('.')
+        ? '$namespace$launcherName'
+        : launcherName;
+    final sourceBase =
+        'android/app/src/main/java/${className.replaceAll('.', '/')}';
+    final sources = [
+      '$sourceBase.java',
+      '$sourceBase.kt',
+    ].where((path) => File(path).existsSync()).toList();
+    expect(
+      sources,
+      isNotEmpty,
+      reason: '$className needs a source file under $sourceBase (.java or .kt)',
+    );
+    for (final source in sources) {
+      final tracked = Process.runSync('git', [
+        'ls-files',
+        '--error-unmatch',
+        source,
+      ]);
+      expect(
+        tracked.exitCode,
+        0,
+        reason: '$source exists but is not tracked by git',
+      );
+    }
+
+    final rootGitignore = File('../.gitignore').readAsLinesSync();
+    expect(rootGitignore, contains('/ledit'));
+    expect(
+      rootGitignore,
+      isNot(contains('ledit')),
+      reason: 'a bare `ledit` entry hides the app package from git',
+    );
+  });
+
   test('push is configured at runtime, not baked into the build', () {
     // The Firebase client options come from the server, so the build must not
     // depend on a google-services.json or the Gradle plugin that reads it.
