@@ -149,9 +149,15 @@ type fcmNotificationPayload struct {
 	Body  string `json:"body,omitempty"`
 }
 
+// fcmAndroidChannelID is the notification channel MainActivity creates on
+// Android O+; FCM uses it for notification messages so alerts are high
+// importance and grouped under the app's alert channel.
+const fcmAndroidChannelID = "ledit_alerts"
+
 type fcmAndroidNotification struct {
-	Icon string `json:"icon,omitempty"`
-	Tag  string `json:"tag,omitempty"`
+	Icon      string `json:"icon,omitempty"`
+	Tag       string `json:"tag,omitempty"`
+	ChannelID string `json:"channel_id,omitempty"`
 }
 
 type fcmAndroid struct {
@@ -246,11 +252,14 @@ func buildFCMMessage(token string, n FCMNotification) fcmMessageBody {
 		Data: data,
 		Android: &fcmAndroid{
 			Priority: "high",
+			Notification: &fcmAndroidNotification{
+				ChannelID: fcmAndroidChannelID,
+			},
 		},
 	}
 
 	if n.Tag != "" {
-		msg.Android.Notification = &fcmAndroidNotification{Tag: n.Tag}
+		msg.Android.Notification.Tag = n.Tag
 	}
 
 	return msg
