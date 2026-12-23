@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:web_socket_channel/io.dart';
@@ -151,6 +152,11 @@ class SessionController extends AsyncNotifier<SessionConfig?> {
   }
 
   Future<void> signOut() async {
+    try {
+      await ref.read(pushServiceProvider)?.unregisterForSignOut();
+    } catch (error) {
+      debugPrint('Push token could not be removed on sign-out: $error');
+    }
     await ref.read(sessionStoreProvider).clear();
     state = const AsyncData(null);
   }

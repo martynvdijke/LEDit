@@ -173,8 +173,24 @@ class ApiException implements Exception {
 /// having to recognise an expired credential.
 typedef AuthFailureHandler = void Function(int statusCode);
 
+/// Push endpoints used by the notification service.
+///
+/// [LeditApi] implements them against the server; tests can supply a fake.
+abstract class PushApi {
+  Future<PushConfig> pushConfig();
+
+  Future<void> registerDevice({
+    required String token,
+    required String platform,
+    required String deviceName,
+    required String appVersion,
+  });
+
+  Future<void> unregisterDevice(String token);
+}
+
 /// Thin REST client over the LEDit control API.
-class LeditApi {
+class LeditApi implements PushApi {
   LeditApi({
     required this.baseUrl,
     this.headers = const {},
@@ -280,12 +296,14 @@ class LeditApi {
   ///
   /// Client Firebase options only; the server never exposes the service
   /// account. A server without push configured answers `{"enabled": false}`.
+  @override
   Future<PushConfig> pushConfig() async {
     final res = await _get('/api/v1/push/config');
     return PushConfig.fromJson(_decode(res));
   }
 
   /// Registers (or refreshes) this device's FCM token for alert delivery.
+  @override
   Future<void> registerDevice({
     required String token,
     required String platform,
@@ -301,6 +319,7 @@ class LeditApi {
   }
 
   /// Forgets a push token, so the device stops receiving alerts.
+  @override
   Future<void> unregisterDevice(String token) async {
     await _deleteJson('/api/v1/push/devices', {'token': token});
   }

@@ -80,7 +80,8 @@ class LeditApp extends ConsumerWidget {
 ///
 /// Signing in (or changing server) rebuilds [pushServiceProvider]; this widget
 /// follows that rebuild, restores Firebase for a device that already had
-/// notifications on, and shows a message that arrives while the app is open.
+/// notifications on, enables them automatically on a first sign-in unless the
+/// user opted out, and shows a message that arrives while the app is open.
 /// It never blocks the first frame and never throws.
 class PushBootstrap extends ConsumerStatefulWidget {
   const PushBootstrap({super.key, required this.child});
@@ -119,7 +120,7 @@ class _PushBootstrapState extends ConsumerState<PushBootstrap> {
       _messages = null;
       _bound = service;
       if (service != null) {
-        await service.prepare();
+        await service.ensureEnabled();
         if (mounted && identical(ref.read(pushServiceProvider), service)) {
           _messages = service.foregroundMessages.listen(_showMessage);
         }
