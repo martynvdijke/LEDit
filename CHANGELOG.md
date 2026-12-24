@@ -1,3 +1,5 @@
+## [1.62.5](https://github.com/martynvdijke/LEDit/compare/v1.62.4...v1.62.5) (2026-12-24)
+
 ## [1.62.4](https://github.com/martynvdijke/LEDit/compare/v1.62.3...v1.62.4) (2026-12-23)
 
 
