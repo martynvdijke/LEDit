@@ -52,6 +52,7 @@ func (s *Server) SetupMiddleware() gin.HandlerFunc {
 			path == "/api/health" ||
 			path == "/api/trmnl/stats" ||
 			path == "/login" || path == "/logout" ||
+			strings.HasPrefix(path, "/auth/device") ||
 			strings.HasPrefix(path, "/forgot-password") ||
 			strings.HasPrefix(path, "/reset-password") {
 			c.Next()

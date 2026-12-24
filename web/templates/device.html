@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>LEDit - Pair this device</title>
+    <link rel="icon" href="/static/pwa/favicon.png" type="image/png">
+    <link rel="stylesheet" href="/static/assets/styles.css">
+    <style>
+        .device-code-input { font: 700 1.5rem/1.2 var(--mono); letter-spacing: .18em; text-align: center; text-transform: uppercase; }
+        .device-code-display { font: 700 clamp(2rem, 10vw, 3.2rem)/1.1 var(--mono); letter-spacing: .16em; text-align: center; color: var(--green); margin: 10px 0 18px; }
+        .device-meta { display: grid; gap: 8px; margin: 16px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #08130e99; }
+        .device-meta div { display: flex; justify-content: space-between; gap: 12px; font-size: .84rem; }
+        .device-meta dt { color: var(--muted); margin: 0; }
+        .device-meta dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+        .device-warning { border-left-color: var(--amber); }
+        .device-actions { display: grid; gap: 10px; margin-top: 14px; }
+    </style>
+</head>
+<body>
+    <main class="auth-shell">
+        <section class="card auth-card" aria-labelledby="device-title">
+            <div class="auth-brand">
+                <img src="/static/brand/ledit-lockup-dark.svg" class="ledit-login-brand d-block" alt="LEDit — Live data / bright ideas">
+            </div>
+            <div class="eyebrow text-center">Device pairing</div>
+
+            {{if eq .State "pending"}}
+            <h1 id="device-title">Approve this device?</h1>
+            <p class="auth-sub">Check that the code below matches the one shown on your device.</p>
+            <div class="device-code-display" aria-label="Pairing code">{{.Code}}</div>
+            <dl class="device-meta">
+                <div><dt>Device</dt><dd>{{.DeviceName}}</dd></div>
+                <div><dt>Requested from</dt><dd>{{.IP}}</dd></div>
+                <div><dt>Requested at</dt><dd>{{.Created}}</dd></div>
+                <div><dt>Expires at</dt><dd>{{.Expires}}</dd></div>
+                <div><dt>Signed in as</dt><dd>{{.Username}}</dd></div>
+            </dl>
+            <div class="alert alert-warning device-warning" role="alert">
+                <span>Only approve if you started this sign-in from your own device. Approving signs that device in as {{.Username}}.</span>
+            </div>
+            <form method="POST" action="/auth/device/approve">
+                <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+                <div class="mb-3">
+                    <label for="approve-code" class="form-label">Pairing code</label>
+                    <input type="text" class="form-control device-code-input" id="approve-code" name="code"
+                           value="{{.Code}}" maxlength="9" autocomplete="off" autocapitalize="characters"
+                           spellcheck="false" placeholder="ABC123" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 btn-lg">Approve sign-in</button>
+            </form>
+            <form method="POST" action="/auth/device/deny" class="mt-2">
+                <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+                <div class="mb-3">
+                    <label for="deny-code" class="form-label">Pairing code</label>
+                    <input type="text" class="form-control device-code-input" id="deny-code" name="code"
+                           value="{{.Code}}" maxlength="9" autocomplete="off" autocapitalize="characters"
+                           spellcheck="false" placeholder="ABC123" required>
+                </div>
+                <button type="submit" class="btn btn-secondary w-100">Deny</button>
+            </form>
+            <p class="auth-sub mt-3">This code is valid for 10 minutes. You can close this tab after deciding.</p>
+
+            {{else if eq .State "approved"}}
+            <h1 id="device-title">Device approved</h1>
+            <div class="alert alert-success" role="status"><span>Your device is now signed in. You can close this tab.</span></div>
+            <p class="auth-sub">It received a normal session for {{.Username}} and can be signed out by logging out or resetting your password.</p>
+            <a class="btn btn-secondary w-100" href="/admin/">Go to LEDit</a>
+
+            {{else if eq .State "denied"}}
+            <h1 id="device-title">Sign-in denied</h1>
+            <div class="alert alert-info" role="status"><span>Nothing was approved. The device was not signed in.</span></div>
+            <p class="auth-sub">You can close this tab. Start again from the device if you change your mind.</p>
+            <a class="btn btn-secondary w-100" href="/admin/">Go to LEDit</a>
+
+            {{else if eq .State "expired"}}
+            <h1 id="device-title">Code expired</h1>
+            <div class="alert alert-danger" role="alert"><span>{{if .Message}}{{.Message}}{{else}}This pairing request has expired. Start again from your device to get a new code.{{end}}</span></div>
+            <form method="GET" action="/auth/device">
+                <div class="mb-3">
+                    <label for="expired-code" class="form-label">Try another code</label>
+                    <input type="text" class="form-control device-code-input" id="expired-code" name="code"
+                           value="{{.Code}}" maxlength="9" autocomplete="off" autocapitalize="characters"
+                           spellcheck="false" placeholder="ABC123" required>
+                </div>
+                <button type="submit" class="btn btn-secondary w-100">Check code</button>
+            </form>
+
+            {{else if eq .State "invalid"}}
+            <h1 id="device-title">Code not recognised</h1>
+            <div class="alert alert-danger" role="alert"><span>{{if .Message}}{{.Message}}{{else}}That pairing code is not valid.{{end}}</span></div>
+            <form method="GET" action="/auth/device">
+                <div class="mb-3">
+                    <label for="invalid-code" class="form-label">Pairing code</label>
+                    <input type="text" class="form-control device-code-input" id="invalid-code" name="code"
+                           value="{{.Code}}" maxlength="9" autocomplete="off" autocapitalize="characters"
+                           spellcheck="false" placeholder="ABC123" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Check code</button>
+            </form>
+
+            {{else}}
+            <h1 id="device-title">Pair this device</h1>
+            <p class="auth-sub">Enter the 6-character code shown on your device. Signed in as {{.Username}}.</p>
+            <form method="GET" action="/auth/device">
+                <div class="mb-3">
+                    <label for="start-code" class="form-label">Pairing code</label>
+                    <input type="text" class="form-control device-code-input" id="start-code" name="code"
+                           value="" maxlength="9" autocomplete="off" autocapitalize="characters"
+                           spellcheck="false" placeholder="ABC123" required autofocus>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 btn-lg">Continue</button>
+            </form>
+            <p class="auth-sub mt-3">Codes use letters A-Z and digits 2-9, and never contain I, O, 0 or 1.</p>
+            {{end}}
+        </section>
+    </main>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
+</html>

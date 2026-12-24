@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -256,6 +257,22 @@ func (s *Server) AuthMiddleware() gin.HandlerFunc {
 	}
 }
 
+// safeNext keeps only local absolute paths as post-login redirect targets.
+func safeNext(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+		return ""
+	}
+	if strings.ContainsAny(raw, "\\\r\n") {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.IsAbs() || u.Host != "" {
+		return ""
+	}
+	return raw
+}
+
 func (s *Server) LoginPage(c *gin.Context) {
 	data := gin.H{}
 	if c.Query("reset") == "1" {
@@ -264,7 +281,16 @@ func (s *Server) LoginPage(c *gin.Context) {
 	if c.Query("setup") == "1" {
 		data["info"] = "Setup complete. Please log in with your new credentials."
 	}
+	next := safeNext(c.Query("next"))
+	if next != "" {
+		data["Next"] = next
+	}
 	data["OIDCEnabled"] = oidcEnabled()
+	oidcURL := "/api/auth/oidc/login"
+	if next != "" {
+		oidcURL += "?next=" + url.QueryEscape(next)
+	}
+	data["OIDCLoginURL"] = oidcURL
 	c.HTML(http.StatusOK, "login.html", data)
 }
 
@@ -323,7 +349,14 @@ func (s *Server) LoginAction(c *gin.Context) {
 	if uid != 0 {
 		_, _ = s.DB.User.UpdateOneID(uid).SetLastLoginAt(time.Now()).Save(s.Ctx)
 	}
-	c.Redirect(http.StatusFound, "/admin/")
+	next := safeNext(c.PostForm("next"))
+	if next == "" {
+		next = safeNext(c.Query("next"))
+	}
+	if next == "" {
+		next = "/admin/"
+	}
+	c.Redirect(http.StatusFound, next)
 }
 
 // createSession persists a web session for the configured SESSION_TTL and

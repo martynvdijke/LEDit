@@ -135,6 +135,9 @@ func (s *Server) OIDCLogin(c *gin.Context) {
 	c.SetCookie("oidc_state", state, 600, "/", "", secure, true)
 	c.SetCookie("oidc_nonce", nonce, 600, "/", "", secure, true)
 	c.SetCookie("oidc_verifier", verifier, 600, "/", "", secure, true)
+	if next := safeNext(c.Query("next")); next != "" {
+		c.SetCookie("oidc_next", next, 600, "/", "", secure, true)
+	}
 	if c.Query("mobile") == "1" {
 		// Marks a Custom Tab (native app) login: the callback answers with a
 		// one-time code on ledit://auth instead of a session cookie + /admin/.
@@ -163,7 +166,7 @@ type oidcClaims struct {
 // called for both browser and mobile callbacks, on success and on every error.
 func clearOIDCCallbackCookies(c *gin.Context, secure bool) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	for _, k := range []string{"oidc_state", "oidc_nonce", "oidc_verifier", "oidc_mobile"} {
+	for _, k := range []string{"oidc_state", "oidc_nonce", "oidc_verifier", "oidc_mobile", "oidc_next"} {
 		c.SetCookie(k, "", -1, "/", "", secure, true)
 	}
 }
@@ -179,6 +182,11 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 	verifierC, verifierErr := c.Cookie("oidc_verifier")
 	mobileCookie, mobileErr := c.Cookie("oidc_mobile")
 	mobile := mobileErr == nil && mobileCookie != ""
+	nextCookie, nextErr := c.Cookie("oidc_next")
+	next := ""
+	if nextErr == nil {
+		next = safeNext(nextCookie)
+	}
 	secure := oidcCookieSecure()
 	clearOIDCCallbackCookies(c, secure)
 
@@ -272,7 +280,10 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 		fail("Unable to start session")
 		return
 	}
-	c.Redirect(http.StatusFound, "/admin/")
+	if next == "" {
+		next = "/admin/"
+	}
+	c.Redirect(http.StatusFound, next)
 }
 
 // linkOIDCUser resolves a verified OIDC identity to a local user, syncing the
