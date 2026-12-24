@@ -7,38 +7,95 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <div class="page">
-                <h1>Users</h1>
-                {{if .isViewer}}<span class="badge">read-only viewer</span>{{end}}
-                <table class="table">
-                    <thead><tr><th>Username</th><th>Role</th><th>Created</th><th>Actions</th></tr></thead>
-                    <tbody>
-                    {{range .users}}
-                        <tr>
-                            <td>{{.Username}}</td>
-                            <td>{{.Role}}</td>
-                            <td>{{.CreatedAt}}</td>
-                            <td>
-                                <form method="POST" action="/admin/api/users/{{.ID}}/role" style="display:inline"><select name="role"><option value="admin" {{if eq .Role "admin"}}selected{{end}}>admin</option><option value="viewer" {{if eq .Role "viewer"}}selected{{end}}>viewer</option></select><button type="submit">Change</button></form>
-                                <form method="POST" action="/admin/api/users/{{.ID}}/password" style="display:inline"><input name="password" placeholder="new pass" type="password"><button type="submit">Reset</button></form>
-                                {{if gt $.adminCount 1}}<form method="POST" action="/admin/api/users/{{.ID}}" style="display:inline" data-confirm="Delete user {{.Username}}? They will be signed out and lose access." data-confirm-action="Delete"><input type="hidden" name="_method" value="DELETE"><button type="submit">Delete</button></form>{{else}}<button disabled title="cannot delete last admin">Delete</button>{{end}}
-                            </td>
-                        </tr>
-                    {{end}}
-                    </tbody>
-                </table>
-                <h2>Create User</h2>
-                <form method="POST" action="/admin/api/users">
-                    <input name="username" placeholder="username" required>
-                    <input name="password" placeholder="password" type="password" required>
-                    <select name="role"><option value="viewer">viewer</option><option value="admin">admin</option></select>
-                    <button type="submit">Create</button>
-                </form>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Access / users</div>
+                        <h1>Users</h1>
+                        <p class="lede">Manage administrator and read-only viewer accounts. The last administrator cannot be deleted.</p>
+                    </div>
+                    {{if .isViewer}}<div class="topbar-actions"><span class="badge">read-only viewer</span></div>{{end}}
+                </header>
+
+                <section class="card mb-4" aria-labelledby="create-user-title">
+                    <h2 id="create-user-title" class="h4 mb-3">Create user</h2>
+                    <form method="POST" action="/admin/api/users" class="form-grid">
+                        <div>
+                            <label for="new-username" class="form-label">Username</label>
+                            <input class="form-control" id="new-username" name="username" placeholder="username" required autocomplete="off">
+                        </div>
+                        <div>
+                            <label for="new-password" class="form-label">Password</label>
+                            <input class="form-control" id="new-password" name="password" placeholder="password" type="password" required autocomplete="new-password">
+                        </div>
+                        <div>
+                            <label for="new-role" class="form-label">Role</label>
+                            <select class="form-select" id="new-role" name="role">
+                                <option value="viewer">viewer</option>
+                                <option value="admin">admin</option>
+                            </select>
+                        </div>
+                        <div class="full">
+                            <button type="submit" class="btn btn-primary">Create</button>
+                        </div>
+                    </form>
+                </section>
+
+                <div class="table-toolbar">
+                    <label class="sr-only" for="users-filter">Filter users</label>
+                    <input type="search" id="users-filter" class="form-control" data-table-filter="users-table" placeholder="Filter users by username or role…" autocomplete="off">
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0" id="users-table" data-sortable>
+                        <thead>
+                            <tr>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="username" data-sort-type="text">Username</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="role" data-sort-type="text">Role</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="created" data-sort-type="text">Created</button></th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .users}}
+                            <tr>
+                                <td><strong>{{.Username}}</strong></td>
+                                <td>{{if eq .Role "admin"}}<span class="badge bg-success">admin</span>{{else}}<span class="badge bg-secondary">viewer</span>{{end}}</td>
+                                <td class="mono small">{{.CreatedAt}}</td>
+                                <td class="inline-actions">
+                                    <form method="POST" action="/admin/api/users/{{.ID}}/role" class="inline-form">
+                                        <select name="role" class="form-select" aria-label="Role for {{.Username}}">
+                                            <option value="admin" {{if eq .Role "admin"}}selected{{end}}>admin</option>
+                                            <option value="viewer" {{if eq .Role "viewer"}}selected{{end}}>viewer</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Change</button>
+                                    </form>
+                                    <form method="POST" action="/admin/api/users/{{.ID}}/password" class="inline-form" data-confirm="Reset password for {{.Username}}? They will need the new password to sign in." data-confirm-action="Reset">
+                                        <input name="password" class="form-control" placeholder="new pass" type="password" aria-label="New password for {{.Username}}" autocomplete="new-password">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Reset</button>
+                                    </form>
+                                    {{if gt $.adminCount 1}}
+                                    <form method="POST" action="/admin/api/users/{{.ID}}" class="inline-form" data-confirm="Delete user {{.Username}}? They will be signed out and lose access." data-confirm-action="Delete">
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                    {{else}}
+                                    <button type="button" class="btn btn-sm btn-danger" disabled title="cannot delete last admin">Delete</button>
+                                    {{end}}
+                                </td>
+                            </tr>
+                            {{else}}
+                            <tr data-empty><td colspan="4" class="text-muted">No users yet.</td></tr>
+                            {{end}}
+                            <tr data-filter-empty hidden><td colspan="4" class="text-muted">No users match the filter.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        </main>
     </div>
     <script type="module" src="/static/assets/app.js"></script>
 </body>

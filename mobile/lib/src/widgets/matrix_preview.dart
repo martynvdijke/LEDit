@@ -2,8 +2,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 /// Renders a matrix frame at its true pixel ratio with no smoothing, so the
 /// LEDs stay crisp and the aspect ratio matches the physical panel.
+///
+/// The panel itself is always dark, in both app themes: it is a lit LED
+/// matrix, not a themed surface.
 class MatrixPreview extends StatelessWidget {
   const MatrixPreview({
     super.key,
@@ -27,53 +32,95 @@ class MatrixPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = LeditColors.of(context);
     final rows = height > 0 ? height : 32;
     final cols = width > 0 ? width : 64;
-    return AspectRatio(
-      aspectRatio: cols / rows,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(7),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (png != null && png!.isNotEmpty)
-                Image.memory(
-                  Uint8List.fromList(png!),
-                  fit: BoxFit.fill,
-                  filterQuality: FilterQuality.none,
-                  gaplessPlayback: true,
-                  semanticLabel: 'Live matrix frame',
-                )
-              else
-                Center(
-                  child: Text(
-                    status.isEmpty ? 'Waiting for frame…' : status,
-                    style: theme.textTheme.bodySmall?.copyWith(color: Colors.white54),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              if (notification != null && notification!.isNotEmpty)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    width: double.infinity,
-                    color: Colors.black.withValues(alpha: 0.65),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    child: Text(
-                      notification!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(color: Colors.white),
+    final hasFrame = png != null && png!.isNotEmpty;
+    final placeholder = status.isEmpty ? 'Waiting for frame…' : status;
+    final semanticLabel = hasFrame
+        ? 'Live matrix preview'
+        : 'Matrix preview, $placeholder';
+
+    return Semantics(
+      label: semanticLabel,
+      image: true,
+      container: true,
+      child: ExcludeSemantics(
+        child: AspectRatio(
+          aspectRatio: cols / rows,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.previewBackground,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (hasFrame)
+                    Image.memory(
+                      Uint8List.fromList(png!),
+                      fit: BoxFit.fill,
+                      filterQuality: FilterQuality.none,
+                      gaplessPlayback: true,
+                      semanticLabel: 'Live matrix frame',
+                    )
+                  else
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.grid_on_rounded,
+                              size: 22,
+                              color: colors.previewMuted.withValues(alpha: 0.7),
+                            ),
+                            const SizedBox(height: 8),
+                            MediaQuery.withClampedTextScaling(
+                              maxScaleFactor: 1.3,
+                              child: Text(
+                                placeholder,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.previewMuted,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-            ],
+                  if (notification != null && notification!.isNotEmpty)
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Container(
+                        width: double.infinity,
+                        color: Colors.black.withValues(alpha: 0.72),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.3,
+                          child: Text(
+                            notification!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.previewForeground,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

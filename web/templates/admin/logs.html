@@ -5,82 +5,88 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LEDit - Logs</title>
     <link rel="stylesheet" href="/static/assets/styles.css">
-    <style>
-        .log-table { font-family: monospace; font-size: 0.85rem; }
-        .log-table td { vertical-align: top; }
-        .level-trace { color: #6c757d; }
-        .level-debug { color: #0dcaf0; }
-        .level-info { color: #198754; }
-        .level-warn { color: #ffc107; }
-        .level-error { color: #dc3545; }
-        .level-fatal { color: #dc3545; font-weight: bold; }
-        .log-detail { white-space: pre-wrap; word-break: break-all; }
-    </style>
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <h1>Log Viewer</h1>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Observe / logs</div>
+                        <h1>Log Viewer</h1>
+                        <p class="lede">Recent server activity, newest first. Filter by level, source or message text.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/settings/logs" class="btn btn-ghost">Configure logs</a>
+                    </div>
+                </header>
 
-            <form id="log-filter" class="row g-3 mt-3 mb-3">
-                <div class="col-md-2">
-                    <label for="level" class="form-label">Level</label>
-                    <select class="form-select" id="level" name="level">
-                        <option value="">All</option>
-                        {{range .levels}}
-                        <option value="{{.}}">{{.}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label for="source" class="form-label">Source</label>
-                    <input type="text" class="form-control" id="source" name="source" placeholder="Filter by source">
-                </div>
-                <div class="col-md-4">
-                    <label for="search" class="form-label">Search</label>
-                    <input type="text" class="form-control" id="search" name="search" placeholder="Search messages...">
-                </div>
-                <div class="col-md-2 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                </div>
-                <div class="col-md-1 d-flex align-items-end">
-                    <button type="button" id="refresh-btn" class="btn btn-outline-secondary" title="Refresh">↻</button>
-                </div>
-            </form>
+                <form id="log-filter" class="row g-3 mb-3" role="search" aria-label="Filter log entries">
+                    <div class="col-md-2">
+                        <label for="level" class="form-label">Level</label>
+                        <select class="form-select" id="level" name="level">
+                            <option value="">All levels</option>
+                            {{range .levels}}
+                            <option value="{{.}}">{{.}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="source" class="form-label">Source</label>
+                        <input type="text" class="form-control" id="source" name="source" placeholder="Filter by source">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="search" class="form-label">Search</label>
+                        <input type="search" class="form-control" id="search" name="search" placeholder="Search messages…">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Filter</button>
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="button" id="refresh-btn" class="btn btn-outline-secondary w-100" title="Refresh logs" aria-label="Refresh logs">↻</button>
+                    </div>
+                </form>
 
-            <div id="log-stats" class="mb-2 text-muted small"></div>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <div id="log-stats" class="text-muted small" role="status" aria-live="polite">Loading logs…</div>
+                </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-striped log-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 60px">Level</th>
-                            <th style="width: 160px">Timestamp</th>
-                            <th style="width: 100px">Source</th>
-                            <th>Message</th>
-                        </tr>
-                    </thead>
-                    <tbody id="log-entries">
-                        <tr><td colspan="4" class="text-muted">Loading...</td></tr>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped log-table mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width: 74px">Level</th>
+                                <th scope="col" style="width: 170px">Timestamp</th>
+                                <th scope="col" style="width: 120px">Source</th>
+                                <th scope="col">Message</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-entries">
+                            <tr><td colspan="4" class="text-muted">Loading…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <nav id="log-pagination" aria-label="Log pagination">
+                    <ul class="pagination pagination-sm justify-content-center"></ul>
+                </nav>
             </div>
-
-            <nav id="log-pagination" aria-label="Log pagination">
-                <ul class="pagination pagination-sm justify-content-center">
-                </ul>
-            </nav>
-        </div>
+        </main>
     </div>
     <script>
         let currentPage = 1;
+        let logRequestSeq = 0;
 
         function fetchLogs(page) {
             currentPage = page;
+            const seq = ++logRequestSeq;
             const level = document.getElementById('level').value;
             const source = document.getElementById('source').value;
             const search = document.getElementById('search').value;
+            const refreshBtn = document.getElementById('refresh-btn');
+            const tbody = document.getElementById('log-entries');
+            const stats = document.getElementById('log-stats');
 
             const params = new URLSearchParams({
                 page: page,
@@ -90,10 +96,22 @@
                 search: search
             });
 
+            if (refreshBtn) {
+                refreshBtn.disabled = true;
+                refreshBtn.setAttribute('aria-busy', 'true');
+                refreshBtn.textContent = '…';
+            }
+            if (stats && tbody.querySelector('tr td[colspan]') === null) {
+                stats.textContent = 'Refreshing…';
+            }
+
             fetch('/admin/api/logs?' + params.toString())
-                .then(r => r.json())
+                .then(r => {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(data => {
-                    const tbody = document.getElementById('log-entries');
+                    if (seq !== logRequestSeq) return;
                     tbody.innerHTML = '';
 
                     if (data.items.length === 0) {
@@ -101,27 +119,38 @@
                     } else {
                         data.items.forEach(function(entry) {
                             const ts = new Date(entry.timestamp).toLocaleString();
-                            const levelClass = 'level-' + entry.level;
+                            const levelClass = 'level-' + String(entry.level || '').toLowerCase();
                             const metaHtml = entry.metadata
                                 ? '<br><span class="text-muted small">' + escapeHtml(entry.metadata) + '</span>'
                                 : '';
                             tbody.innerHTML += '<tr>' +
-                                '<td class="' + levelClass + '"><strong>' + entry.level.toUpperCase() + '</strong></td>' +
-                                '<td class="text-muted">' + ts + '</td>' +
+                                '<td class="' + levelClass + '"><strong>' + escapeHtml(String(entry.level || '').toUpperCase()) + '</strong></td>' +
+                                '<td class="text-muted">' + escapeHtml(ts) + '</td>' +
                                 '<td>' + escapeHtml(entry.source) + '</td>' +
                                 '<td class="log-detail">' + escapeHtml(entry.message) + metaHtml + '</td>' +
                                 '</tr>';
                         });
                     }
 
-                    document.getElementById('log-stats').textContent =
-                        'Showing ' + data.items.length + ' of ' + data.total + ' entries (page ' + data.page + ' of ' + data.total_pages + ')';
+                    if (stats) {
+                        stats.textContent =
+                            'Showing ' + data.items.length + ' of ' + data.total + ' entries (page ' + data.page + ' of ' + data.total_pages + ')';
+                    }
 
                     renderPagination(data);
                 })
                 .catch(function(err) {
-                    document.getElementById('log-entries').innerHTML =
-                        '<tr><td colspan="4" class="text-danger">Error loading logs: ' + err.message + '</td></tr>';
+                    if (seq !== logRequestSeq) return;
+                    tbody.innerHTML =
+                        '<tr><td colspan="4" class="text-danger" role="alert">Error loading logs: ' + escapeHtml(err.message) + '</td></tr>';
+                    if (stats) stats.textContent = 'Could not load logs. Try refreshing.';
+                })
+                .finally(function() {
+                    if (refreshBtn) {
+                        refreshBtn.disabled = false;
+                        refreshBtn.removeAttribute('aria-busy');
+                        refreshBtn.textContent = '↻';
+                    }
                 });
         }
 
@@ -133,7 +162,7 @@
 
             const prev = document.createElement('li');
             prev.className = 'page-item' + (data.page <= 1 ? ' disabled' : '');
-            prev.innerHTML = '<a class="page-link" href="#">Previous</a>';
+            prev.innerHTML = '<a class="page-link" href="#" aria-label="Previous page">Previous</a>';
             prev.addEventListener('click', function(e) {
                 e.preventDefault();
                 if (data.page > 1) fetchLogs(data.page - 1);
@@ -143,7 +172,7 @@
             for (let i = 1; i <= data.total_pages; i++) {
                 const li = document.createElement('li');
                 li.className = 'page-item' + (i === data.page ? ' active' : '');
-                li.innerHTML = '<a class="page-link" href="#">' + i + '</a>';
+                li.innerHTML = '<a class="page-link" href="#"' + (i === data.page ? ' aria-current="page"' : '') + '>' + i + '</a>';
                 li.addEventListener('click', (function(p) {
                     return function(e) {
                         e.preventDefault();
@@ -155,7 +184,7 @@
 
             const next = document.createElement('li');
             next.className = 'page-item' + (data.page >= data.total_pages ? ' disabled' : '');
-            next.innerHTML = '<a class="page-link" href="#">Next</a>';
+            next.innerHTML = '<a class="page-link" href="#" aria-label="Next page">Next</a>';
             next.addEventListener('click', function(e) {
                 e.preventDefault();
                 if (data.page < data.total_pages) fetchLogs(data.page + 1);
@@ -165,11 +194,12 @@
 
         function escapeHtml(text) {
             const div = document.createElement('div');
-            div.textContent = text;
+            div.textContent = text == null ? '' : String(text);
             return div.innerHTML;
         }
 
-        document.getElementById('log-filter').addEventListener('submit', function(e) {
+        const logFilter = document.getElementById('log-filter');
+        logFilter.addEventListener('submit', function(e) {
             e.preventDefault();
             fetchLogs(1);
         });
@@ -178,11 +208,14 @@
             fetchLogs(currentPage);
         });
 
-        // Auto-refresh every 10 seconds
+        // Auto-refresh every 10 seconds, but never while the user is typing.
         fetchLogs(1);
         setInterval(function() {
+            if (document.hidden) return;
+            if (logFilter.contains(document.activeElement)) return;
             fetchLogs(currentPage);
         }, 10000);
     </script>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

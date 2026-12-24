@@ -7,61 +7,130 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <h1>Greetings</h1>
-                <div>
-                    <button class="btn btn-outline-primary" id="btn-add-person">Add person</button>
-                    <button class="btn btn-outline-secondary" id="btn-add-room">Add meeting room</button>
-                    <button class="btn btn-primary" id="btn-add">New Rule</button>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Content / greetings</div>
+                        <h1>Greetings</h1>
+                        <p class="lede">Show a short welcome or reminder over the wall when a Home Assistant entity matches.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <button type="button" class="btn btn-outline-primary" id="btn-add-person">Add person</button>
+                        <button type="button" class="btn btn-outline-secondary" id="btn-add-room">Add meeting room</button>
+                        <button type="button" class="btn btn-primary" id="btn-add">New Rule</button>
+                    </div>
+                </header>
+
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0" id="greetings-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Entity</th>
+                                <th scope="col">Template</th>
+                                <th scope="col">TTL</th>
+                                <th scope="col">Cooldown</th>
+                                <th scope="col">Enabled</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="greetings-body">
+                            {{range .greetings}}
+                            <tr data-id="{{.ID}}">
+                                <td><strong>{{.Name}}</strong></td>
+                                <td><code>{{.EntityPath}}</code></td>
+                                <td><code>{{.MessageTemplate}}</code></td>
+                                <td class="mono small">{{.TTLSeconds}}s</td>
+                                <td class="mono small">{{.CooldownMinutes}}m</td>
+                                <td>{{if .Enabled}}<span class="badge bg-success">on</span>{{else}}<span class="badge bg-secondary">off</span>{{end}}</td>
+                                <td class="inline-actions">
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit">Edit</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary btn-test">Test</button>
+                                    <button type="button" class="btn btn-sm btn-danger btn-delete">Delete</button>
+                                </td>
+                            </tr>
+                            {{else}}
+                            <tr data-empty>
+                                <td colspan="7">
+                                    <div class="empty-state" style="border:0;background:none;padding:18px 8px">
+                                        <span class="empty-state-icon" aria-hidden="true">👋</span>
+                                        <h2>No greetings yet</h2>
+                                        <p>Add a rule to greet someone when they arrive home or remind a meeting room that it is busy.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {{end}}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-            <table class="table table-striped mt-3" id="greetings-table">
-                <thead><tr><th>Name</th><th>Entity</th><th>Template</th><th>TTL</th><th>Cooldown</th><th>Enabled</th><th>Actions</th></tr></thead>
-                <tbody id="greetings-body">
-                    {{range .greetings}}
-                    <tr data-id="{{.ID}}">
-                        <td>{{.Name}}</td>
-                        <td>{{.EntityPath}}</td>
-                        <td><code>{{.MessageTemplate}}</code></td>
-                        <td>{{.TTLSeconds}}s</td>
-                        <td>{{.CooldownMinutes}}m</td>
-                        <td>{{if .Enabled}}<span class="badge bg-success">on</span>{{else}}<span class="badge bg-secondary">off</span>{{end}}</td>
-                        <td>
-                            <button class="btn btn-sm btn-outline-primary btn-edit">Edit</button>
-                            <button class="btn btn-sm btn-outline-secondary btn-test">Test</button>
-                            <button class="btn btn-sm btn-danger btn-delete">Delete</button>
-                        </td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-            <div id="greeting-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); align-items:center; justify-content:center;">
-                <div style="background:#fff; padding:20px; border-radius:8px; min-width:400px;">
-                    <h3 id="modal-title">New Greeting</h3>
-                    <form id="greeting-form">
-                        <input type="hidden" id="f-id">
-                        <div><label>Name <input id="f-name" required></label></div>
-                        <div><label>Entity path <input id="f-entity" placeholder="person.maria" required></label></div>
-                        <div><label>Match value <input id="f-match" value="home"></label></div>
-                        <div><label>Operator <select id="f-operator"><option value="eq">eq</option><option value="ne">ne</option></select></label></div>
-                        <div><label>Message template <input id="f-template" placeholder="Welcome home, {name}!" required></label></div>
-                        <div><label>TTL seconds <input id="f-ttl" type="number" min="5" max="300" value="30"></label></div>
-                        <div><label>Cooldown minutes <input id="f-cooldown" type="number" min="1" max="1440" value="30"></label></div>
-                        <div><label>Quiet start <input id="f-qs" placeholder="22:00"></label> <label>Quiet end <input id="f-qe" placeholder="07:00"></label></div>
-                        <div><label>Enabled <input id="f-enabled" type="checkbox" checked></label></div>
-                        <div style="margin-top:12px;">
-                            <button type="submit" class="btn btn-primary">Save</button>
-                            <button type="button" class="btn btn-secondary" id="modal-close">Cancel</button>
-                        </div>
-                    </form>
-                </div>
+        </main>
+    </div>
+
+    <div id="greeting-modal" class="modal-backdrop" style="display:none" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title">New Greeting</h3>
             </div>
+            <form id="greeting-form">
+                <input type="hidden" id="f-id">
+                <div class="form-grid">
+                    <div>
+                        <label class="form-label" for="f-name">Name</label>
+                        <input class="form-control" id="f-name" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="f-entity">Entity path</label>
+                        <input class="form-control" id="f-entity" placeholder="person.maria" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="f-match">Match value</label>
+                        <input class="form-control" id="f-match" value="home">
+                    </div>
+                    <div>
+                        <label class="form-label" for="f-operator">Operator</label>
+                        <select class="form-select" id="f-operator">
+                            <option value="eq">eq</option>
+                            <option value="ne">ne</option>
+                        </select>
+                    </div>
+                    <div class="full">
+                        <label class="form-label" for="f-template">Message template</label>
+                        <input class="form-control" id="f-template" placeholder="Welcome home, {name}!" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="f-ttl">TTL seconds</label>
+                        <input class="form-control" id="f-ttl" type="number" min="5" max="300" value="30">
+                    </div>
+                    <div>
+                        <label class="form-label" for="f-cooldown">Cooldown minutes</label>
+                        <input class="form-control" id="f-cooldown" type="number" min="1" max="1440" value="30">
+                    </div>
+                    <div>
+                        <label class="form-label" for="f-qs">Quiet start</label>
+                        <input class="form-control" id="f-qs" placeholder="22:00">
+                    </div>
+                    <div>
+                        <label class="form-label" for="f-qe">Quiet end</label>
+                        <input class="form-control" id="f-qe" placeholder="07:00">
+                    </div>
+                </div>
+                <div class="form-check mt-3">
+                    <input class="form-check-input" id="f-enabled" type="checkbox" checked>
+                    <label class="form-check-label" for="f-enabled">Enabled</label>
+                </div>
+                <div id="greeting-form-error" class="alert alert-danger mt-3 mb-0" role="alert" hidden></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="modal-close">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
         </div>
     </div>
-<script type="module" src="/static/assets/greetings.js"></script>
-<script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/greetings.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
 </body>
 </html>

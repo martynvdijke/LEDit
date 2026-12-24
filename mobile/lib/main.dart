@@ -10,6 +10,7 @@ import 'src/screens/dashboard_screen.dart';
 import 'src/screens/onboarding_screen.dart';
 import 'src/state.dart';
 import 'src/telemetry/telemetry.dart';
+import 'src/theme.dart';
 
 /// Lets a notification that arrives while the app is open be shown anywhere,
 /// without a BuildContext.
@@ -45,31 +46,68 @@ class LeditApp extends ConsumerWidget {
         navigatorKey.currentState?.popUntil((route) => route.isFirst);
       }
     });
+    final themeMode = ref.watch(themeControllerProvider);
     return TelemetryBootstrap(
       child: MaterialApp(
         title: 'LEDit',
         scaffoldMessengerKey: scaffoldMessengerKey,
         navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFB7FF35),
-            brightness: Brightness.dark,
-          ),
-          scaffoldBackgroundColor: const Color(0xFF050806),
-          useMaterial3: true,
-        ),
+        theme: buildLightTheme(),
+        darkTheme: buildDarkTheme(),
+        themeMode: themeMode,
         home: PushBootstrap(
           child: session.when(
-            loading: () => const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            ),
+            loading: () => const _SessionLoadingScreen(),
             error: (error, _) => Scaffold(
-              body: Center(child: Text('Could not read stored settings: $error')),
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(
+                    'Could not read stored settings: $error',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
             ),
             data: (config) =>
                 config == null ? const OnboardingScreen() : const DashboardScreen(),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// First frame while the stored session is read: the brand mark on the ink
+/// background, so the launch does not flash an empty spinner.
+class _SessionLoadingScreen extends StatelessWidget {
+  const _SessionLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/brand/ledit-mark.png',
+              width: 72,
+              height: 72,
+              filterQuality: FilterQuality.medium,
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ],
         ),
       ),
     );

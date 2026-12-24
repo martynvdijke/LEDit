@@ -7,56 +7,79 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <h1>Guest Photo Frame</h1>
-            <div class="mt-3">
-                <a href="/admin/photo-frame" class="btn btn-sm {{if eq .status ""}}btn-primary{{else}}btn-outline-secondary{{end}}">All ({{index .counts "all"}})</a>
-                <a href="/admin/photo-frame?status=pending" class="btn btn-sm {{if eq .status "pending"}}btn-primary{{else}}btn-outline-secondary{{end}}">Pending ({{index .counts "pending"}})</a>
-                <a href="/admin/photo-frame?status=approved" class="btn btn-sm {{if eq .status "approved"}}btn-primary{{else}}btn-outline-secondary{{end}}">Approved ({{index .counts "approved"}})</a>
-                <a href="/admin/photo-frame?status=rejected" class="btn btn-sm {{if eq .status "rejected"}}btn-primary{{else}}btn-outline-secondary{{end}}">Rejected ({{index .counts "rejected"}})</a>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Content / guest photo frame</div>
+                        <h1>Guest Photo Frame</h1>
+                        <p class="lede">Photos uploaded from guest frame links wait here for approval before they reach the wall.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/guest-remotes" class="btn btn-ghost">Guest remotes</a>
+                    </div>
+                </header>
+                <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter photos by status">
+                    <a href="/admin/photo-frame" class="btn btn-sm {{if eq .status ""}}btn-primary{{else}}btn-outline-secondary{{end}}">All ({{index .counts "all"}})</a>
+                    <a href="/admin/photo-frame?status=pending" class="btn btn-sm {{if eq .status "pending"}}btn-primary{{else}}btn-outline-secondary{{end}}">Pending ({{index .counts "pending"}})</a>
+                    <a href="/admin/photo-frame?status=approved" class="btn btn-sm {{if eq .status "approved"}}btn-primary{{else}}btn-outline-secondary{{end}}">Approved ({{index .counts "approved"}})</a>
+                    <a href="/admin/photo-frame?status=rejected" class="btn btn-sm {{if eq .status "rejected"}}btn-primary{{else}}btn-outline-secondary{{end}}">Rejected ({{index .counts "rejected"}})</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Preview</th>
+                                <th scope="col">Path</th>
+                                <th scope="col">Size</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Created</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{if .photos}}
+                            {{range .photos}}
+                            <tr>
+                                <td>{{.ID}}</td>
+                                <td>{{if .Path}}<img src="/media/{{.Path}}" alt="Guest photo {{.ID}}" width="64" height="64" style="object-fit:cover;border-radius:6px" onerror="this.style.display='none'">{{else}}<span class="text-muted">—</span>{{end}}</td>
+                                <td class="small font-monospace">{{.Path}}</td>
+                                <td class="mono small">{{.Bytes}} B</td>
+                                <td><span class="badge {{if eq .Status "pending"}}bg-warning text-dark{{else if eq .Status "approved"}}bg-success{{else}}bg-secondary{{end}}">{{.Status}}</span></td>
+                                <td class="mono small">{{.CreatedAt}}</td>
+                                <td class="inline-actions">
+                                    {{if eq .Status "pending"}}
+                                    <form method="POST" action="/api/guest/photo/{{.ID}}/approve">
+                                        <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                    </form>
+                                    <form method="POST" action="/api/guest/photo/{{.ID}}/reject" data-confirm="Reject photo #{{.ID}}? It will not be shown on the wall." data-confirm-action="Reject">
+                                        <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                                    </form>
+                                    {{else}}<span class="text-muted small">—</span>{{end}}
+                                </td>
+                            </tr>
+                            {{end}}
+                            {{else}}
+                            <tr>
+                                <td colspan="7">
+                                    <div class="empty-state" style="border:0;background:none;padding:18px 8px">
+                                        <span class="empty-state-icon" aria-hidden="true">▤</span>
+                                        <h2>No photos {{if .status}}{{.status}}{{end}}</h2>
+                                        <p>Photos appear here when someone uploads one through a guest photo frame link.</p>
+                                        <a href="/admin/guest-remotes" class="btn btn-primary btn-sm">Create a guest remote</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            {{if .photos}}
-            <table class="table table-striped mt-3">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Preview</th>
-                        <th>Path</th>
-                        <th>Size</th>
-                        <th>Status</th>
-                        <th>Created</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{range .photos}}
-                    <tr>
-                        <td>{{.ID}}</td>
-                        <td>{{if .Path}}<img src="/media/{{.Path}}" alt="photo {{.ID}}" width="64" height="64" style="object-fit:cover" onerror="this.style.display='none'"><span class="text-muted small">{{.Path}}</span>{{else}}<span class="text-muted">—</span>{{end}}</td>
-                        <td class="small font-monospace">{{.Path}}</td>
-                        <td>{{.Bytes}} B</td>
-                        <td><span class="badge {{if eq .Status "pending"}}bg-warning text-dark{{else if eq .Status "approved"}}bg-success{{else}}bg-secondary{{end}}">{{.Status}}</span></td>
-                        <td>{{.CreatedAt}}</td>
-                        <td>
-                            {{if eq .Status "pending"}}
-                            <form method="POST" action="/api/guest/photo/{{.ID}}/approve" style="display:inline">
-                                <button type="submit" class="btn btn-sm btn-success">Approve</button>
-                            </form>
-                            <form method="POST" action="/api/guest/photo/{{.ID}}/reject" style="display:inline" data-confirm="Reject photo #{{.ID}}? It will not be shown on the wall." data-confirm-action="Reject">
-                                <button type="submit" class="btn btn-sm btn-danger">Reject</button>
-                            </form>
-                            {{else}}<span class="text-muted">—</span>{{end}}
-                        </td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-            {{else}}
-            <p class="text-muted mt-4">No photos yet.</p>
-            {{end}}
-        </div>
+        </main>
     </div>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

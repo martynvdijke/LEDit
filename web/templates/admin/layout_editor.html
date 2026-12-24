@@ -33,10 +33,20 @@
     </style>
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <h1>{{if .edit}}Edit{{else}}New{{end}} Visual Layout</h1>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Content / layout editor</div>
+                        <h1>{{if .edit}}Edit{{else}}New{{end}} Visual Layout</h1>
+                        <p class="lede">Place regions on the canvas, drag or nudge them with the keyboard, and assign a source to each region. The preview updates after each change.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/layouts" class="btn btn-ghost">Back to layouts</a>
+                    </div>
+                </header>
             <form method="POST" action="{{.form_action}}" data-layout-editor data-preview-endpoint="/admin/preview/layout">
                 <!-- hidden fields : keep names exactly for backend -->
                 <input type="hidden" name="name" value="{{.name}}">
@@ -82,10 +92,10 @@
                         <span>Enabled (shown in feed)</span>
                     </label>
                     <label class="form-label mb-0 d-flex align-items-center gap-2">Snap
-                        <input type="number" data-snap min="1" max="64" step="1" style="width:80px" class="form-control">
+                        <input type="number" data-snap min="1" max="64" step="1" style="width:80px" class="form-control" aria-label="Snap grid in pixels">
                     </label>
                     <label class="form-label mb-0 d-flex align-items-center gap-2">Device
-                        <select data-device-select class="form-select" style="width:200px"></select>
+                        <select data-device-select class="form-select" style="width:200px" aria-label="Preview device"></select>
                     </label>
                 </div>
 
@@ -126,34 +136,34 @@
                             <h5 class="mb-2">Inspector</h5>
                             <div class="mb-2">
                                 <label class="form-label">Source</label>
-                                <select class="form-select" data-field="source"></select>
+                                <select class="form-select" data-field="source" aria-label="Region source"></select>
                             </div>
                             <div class="row">
                                 <div class="col-6 mb-2">
                                     <label class="form-label">Inset (px)</label>
-                                    <input type="number" class="form-control" data-field="inset" min="0" max="64">
+                                    <input type="number" class="form-control" data-field="inset" min="0" max="64" aria-label="Inset in pixels">
                                 </div>
                                 <div class="col-6 mb-2 d-flex align-items-end">
-                                    <label class="form-check"><input type="checkbox" class="form-check-input" data-field="border"> Border</label>
+                                    <label class="form-check"><input type="checkbox" class="form-check-input" data-field="border" aria-label="Show border"> Border</label>
                                 </div>
                             </div>
                             <div class="mb-2">
                                 <label class="form-label">Theme accents</label>
                                 <div class="d-flex gap-2 flex-wrap">
-                                    <label class="small">Accent <input type="color" data-field="theme-accent"></label>
-                                    <label class="small">Text <input type="color" data-field="theme-text"></label>
-                                    <label class="small">Background <input type="color" data-field="theme-background"></label>
+                                    <label class="small">Accent <input type="color" aria-label="Accent color" data-field="theme-accent"></label>
+                                    <label class="small">Text <input type="color" aria-label="Text color" data-field="theme-text"></label>
+                                    <label class="small">Background <input type="color" aria-label="Background color" data-field="theme-background"></label>
                                 </div>
                             </div>
                             <div class="mb-2">
                                 <label class="form-label">Font size</label>
-                                <input type="number" class="form-control" data-field="theme-font-size" min="1" max="100" placeholder="inherit">
+                                <input type="number" class="form-control" data-field="theme-font-size" min="1" max="100" placeholder="inherit" aria-label="Theme font size">
                             </div>
                             <button type="button" class="btn btn-sm btn-ghost" data-clear-theme>Clear theme override</button>
                         </div>
                         <div class="card mb-3" style="padding:14px">
                             <h5 class="mb-2">Live preview</h5>
-                            <img data-live-preview-img alt="Layout live preview" width="256" height="256" class="border bg-dark w-100" style="image-rendering:pixelated;max-width:256px">
+                            <img data-live-preview-img alt="Layout live preview" width="256" height="256" class="d-block border bg-dark w-100" style="image-rendering:pixelated;max-width:256px">
                             <small class="text-muted">Preview size: <span data-preview-size>-</span></small>
                         </div>
                     </div>
@@ -164,7 +174,8 @@
                     <a href="/admin/layouts" class="btn btn-secondary">Cancel</a>
                 </div>
             </form>
-        </div>
+            </div>
+        </main>
     </div>
     <script type="module" src="/static/assets/app.js"></script>
 </body>

@@ -20,21 +20,21 @@
             <div id="gallery-import-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center">
                 <div style="background:var(--panel);padding:20px;border-radius:8px;min-width:380px;max-width:90vw">
                     <h5>Import image/GIF</h5>
-                    <div class="mb-2"><input type="file" id="gallery-import-file" accept=".png,.jpg,.jpeg,.webp,.gif" class="form-control"></div>
+                    <div class="mb-2"><input type="file" id="gallery-import-file" accept=".png,.jpg,.jpeg,.webp,.gif" class="form-control" aria-label="Image file"></div>
                     <div class="row mb-2">
-                        <div class="col-6"><label class="form-label">Width</label><input type="number" id="gallery-import-w" class="form-control" value="32" min="1" max="128"></div>
-                        <div class="col-6"><label class="form-label">Height</label><input type="number" id="gallery-import-h" class="form-control" value="32" min="1" max="128"></div>
+                        <div class="col-6"><label class="form-label">Width</label><input type="number" id="gallery-import-w" class="form-control" value="32" min="1" max="128" aria-label="Width"></div>
+                        <div class="col-6"><label class="form-label">Height</label><input type="number" id="gallery-import-h" class="form-control" value="32" min="1" max="128" aria-label="Height"></div>
                     </div>
-                    <div class="mb-2"><label class="form-label">Aspect</label><select id="gallery-import-aspect" class="form-select"><option value="fit" selected>fit</option><option value="stretch">stretch</option><option value="crop">crop</option></select></div>
+                    <div class="mb-2"><label class="form-label">Aspect</label><select id="gallery-import-aspect" class="form-select" aria-label="Aspect"><option value="fit" selected>fit</option><option value="stretch">stretch</option><option value="crop">crop</option></select></div>
                     <div class="mb-2"><label class="form-label">Palette</label>
                         <div class="d-flex gap-2 align-items-center">
                             <label><input type="radio" name="gallery-palette-mode" value="auto" checked> Auto</label>
                             <label><input type="radio" name="gallery-palette-mode" value="custom"> Custom JSON</label>
                         </div>
-                        <input type="number" id="gallery-import-colors" class="form-control mt-1" value="16" min="4" max="64" placeholder="colors 4-64">
+                        <input type="number" id="gallery-import-colors" class="form-control mt-1" value="16" min="4" max="64" placeholder="colors 4-64" aria-label="Colours">
                         <input type="text" id="gallery-import-palette" class="form-control mt-1" placeholder='["#ff0000","#00ff00"]' style="display:none">
                     </div>
-                    <div id="gallery-import-preview-wrap" class="mb-2" style="display:none"><img id="gallery-import-preview" style="max-width:256px;border:1px solid var(--line);image-rendering:pixelated"><div id="gallery-import-error" class="small text-danger"></div></div>
+                    <div id="gallery-import-preview-wrap" class="mb-2" style="display:none"><img id="gallery-import-preview" alt="Imported pixel art preview" style="max-width:256px;border:1px solid var(--line);image-rendering:pixelated"><div id="gallery-import-error" class="small text-danger"></div></div>
                     <div class="d-flex gap-2">
                         <button type="button" id="gallery-import-preview-btn" class="btn btn-sm btn-secondary">Preview</button>
                         <button type="button" id="gallery-import-submit" class="btn btn-sm btn-primary">Import</button>

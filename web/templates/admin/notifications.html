@@ -7,41 +7,63 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <h1>Notifications</h1>
-            <form method="GET" class="row g-2 mt-2">
-                <div class="col-auto"><input name="kind" value="{{.filter_kind}}" placeholder="kind" class="form-control form-control-sm"></div>
-                <div class="col-auto"><input name="priority_min" value="{{.filter_prio}}" placeholder="priority_min" class="form-control form-control-sm"></div>
-                <div class="col-auto"><input name="unread_for" value="{{.filter_unread}}" placeholder="unread_for device id" class="form-control form-control-sm"></div>
-                <div class="col-auto"><button class="btn btn-sm btn-primary">Filter</button></div>
-            </form>
-            <table class="table table-striped mt-3">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Title</th>
-                        <th>Message</th>
-                        <th>Time</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{range .notifications}}
-                    <tr>
-                        <td>{{.ID}}</td>
-                        <td>{{.Title}}</td>
-                        <td>{{.Message}}</td>
-                        <td>{{.Time}}</td>
-                    </tr>
-                    {{else}}
-                    <tr>
-                        <td colspan="4" class="text-muted">No notifications yet.</td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Observe / notifications</div>
+                        <h1>Notifications</h1>
+                        <p class="lede">History of notifications delivered to displays and integrations, newest first.</p>
+                    </div>
+                </header>
+                <form method="GET" class="filter-form" role="search" aria-label="Filter notifications">
+                    <div class="filter-field">
+                        <label for="filter-kind">Kind</label>
+                        <input id="filter-kind" name="kind" value="{{.filter_kind}}" placeholder="e.g. info, alert" class="form-control form-control-sm">
+                    </div>
+                    <div class="filter-field">
+                        <label for="filter-priority">Minimum priority</label>
+                        <input id="filter-priority" name="priority_min" value="{{.filter_prio}}" placeholder="e.g. 1" class="form-control form-control-sm">
+                    </div>
+                    <div class="filter-field">
+                        <label for="filter-unread">Unread for device ID</label>
+                        <input id="filter-unread" name="unread_for" value="{{.filter_unread}}" placeholder="Device ID" class="form-control form-control-sm">
+                    </div>
+                    <div class="filter-submit">
+                        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+                    </div>
+                </form>
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Title</th>
+                                <th scope="col">Message</th>
+                                <th scope="col">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .notifications}}
+                            <tr>
+                                <td>{{.ID}}</td>
+                                <td><strong>{{.Title}}</strong></td>
+                                <td>{{.Message}}</td>
+                                <td class="mono small">{{.Time}}</td>
+                            </tr>
+                            {{else}}
+                            <tr>
+                                <td colspan="4" class="text-muted">No notifications yet. Notifications sent to displays and integrations appear here.</td>
+                            </tr>
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

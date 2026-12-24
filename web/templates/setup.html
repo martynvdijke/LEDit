@@ -4,72 +4,76 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LEDit — First-time setup</title>
+    <link rel="icon" href="/static/pwa/favicon.png" type="image/png">
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
-<body class="bg-dark">
-    <div class="container d-flex justify-content-center align-items-center" style="min-height: 100vh; padding: 2rem 1rem;">
-        <div class="card" style="width: 560px; max-width: 100%;">
-            <div class="card-body p-4">
-                <img src="/static/brand/ledit-lockup-light.svg" class="ledit-login-brand d-block mx-auto" alt="LEDit" style="max-width: 220px;">
-                <h1 class="card-title text-center mt-3 mb-1">Welcome to LEDit</h1>
-                <p class="text-center text-muted small mb-4">First-time setup — create your admin account and configure the display.</p>
+<body>
+    <main class="auth-shell">
+        <section class="card auth-card auth-wide" aria-labelledby="setup-title">
+            <div class="auth-brand">
+                <img src="/static/brand/ledit-lockup-dark.svg" class="ledit-login-brand d-block" alt="LEDit — Live data / bright ideas">
+            </div>
+            <div class="eyebrow text-center">First-time setup</div>
+            <h1 id="setup-title">Welcome to LEDit</h1>
+            <p class="auth-sub">Create your admin account and configure the display. You can change these later in Settings.</p>
 
-                {{if .error}}<div class="alert alert-danger">{{.error}}</div>{{end}}
+            {{if .error}}<div class="alert alert-danger" role="alert"><span>{{.error}}</span></div>{{end}}
 
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-4 small text-muted">
-                    <span class="badge bg-primary">1</span> Admin account
-                    <span>—</span>
-                    <span class="badge bg-secondary">2</span> Display
-                    <span>—</span>
-                    <span class="badge bg-secondary">3</span> Done
-                </div>
+            <div class="setup-steps" aria-label="Setup progress">
+                <span class="step"><span class="step-num">1</span> Admin account</span>
+                <span class="step-sep" aria-hidden="true">→</span>
+                <span class="step is-pending"><span class="step-num">2</span> Display</span>
+                <span class="step-sep" aria-hidden="true">→</span>
+                <span class="step is-pending"><span class="step-num">3</span> Done</span>
+            </div>
 
-                <form method="POST" action="/setup">
-                    <h5 class="mb-3">Admin account</h5>
+            <form method="POST" action="/setup">
+                <fieldset>
+                    <legend>Admin account</legend>
                     <div class="mb-3">
                         <label for="username" class="form-label">Username</label>
                         <input type="text" class="form-control" id="username" name="username" value="{{.username}}" required autocomplete="username" autofocus>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
+                    <div class="form-grid">
+                        <div>
                             <label for="password" class="form-label">Password</label>
                             <input type="password" class="form-control" id="password" name="password" required autocomplete="new-password" minlength="4" placeholder="At least 4 characters">
                         </div>
-                        <div class="col-md-6 mb-3">
+                        <div>
                             <label for="confirm_password" class="form-label">Confirm password</label>
                             <input type="password" class="form-control" id="confirm_password" name="confirm_password" required autocomplete="new-password" minlength="4">
                         </div>
                     </div>
+                </fieldset>
 
-                    <hr class="my-4">
-
-                    <h5 class="mb-3">Display</h5>
-                    <p class="small text-muted">You can change these later in <strong>Settings</strong>. Defaults work for a 64×64 panel.</p>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
+                <fieldset>
+                    <legend>Display</legend>
+                    <p class="form-text mt-0 mb-3">Defaults work for a 64×64 panel. You can change these later in <strong>Settings</strong>.</p>
+                    <div class="row g-3">
+                        <div class="col-md-4">
                             <label for="width" class="form-label">Width (px)</label>
                             <input type="number" class="form-control" id="width" name="width" value="{{.width}}" min="1" max="512" required>
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-4">
                             <label for="height" class="form-label">Height (px)</label>
                             <input type="number" class="form-control" id="height" name="height" value="{{.height}}" min="1" max="512" required>
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-4">
                             <label for="timeout" class="form-label">Timeout (s)</label>
                             <input type="number" step="0.1" class="form-control" id="timeout" name="timeout" value="{{.timeout}}" min="0.1" max="3600" required>
                         </div>
                     </div>
-                    <div class="mb-4 form-check">
+                    <div class="form-check mt-3">
                         <input type="checkbox" class="form-check-input" id="random" name="random" {{if .random}}checked{{end}}>
                         <label for="random" class="form-check-label">Shuffle sources (random order)</label>
                     </div>
+                </fieldset>
 
-                    <button type="submit" class="btn btn-primary w-100 btn-lg">Complete setup &amp; continue to login</button>
-                    <p class="text-center small text-muted mt-3 mb-0">You will be asked to log in with the credentials you just created.</p>
-                </form>
-            </div>
-        </div>
-    </div>
-<script type="module" src="/static/assets/app.js"></script>
+                <button type="submit" class="btn btn-primary w-100 btn-lg">Complete setup &amp; continue to login</button>
+                <p class="text-center small text-muted mt-3 mb-0">You will be asked to log in with the credentials you just created.</p>
+            </form>
+        </section>
+    </main>
+    <script type="module" src="/static/assets/app.js"></script>
 </body>
 </html>

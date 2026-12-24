@@ -6,10 +6,99 @@ const shell = document.querySelector<HTMLElement>('[data-app-shell]') ?? documen
 const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
 const nav = document.querySelector<HTMLElement>('[data-nav]');
 
+// ---------------------------------------------------------------------------
+// Toast feedback (shared helper; also exposed for other frontend modules)
+// ---------------------------------------------------------------------------
+
+type ToastKind = 'info' | 'success' | 'warn' | 'error';
+
+function toastStack(): HTMLElement {
+  let stack = document.querySelector<HTMLElement>('.toast-stack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.className = 'toast-stack';
+    stack.setAttribute('aria-live', 'polite');
+    document.body.appendChild(stack);
+  }
+  return stack;
+}
+
+function showToast(message: string, kind: ToastKind = 'info', timeout = 4800): void {
+  if (!message) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.dataset.kind = kind;
+  toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  const text = document.createElement('span');
+  text.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss notification');
+  close.textContent = '×';
+  close.addEventListener('click', () => toast.remove());
+  toast.appendChild(text);
+  toast.appendChild(close);
+  toastStack().appendChild(toast);
+  if (timeout > 0) {
+    window.setTimeout(() => {
+      toast.style.opacity = '0';
+      window.setTimeout(() => toast.remove(), 200);
+    }, timeout);
+  }
+}
+
+declare global {
+  interface Window {
+    leditToast?: (message: string, kind?: ToastKind, timeout?: number) => void;
+  }
+}
+window.leditToast = showToast;
+
+function setNavOpen(open: boolean): void {
+  shell?.classList.toggle('nav-open', open);
+  toggle?.setAttribute('aria-expanded', String(open));
+  toggle?.querySelector<HTMLElement>('[aria-hidden="true"]')?.replaceChildren(open ? '✕' : '☰');
+  if (open) {
+    nav?.removeAttribute('aria-hidden');
+  } else {
+    nav?.setAttribute('aria-hidden', 'true');
+  }
+}
+
 toggle?.addEventListener('click', () => {
-  const open = shell?.classList.toggle('nav-open') ?? false;
-  toggle.setAttribute('aria-expanded', String(open));
-  nav?.setAttribute('aria-hidden', String(!open));
+  setNavOpen(!shell?.classList.contains('nav-open'));
+});
+
+// Escape or tapping the scrim closes the mobile drawer.
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && shell?.classList.contains('nav-open')) {
+    setNavOpen(false);
+    toggle?.focus();
+  }
+});
+document.addEventListener('click', (event) => {
+  if (!shell?.classList.contains('nav-open')) return;
+  const target = event.target as HTMLElement | null;
+  if (!target) return;
+  if (target.closest('[data-nav]') || target.closest('[data-nav-toggle]')) return;
+  setNavOpen(false);
+});
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 900 && shell?.classList.contains('nav-open')) setNavOpen(false);
+});
+const desktopNavMq = window.matchMedia('(min-width: 901px)');
+const syncNavAriaForViewport = (): void => {
+  if (desktopNavMq.matches) nav?.removeAttribute('aria-hidden');
+};
+desktopNavMq.addEventListener('change', syncNavAriaForViewport);
+syncNavAriaForViewport();
+
+// Sidebar semantics: current page + decorative icons.
+document.querySelectorAll<HTMLElement>('.nav-link.active').forEach((link) => {
+  link.setAttribute('aria-current', 'page');
+});
+document.querySelectorAll<HTMLElement>('.nav-icon').forEach((icon) => {
+  icon.setAttribute('aria-hidden', 'true');
 });
 
 document.querySelectorAll<HTMLElement>('[data-dismiss]').forEach((element) => {
@@ -696,22 +785,30 @@ if (matrixForm) {
         matrixForm.dataset.previewDimsValid === 'false' ||
         matrixForm.dataset.previewValid === 'false'
       ) {
+        showToast('Fix the layout dimensions or preview errors before exporting.', 'warn');
         return;
       }
       const data = new FormData(matrixForm);
       data.set('w', String(PREVIEW_SIZE));
       data.set('h', String(PREVIEW_SIZE));
       data.set('template', '1');
+      templateBtn.disabled = true;
+      templateBtn.setAttribute('aria-busy', 'true');
       try {
         const res = await fetch(endpoint, { method: 'POST', body: data });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const blob = await res.blob();
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
+        a.href = url;
         a.download = 'matrix-template.png';
         a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch {
-        // Export failures are non-fatal
+        showToast('Template export failed. Try again.', 'error');
+      } finally {
+        templateBtn.disabled = false;
+        templateBtn.removeAttribute('aria-busy');
       }
     });
 
@@ -731,6 +828,8 @@ document.querySelectorAll<HTMLFormElement>('[data-test-endpoint]').forEach((form
   btn.addEventListener('click', async () => {
     result.textContent = 'Testing\u2026';
     result.className = 'mb-3 alert alert-info';
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     try {
       const res = await fetch(form.dataset.testEndpoint ?? '', { method: 'POST', body: new FormData(form) });
       const json = (await res.json().catch(() => ({}))) as {
@@ -752,6 +851,9 @@ document.querySelectorAll<HTMLFormElement>('[data-test-endpoint]').forEach((form
     } catch {
       result.textContent = 'Request failed';
       result.className = 'mb-3 alert alert-danger';
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
     }
   });
 });
@@ -953,18 +1055,20 @@ function initAutoRefresh(): void {
     const key = region.dataset.refreshKey ?? '';
     const url = region.dataset.refreshUrl || window.location.href;
     let busy = false;
+    let failures = 0;
 
     const refresh = async (): Promise<void> => {
       if (busy || document.hidden) return;
       if (region.contains(document.activeElement)) return;
       if (document.querySelector('dialog[open]')) return;
       busy = true;
+      region.setAttribute('aria-busy', 'true');
       try {
         const res = await fetch(url, {
           credentials: 'same-origin',
           headers: { Accept: 'text/html' },
         });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const html = await res.text();
         if (document.hidden) return;
         if (region.contains(document.activeElement)) return;
@@ -973,15 +1077,21 @@ function initAutoRefresh(): void {
         const fresh = key
           ? doc.querySelector<HTMLElement>(`[data-refresh-key="${key}"]`)
           : doc.querySelector<HTMLElement>('[data-auto-refresh]');
-        if (!fresh) return;
+        if (!fresh) throw new Error('Refresh region missing');
         region.innerHTML = fresh.innerHTML;
+        failures = 0;
         const table = region.closest('table');
         if (table instanceof HTMLTableElement && table.hasAttribute('data-sortable')) {
           applyTableState(table);
         }
       } catch {
-        // Transient failure: keep the rows already on screen.
+        // Transient failure: keep the rows already on screen, warn once if it persists.
+        failures += 1;
+        if (failures === 2) {
+          showToast('Live table could not refresh. Retrying automatically…', 'warn');
+        }
       } finally {
+        region.removeAttribute('aria-busy');
         busy = false;
       }
     };

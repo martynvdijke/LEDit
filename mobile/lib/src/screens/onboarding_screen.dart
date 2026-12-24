@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api_client.dart';
 import '../state.dart';
+import '../widgets/message_banner.dart';
 import 'browser_login_screen.dart';
 
 typedef BrowserLoginCallback = Future<String?> Function(
@@ -52,6 +53,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   AuthMode _mode = AuthMode.oidc;
   bool _busy = false;
   bool _serverEdited = false;
+  bool _obscurePassword = true;
+  bool _obscureCredential = true;
   String? _error;
 
   @override
@@ -86,8 +89,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
   Future<void> _connect() async {
+    if (_busy) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _error = null;
@@ -157,211 +166,367 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
       await ref.read(sessionControllerProvider.notifier).save(config);
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Connection failed: $e');
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  IconData _modeIcon(AuthMode mode) => switch (mode) {
+    AuthMode.oidc => Icons.travel_explore,
+    AuthMode.apiToken => Icons.key_outlined,
+    AuthMode.password => Icons.person_outline,
+    AuthMode.oidcCookie => Icons.cookie_outlined,
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final notice = ref.watch(sessionNoticeProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Connect to LEDit')),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
               Center(
-                child: Image.asset(
-                  'assets/brand/ledit-mark.png',
-                  width: 84,
-                  height: 84,
-                  filterQuality: FilterQuality.medium,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('LED matrix remote', style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Text(
-                'Control your matrices, switch playlists and scenes, and push '
-                'priority messages from your phone.',
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 24),
-              TextFormField(
-                controller: _serverUrl,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                onChanged: (_) => _serverEdited = true,
-                decoration: const InputDecoration(
-                  labelText: 'Server URL',
-                  hintText: 'ledit.vandijke.xyz',
-                  helperText:
-                      'Use the default instance below, or enter another '
-                      'self-hosted LEDit server.',
-                  helperMaxLines: 2,
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) => isValidServerUrl(value ?? '')
-                    ? null
-                    : 'Enter the LEDit server address',
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<AuthMode>(
-                initialValue: _mode,
-                decoration: const InputDecoration(
-                  labelText: 'Authentication',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final mode in AuthMode.values)
-                    DropdownMenuItem(value: mode, child: Text(mode.label)),
-                ],
-                onChanged: (mode) {
-                  if (mode == null) return;
-                  setState(() => _mode = mode);
-                },
-              ),
-              const SizedBox(height: 16),
-              if (_mode == AuthMode.oidc) ...[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.travel_explore,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Text(
-                            'Sign-in happens on your server\'s own login page, '
-                            'opened in your browser. Authelia (or the '
-                            'configured OIDC provider) handles your credentials; '
-                            'the app only keeps the session it issues.',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ] else if (_mode == AuthMode.password) ...[
-                TextFormField(
-                  controller: _username,
-                  autocorrect: false,
-                  decoration: const InputDecoration(
-                    labelText: 'Username',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) => (value == null || value.trim().isEmpty)
-                      ? 'Enter your username'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) => (value == null || value.isEmpty)
-                      ? 'Enter your password'
-                      : null,
-                ),
-              ] else
-                TextFormField(
-                  controller: _credential,
-                  obscureText: _mode == AuthMode.apiToken,
-                  autocorrect: false,
-                  maxLines: _mode == AuthMode.oidcCookie ? 3 : 1,
-                  decoration: InputDecoration(
-                    labelText: _mode == AuthMode.apiToken
-                        ? 'API token'
-                        : 'Session cookie value',
-                    helperText: _mode == AuthMode.apiToken
-                        ? 'Create one under Admin → API tokens.'
-                        : 'Sign in to LEDit in a browser, then copy the value '
-                              'of the "session" cookie.',
-                    border: const OutlineInputBorder(),
-                  ),
-                  validator: (value) =>
-                      _mode != AuthMode.password &&
-                          (value == null || value.trim().isEmpty)
-                      ? 'Required'
-                      : null,
-                ),
-              const SizedBox(height: 24),
-              if (notice != null) ...[
-                Card(
-                  color: theme.colorScheme.errorContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.lock_clock_outlined,
-                          color: theme.colorScheme.onErrorContainer,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            notice,
-                            style: TextStyle(
-                              color: theme.colorScheme.onErrorContainer,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: scheme.outlineVariant),
+                            ),
+                            child: Image.asset(
+                              'assets/brand/ledit-mark.png',
+                              width: 56,
+                              height: 56,
+                              filterQuality: FilterQuality.medium,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (_error != null) ...[
-                Card(
-                  color: theme.colorScheme.errorContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(
-                        color: theme.colorScheme.onErrorContainer,
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'LED matrix remote',
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Control your matrices, switch playlists and '
+                                  'scenes, and push priority messages from '
+                                  'your phone.',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                      const SizedBox(height: 20),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                controller: _serverUrl,
+                                keyboardType: TextInputType.url,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                autofillHints: const [AutofillHints.url],
+                                onChanged: (_) {
+                                  _serverEdited = true;
+                                  _clearError();
+                                },
+                                decoration: const InputDecoration(
+                                  labelText: 'Server URL',
+                                  hintText: 'ledit.vandijke.xyz',
+                                  prefixIcon: Icon(Icons.dns_outlined),
+                                  helperText:
+                                      'Use the default instance below, or '
+                                      'enter another self-hosted LEDit server.',
+                                  helperMaxLines: 2,
+                                ),
+                                validator: (value) => isValidServerUrl(
+                                  value ?? '',
+                                )
+                                    ? null
+                                    : 'Enter the LEDit server address',
+                              ),
+                              const SizedBox(height: 16),
+                              DropdownButtonFormField<AuthMode>(
+                                initialValue: _mode,
+                                decoration: const InputDecoration(
+                                  labelText: 'Authentication',
+                                ),
+                                items: [
+                                  for (final mode in AuthMode.values)
+                                    DropdownMenuItem(
+                                      value: mode,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            _modeIcon(mode),
+                                            size: 18,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(mode.label),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (mode) {
+                                  if (mode == null) return;
+                                  setState(() {
+                                    _mode = mode;
+                                    _error = null;
+                                  });
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              if (_mode == AuthMode.oidc)
+                                _InfoPanel(
+                                  icon: Icons.travel_explore,
+                                  text:
+                                      'Sign-in happens on your server\'s own '
+                                      'login page, opened in your browser. '
+                                      'Authelia (or the configured OIDC '
+                                      'provider) handles your credentials; '
+                                      'the app only keeps the session it '
+                                      'issues.',
+                                )
+                              else if (_mode == AuthMode.password) ...[
+                                TextFormField(
+                                  controller: _username,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.username],
+                                  onChanged: (_) => _clearError(),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Username',
+                                    prefixIcon: Icon(Icons.person_outline),
+                                  ),
+                                  validator: (value) =>
+                                      (value == null || value.trim().isEmpty)
+                                      ? 'Enter your username'
+                                      : null,
+                                ),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  controller: _password,
+                                  obscureText: _obscurePassword,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  textInputAction: TextInputAction.done,
+                                  autofillHints: const [AutofillHints.password],
+                                  onChanged: (_) => _clearError(),
+                                  onFieldSubmitted: (_) => _connect(),
+                                  decoration: InputDecoration(
+                                    labelText: 'Password',
+                                    prefixIcon: const Icon(Icons.lock_outline),
+                                    suffixIcon: IconButton(
+                                      tooltip: _obscurePassword
+                                          ? 'Show password'
+                                          : 'Hide password',
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                      ),
+                                    ),
+                                  ),
+                                  validator: (value) =>
+                                      (value == null || value.isEmpty)
+                                      ? 'Enter your password'
+                                      : null,
+                                ),
+                              ] else
+                                TextFormField(
+                                  controller: _credential,
+                                  obscureText: _mode == AuthMode.apiToken
+                                      ? _obscureCredential
+                                      : false,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  maxLines: _mode == AuthMode.oidcCookie ? 3 : 1,
+                                  textInputAction: _mode == AuthMode.oidcCookie
+                                      ? TextInputAction.newline
+                                      : TextInputAction.done,
+                                  autofillHints: const [AutofillHints.password],
+                                  onChanged: (_) => _clearError(),
+                                  onFieldSubmitted: (_) => _connect(),
+                                  decoration: InputDecoration(
+                                    labelText: _mode == AuthMode.apiToken
+                                        ? 'API token'
+                                        : 'Session cookie value',
+                                    prefixIcon: const Icon(Icons.key_outlined),
+                                    prefixIconConstraints:
+                                        _mode == AuthMode.oidcCookie
+                                        ? const BoxConstraints(
+                                            minWidth: 44,
+                                            minHeight: 44,
+                                          )
+                                        : null,
+                                    suffixIcon: _mode == AuthMode.apiToken
+                                        ? IconButton(
+                                            tooltip: _obscureCredential
+                                                ? 'Show token'
+                                                : 'Hide token',
+                                            onPressed: () => setState(
+                                              () => _obscureCredential =
+                                                  !_obscureCredential,
+                                            ),
+                                            icon: Icon(
+                                              _obscureCredential
+                                                  ? Icons.visibility_outlined
+                                                  : Icons
+                                                        .visibility_off_outlined,
+                                            ),
+                                          )
+                                        : null,
+                                    helperText: _mode == AuthMode.apiToken
+                                        ? 'Create one under Admin → API tokens.'
+                                        : 'Sign in to LEDit in a browser, then '
+                                              'copy the value of the '
+                                              '"session" cookie.',
+                                    helperMaxLines: 3,
+                                  ),
+                                  validator: (value) =>
+                                      _mode != AuthMode.password &&
+                                          (value == null ||
+                                              value.trim().isEmpty)
+                                      ? 'Required'
+                                      : null,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      if (notice != null) ...[
+                        MessageBanner(
+                          message: notice,
+                          kind: MessageKind.warning,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (_error != null) ...[
+                        MessageBanner(message: _error!),
+                        const SizedBox(height: 12),
+                      ],
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _connect,
+                        icon: _busy
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: scheme.onPrimary,
+                                ),
+                              )
+                            : const Icon(Icons.link),
+                        label: Text(
+                          _busy
+                              ? 'Connecting…'
+                              : _mode == AuthMode.oidc
+                              ? 'Sign in with browser'
+                              : 'Connect',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 14,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Your password never leaves your server.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              FilledButton.icon(
-                onPressed: _busy ? null : _connect,
-                icon: _busy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.link),
-                label: Text(
-                  _busy
-                      ? 'Connecting…'
-                      : _mode == AuthMode.oidc
-                      ? 'Sign in with browser'
-                      : 'Connect',
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _InfoPanel extends StatelessWidget {
+  const _InfoPanel({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: scheme.secondary.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: scheme.secondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurface,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

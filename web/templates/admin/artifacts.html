@@ -2,16 +2,23 @@
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Share Artifacts</title><link rel="stylesheet" href="/static/assets/styles.css"></head>
 <body>
-<div class="d-flex">{{template "sidebar" .}}
-<div class="container-fluid p-4">
+<div class="app-shell" data-app-shell>{{template "sidebar" .}}
+<main class="main" id="main-content">
+<div class="main-inner">
+<header class="topbar">
+<div>
+<div class="eyebrow">System / share artifacts</div>
 <h1>Share Artifacts</h1>
-<p class="text-muted">Export themes, layouts, playlists, scenes, text slides and pixel art as portable bundles, or import a bundle from a file or URL.</p>
+<p class="lede">Export themes, layouts, playlists, scenes, text slides and pixel art as portable bundles, or import a bundle from a file or URL.</p>
+</div>
+</header>
 
 <div class="row g-4">
 <div class="col-lg-7">
 <div class="card"><div class="card-body">
 <h2 class="h5">Shareable artifacts</h2>
-<table class="table table-striped align-middle">
+<div class="table-responsive">
+<table class="table table-striped align-middle mb-0">
 <thead><tr><th>Kind</th><th>Name</th><th>Details</th><th class="text-end">Actions</th></tr></thead>
 <tbody>
 {{range .rows}}
@@ -19,7 +26,7 @@
 <td><span class="badge bg-secondary">{{.KindLabel}}</span></td>
 <td>{{.Name}}</td>
 <td class="text-muted small">{{.Detail}}</td>
-<td class="text-end">
+<td class="text-end inline-actions" style="justify-content:flex-end">
 {{if .Exportable}}
 <a class="btn btn-sm btn-outline-primary" href="/admin/api/artifacts/export/{{.Kind}}/{{.ID}}">Export</a>
 {{else}}
@@ -32,6 +39,7 @@
 {{end}}
 </tbody>
 </table>
+</div>
 </div></div>
 </div>
 
@@ -82,7 +90,11 @@
 </div></div>
 </div>
 </div>
-</div></div>
+</div>
+</div>
+</div>
+</main>
+</div>
 <script type="module" src="/static/assets/artifacts.js"></script>
 <script type="module" src="/static/assets/app.js"></script>
 </body></html>

@@ -7,11 +7,21 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <h1>{{if .edit}}Edit{{else}}New{{end}} Device</h1>
-            <form method="POST" action="/admin/devices{{if .edit}}/{{.obj.ID}}/edit{{else}}/new{{end}}" class="mt-4" id="device-form">
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Fleet / device</div>
+                        <h1>{{if .edit}}Edit{{else}}New{{end}} Device</h1>
+                        <p class="lede">Connection, matrix geometry, content mode and output transport for this display.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/devices" class="btn btn-ghost">Back to devices</a>
+                    </div>
+                </header>
+            <form method="POST" action="/admin/devices{{if .edit}}/{{.obj.ID}}/edit{{else}}/new{{end}}" class="mt-4 device-form" id="device-form">
                 <div class="mb-3"><label for="name" class="form-label">Name</label><input type="text" class="form-control" id="name" name="name" value="{{if .obj}}{{.obj.Name}}{{end}}"></div>
                 {{if .edit}}{{if .obj}}
                 <div class="card mb-3" data-device-info>
@@ -141,10 +151,13 @@
                     {{end}}
                 </div>
                 {{end}}
-                <button type="submit" class="btn btn-primary">{{if .edit}}Update{{else}}Create{{end}}</button>
-                <a href="/admin/devices" class="btn btn-secondary">Cancel</a>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">{{if .edit}}Update{{else}}Create{{end}}</button>
+                    <a href="/admin/devices" class="btn btn-secondary">Cancel</a>
+                </div>
             </form>
-        </div>
+            </div>
+        </main>
     </div>
 <script>
 (function(){

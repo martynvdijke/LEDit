@@ -15,7 +15,7 @@
 <div class="alert alert-danger">Catalog error: {{.error}}</div>
 {{else}}
 <p class="text-muted">Source: {{.catalogURL}}</p>
-<table class="table table-striped align-middle"><thead><tr><th>Kind</th><th>Name</th><th>Version</th><th>Author</th><th>Description</th><th>Integrity</th><th class="text-end">Actions</th></tr></thead><tbody>
+<div class="table-responsive"><table class="table table-striped align-middle mb-0"><thead><tr><th>Kind</th><th>Name</th><th>Version</th><th>Author</th><th>Description</th><th>Integrity</th><th class="text-end">Actions</th></tr></thead><tbody>
 {{range .entries}}<tr>
 <td><span class="badge bg-secondary">{{.Kind}}</span></td>
 <td>{{.Name}}</td>
@@ -32,7 +32,7 @@
 </form>
 </td>
 </tr>{{else}}<tr><td colspan="7" class="text-muted">Catalog is empty</td></tr>{{end}}
-</tbody></table>
+</tbody></table></div>
 {{end}}
 </div></div>
 <script type="module" src="/static/assets/app.js"></script>

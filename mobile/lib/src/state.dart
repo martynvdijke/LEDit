@@ -193,35 +193,57 @@ final pushServiceProvider = Provider<PushService?>((ref) {
   return service;
 });
 
-final devicesProvider = FutureProvider<List<Device>>((ref) async {
-  final api = ref.watch(apiProvider);
-  if (api == null) return const [];
-  return api.devices();
-});
+/// Turns off Riverpod 3's silent automatic retries for the list providers.
+///
+/// Screens show the failure and an explicit Retry button instead: a background
+/// retry loop would hide the error behind a spinner and keep hammering an
+/// offline server.
+Duration? noAutoRetry(int retryCount, Object error) => null;
 
-final playlistsProvider = FutureProvider<List<PlaylistInfo>>((ref) async {
-  final api = ref.watch(apiProvider);
-  if (api == null) return const [];
-  return api.playlists();
-});
+final devicesProvider = FutureProvider<List<Device>>(
+  (ref) async {
+    final api = ref.watch(apiProvider);
+    if (api == null) return const [];
+    return api.devices();
+  },
+  retry: noAutoRetry,
+);
 
-final scenesProvider = FutureProvider<List<SceneInfo>>((ref) async {
-  final api = ref.watch(apiProvider);
-  if (api == null) return const [];
-  return api.scenes();
-});
+final playlistsProvider = FutureProvider<List<PlaylistInfo>>(
+  (ref) async {
+    final api = ref.watch(apiProvider);
+    if (api == null) return const [];
+    return api.playlists();
+  },
+  retry: noAutoRetry,
+);
 
-final imagesProvider = FutureProvider<List<ImageInfo>>((ref) async {
-  final api = ref.watch(apiProvider);
-  if (api == null) return const [];
-  return api.images();
-});
+final scenesProvider = FutureProvider<List<SceneInfo>>(
+  (ref) async {
+    final api = ref.watch(apiProvider);
+    if (api == null) return const [];
+    return api.scenes();
+  },
+  retry: noAutoRetry,
+);
 
-final feedStatusProvider = FutureProvider<FeedStatus>((ref) async {
-  final api = ref.watch(apiProvider);
-  if (api == null) return const FeedStatus(paused: false);
-  return api.feedStatus();
-});
+final imagesProvider = FutureProvider<List<ImageInfo>>(
+  (ref) async {
+    final api = ref.watch(apiProvider);
+    if (api == null) return const [];
+    return api.images();
+  },
+  retry: noAutoRetry,
+);
+
+final feedStatusProvider = FutureProvider<FeedStatus>(
+  (ref) async {
+    final api = ref.watch(apiProvider);
+    if (api == null) return const FeedStatus(paused: false);
+    return api.feedStatus();
+  },
+  retry: noAutoRetry,
+);
 
 /// Live frame stream for one device, straight from the server's preview feed.
 ///

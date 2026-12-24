@@ -7,50 +7,51 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <h1>Guest remote</h1>
-            <p class="text-muted">
-                Guest remotes grant a few safe wall actions (pause/resume, next, message,
-                photo upload, live embed) through a shareable link, without an admin
-                login. The secret is shown only once and stored as a hash. Anyone holding
-                the link has the granted actions until it is revoked or expires — treat
-                the link itself as the credential.
-            </p>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Access / guest remotes</div>
+                        <h1>Guest remote</h1>
+                        <p class="lede">Guest remotes grant a few safe wall actions (pause/resume, next, message, photo upload, live embed) through a shareable link, without an admin login. The secret is shown only once and stored as a hash. Anyone holding the link has the granted actions until it is revoked or expires — treat the link itself as the credential.</p>
+                    </div>
+                </header>
 
-            <div class="card mb-4">
-                <div class="card-body">
-                    <h5 class="card-title">Create guest remote</h5>
-                    <form id="guest-create-form" class="row g-2 align-items-end">
+                <section class="card mb-4" aria-labelledby="guest-create-title">
+                    <h2 id="guest-create-title" class="h4 mb-3">Create guest remote</h2>
+                    <form id="guest-create-form" class="row g-3 align-items-end">
                         <div class="col-12 col-md-4">
                             <label class="form-label" for="guest-label">Label</label>
                             <input type="text" id="guest-label" name="label" maxlength="64" class="form-control" placeholder="e.g. Party">
                         </div>
-                        <div class="col-12 col-md-4">
-                            <span class="form-label d-block">Scopes</span>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" id="scope-pause" value="pause" checked>
-                                <label class="form-check-label" for="scope-pause">Pause</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" id="scope-next" value="next" checked>
-                                <label class="form-check-label" for="scope-next">Next</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" id="scope-message" value="message" checked>
-                                <label class="form-check-label" for="scope-message">Message</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" id="scope-photo" value="photo">
-                                <label class="form-check-label" for="scope-photo">Photo</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" id="scope-embed" value="embed">
-                                <label class="form-check-label" for="scope-embed">Embed</label>
+                        <div class="col-12 col-md-5">
+                            <span class="form-label d-block" id="guest-scopes-label">Scopes</span>
+                            <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="guest-scopes-label">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="scope-pause" value="pause" checked>
+                                    <label class="form-check-label" for="scope-pause">Pause</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="scope-next" value="next" checked>
+                                    <label class="form-check-label" for="scope-next">Next</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="scope-message" value="message" checked>
+                                    <label class="form-check-label" for="scope-message">Message</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="scope-photo" value="photo">
+                                    <label class="form-check-label" for="scope-photo">Photo</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="scope-embed" value="embed">
+                                    <label class="form-check-label" for="scope-embed">Embed</label>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-12 col-md-3">
+                        <div class="col-12 col-md-2">
                             <label class="form-label" for="guest-expiry">Expiry</label>
                             <select id="guest-expiry" class="form-select">
                                 <option value="0">Never</option>
@@ -60,11 +61,12 @@
                             </select>
                         </div>
                         <div class="col-12 col-md-1">
-                            <button type="submit" class="btn btn-primary w-100">Create</button>
+                            <button type="submit" class="btn btn-primary w-100" id="guest-create-btn">Create</button>
                         </div>
                     </form>
+                    <div id="guest-create-error" class="form-text text-danger mt-2" role="alert" hidden></div>
                     <div id="guest-create-result" class="mt-3" hidden>
-                        <div class="alert alert-success mb-2">Share this link now — it is shown only once.</div>
+                        <div class="alert alert-success mb-2"><span>Share this link now — it is shown only once.</span></div>
                         <div class="input-group">
                             <input type="text" id="guest-share-link" class="form-control" readonly aria-label="Guest remote share link">
                             <button class="btn btn-outline-secondary" type="button" id="guest-copy">Copy</button>
@@ -73,56 +75,65 @@
                             <p class="text-muted mb-2">Photo frame link (scan to upload a photo):</p>
                             <div class="input-group">
                                 <input type="text" id="guest-frame-link" class="form-control" readonly aria-label="Guest photo frame link">
+                                <button class="btn btn-outline-secondary" type="button" id="guest-frame-copy">Copy</button>
                             </div>
-                            <img id="guest-frame-qr" class="mt-3" alt="Photo frame QR code" width="192" height="192">
+                            <img id="guest-frame-qr" class="mt-3 border rounded" alt="Photo frame QR code" width="192" height="192">
                         </div>
                     </div>
+                </section>
+
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Label</th>
+                                <th scope="col">Prefix</th>
+                                <th scope="col">Scopes</th>
+                                <th scope="col">Created</th>
+                                <th scope="col">Last used</th>
+                                <th scope="col">Expires</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .tokens}}
+                            <tr>
+                                <td>{{.ID}}</td>
+                                <td>{{if .Label}}{{.Label}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+                                <td><code>{{.Prefix}}…</code></td>
+                                <td>{{range $i, $s := .Scopes}}{{if $i}}, {{end}}{{$s}}{{end}}</td>
+                                <td class="mono small">{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+                                <td class="mono small">{{if .LastUsedAt}}{{.LastUsedAt.Format "2006-01-02 15:04"}}{{else}}never{{end}}</td>
+                                <td class="mono small">{{if .ExpiresAt}}{{.ExpiresAt.Format "2006-01-02 15:04"}}{{else}}never{{end}}</td>
+                                <td>
+                                    {{if .RevokedAt}}<span class="badge bg-danger">revoked</span>
+                                    {{else}}<span class="badge bg-success">active</span>{{end}}
+                                </td>
+                                <td class="inline-actions">
+                                    {{if not .RevokedAt}}
+                                    <button type="button" class="btn btn-sm btn-danger" data-guest-revoke="{{.ID}}">Revoke</button>
+                                    {{end}}
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-guest-delete="{{.ID}}">Delete</button>
+                                </td>
+                            </tr>
+                            {{else}}
+                            <tr>
+                                <td colspan="9">
+                                    <div class="empty-state" style="border:0;background:none;padding:18px 8px">
+                                        <span class="empty-state-icon" aria-hidden="true">📱</span>
+                                        <h2>No guest remotes yet</h2>
+                                        <p>Create a guest remote above to share limited wall controls without an admin login.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {{end}}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-
-            <table class="table table-striped mt-3">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Label</th>
-                        <th>Prefix</th>
-                        <th>Scopes</th>
-                        <th>Created</th>
-                        <th>Last used</th>
-                        <th>Expires</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{range .tokens}}
-                    <tr>
-                        <td>{{.ID}}</td>
-                        <td>{{.Label}}</td>
-                        <td><code>{{.Prefix}}…</code></td>
-                        <td>{{range $i, $s := .Scopes}}{{if $i}}, {{end}}{{$s}}{{end}}</td>
-                        <td>{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
-                        <td>{{if .LastUsedAt}}{{.LastUsedAt.Format "2006-01-02 15:04"}}{{else}}never{{end}}</td>
-                        <td>{{if .ExpiresAt}}{{.ExpiresAt.Format "2006-01-02 15:04"}}{{else}}never{{end}}</td>
-                        <td>
-                            {{if .RevokedAt}}<span class="badge bg-danger">revoked</span>
-                            {{else}}<span class="badge bg-success">active</span>{{end}}
-                        </td>
-                        <td>
-                            {{if not .RevokedAt}}
-                            <button class="btn btn-sm btn-danger" data-guest-revoke="{{.ID}}">Revoke</button>
-                            {{end}}
-                            <button class="btn btn-sm btn-outline-danger" data-guest-delete="{{.ID}}">Delete</button>
-                        </td>
-                    </tr>
-                    {{else}}
-                    <tr>
-                        <td colspan="9" class="text-muted">No guest remotes yet. Create one above.</td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
+        </main>
     </div>
     <script type="module" src="/static/assets/app.js"></script>
     <script>
@@ -130,77 +141,116 @@
         var form = document.getElementById('guest-create-form');
         var result = document.getElementById('guest-create-result');
         var linkInput = document.getElementById('guest-share-link');
-
+        var errorEl = document.getElementById('guest-create-error');
+        var createBtn = document.getElementById('guest-create-btn');
+        function toast(message, kind) {
+            if (window.leditToast) window.leditToast(message, kind || 'info');
+        }
+        function fail(message) {
+            if (errorEl) { errorEl.textContent = message; errorEl.hidden = false; }
+            toast(message, 'error');
+        }
         form.addEventListener('submit', async function (e) {
             e.preventDefault();
-            var scopes = Array.from(document.querySelectorAll('input[type=checkbox][value]'))
+            if (errorEl) { errorEl.textContent = ''; errorEl.hidden = true; }
+            var scopes = Array.from(document.querySelectorAll('#guest-create-form input[type=checkbox][value]'))
                 .filter(function (cb) { return cb.checked; })
                 .map(function (cb) { return cb.value; });
+            if (!scopes.length) { fail('Choose at least one scope.'); return; }
             var body = {
                 label: document.getElementById('guest-label').value,
                 scopes: scopes,
                 expires_in_hours: parseInt(document.getElementById('guest-expiry').value, 10) || 0
             };
-            var res = await fetch('/admin/api/guest-remotes', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
-            if (!res.ok) {
-                alert('Failed to create guest remote');
-                return;
+            createBtn.disabled = true;
+            createBtn.setAttribute('aria-busy', 'true');
+            createBtn.textContent = 'Creating…';
+            try {
+                var res = await fetch('/admin/api/guest-remotes', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (!res.ok) {
+                    var msg = 'Failed to create guest remote';
+                    try { var err = await res.json(); if (err && err.error) msg = err.error; } catch (ignored) {}
+                    throw new Error(msg);
+                }
+                var data = await res.json();
+                linkInput.value = data.link || '';
+                result.hidden = false;
+                var frameResult = document.getElementById('guest-frame-result');
+                if (data.frame_link) {
+                    document.getElementById('guest-frame-link').value = data.frame_link;
+                    var qr = document.getElementById('guest-frame-qr');
+                    if (data.frame_qr) { qr.src = data.frame_qr; }
+                    frameResult.hidden = false;
+                } else {
+                    frameResult.hidden = true;
+                }
+                toast('Guest remote created. Copy the link now — it is shown only once.', 'success');
+                linkInput.focus();
+                linkInput.select();
+            } catch (err) {
+                fail(err && err.message ? err.message : 'Failed to create guest remote');
+            } finally {
+                createBtn.disabled = false;
+                createBtn.removeAttribute('aria-busy');
+                createBtn.textContent = 'Create';
             }
-            var data = await res.json();
-            linkInput.value = data.link || '';
-            result.hidden = false;
-            var frameResult = document.getElementById('guest-frame-result');
-            if (data.frame_link) {
-                document.getElementById('guest-frame-link').value = data.frame_link;
-                var qr = document.getElementById('guest-frame-qr');
-                if (data.frame_qr) { qr.src = data.frame_qr; }
-                frameResult.hidden = false;
-            } else {
-                frameResult.hidden = true;
-            }
-            linkInput.focus();
-            linkInput.select();
         });
 
+        function copyInput(input, btn) {
+            input.select();
+            var done = function () {
+                if (!btn) return;
+                var original = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(function () { btn.textContent = original; }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(input.value).then(done, function () { document.execCommand('copy'); done(); });
+            } else { document.execCommand('copy'); done(); }
+        }
         document.getElementById('guest-copy').addEventListener('click', function () {
-            linkInput.select();
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(linkInput.value);
-            } else {
-                document.execCommand('copy');
-            }
+            copyInput(linkInput, this);
+        });
+        document.getElementById('guest-frame-copy').addEventListener('click', function () {
+            copyInput(document.getElementById('guest-frame-link'), this);
         });
 
-        async function send(id, method, path, confirmMsg) {
+        async function send(btn, id, method, path, confirmMsg) {
             if (!window.leditConfirm) {
-                return;
-            }
-            var ok = await window.leditConfirm(confirmMsg, { actionLabel: method === 'DELETE' ? 'Delete' : 'Revoke' });
-            if (!ok) {
-                return;
-            }
-            var res = await fetch(path.replace(':id', id), { method: method, credentials: 'same-origin' });
-            if (res.ok) {
-                location.reload();
+                if (!confirm(confirmMsg)) return;
             } else {
-                alert('Action failed');
+                var ok = await window.leditConfirm(confirmMsg, { actionLabel: method === 'DELETE' ? 'Delete' : 'Revoke' });
+                if (!ok) return;
+            }
+            btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
+            try {
+                var res = await fetch(path.replace(':id', id), { method: method, credentials: 'same-origin' });
+                if (res.ok) { location.reload(); return; }
+                var msg = 'Action failed';
+                try { var body = await res.json(); if (body && body.error) msg = body.error; } catch (ignored) {}
+                throw new Error(msg);
+            } catch (err) {
+                btn.disabled = false;
+                btn.removeAttribute('aria-busy');
+                toast(err && err.message ? err.message : 'Action failed', 'error');
             }
         }
 
         document.addEventListener('click', function (e) {
             var r = e.target.closest('[data-guest-revoke]');
             if (r) {
-                send(r.getAttribute('data-guest-revoke'), 'POST', '/admin/api/guest-remotes/:id/revoke', 'Revoke this guest remote? Anyone holding its link will lose access.');
+                send(r, r.getAttribute('data-guest-revoke'), 'POST', '/admin/api/guest-remotes/:id/revoke', 'Revoke this guest remote? Anyone holding its link will lose access.');
                 return;
             }
             var d = e.target.closest('[data-guest-delete]');
             if (d) {
-                send(d.getAttribute('data-guest-delete'), 'DELETE', '/admin/api/guest-remotes/:id', 'Delete this guest remote? This cannot be undone.');
+                send(d, d.getAttribute('data-guest-delete'), 'DELETE', '/admin/api/guest-remotes/:id', 'Delete this guest remote? This cannot be undone.');
             }
         });
     })();

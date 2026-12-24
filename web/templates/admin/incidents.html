@@ -7,65 +7,69 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <h1>Incidents</h1>
-                <div>
-                    <form method="POST" action="/admin/incidents/test" class="d-inline">
-                        <button type="submit" class="btn btn-outline-secondary">Raise test incident</button>
-                    </form>
-                    <form method="POST" action="/admin/incidents/resolve-all" class="d-inline">
-                        <button type="submit" class="btn btn-outline-danger">Resolve all</button>
-                    </form>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Observe / incidents</div>
+                        <h1>Incidents</h1>
+                        <p class="lede">An active incident takes over every display until it is resolved or its TTL expires. Post to <code>/api/incident</code> with the webhook API key; Alertmanager v4 payloads are accepted directly.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <form method="POST" action="/admin/incidents/test">
+                            <button type="submit" class="btn btn-outline-secondary">Raise test incident</button>
+                        </form>
+                        <form method="POST" action="/admin/incidents/resolve-all" data-confirm="Resolve all active incidents? Every display returns to normal rotation." data-confirm-action="Resolve all">
+                            <button type="submit" class="btn btn-outline-danger">Resolve all</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Severity</th>
+                                <th scope="col">Title</th>
+                                <th scope="col">Message</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Since</th>
+                                <th scope="col">Expires</th>
+                                <th scope="col"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .incidents}}
+                            <tr>
+                                <td>
+                                    {{if eq .Severity "critical"}}<span class="badge bg-danger">critical</span>
+                                    {{else if eq .Severity "info"}}<span class="badge bg-info text-dark">info</span>
+                                    {{else}}<span class="badge bg-warning text-dark">warning</span>{{end}}
+                                </td>
+                                <td><strong>{{.Title}}</strong></td>
+                                <td>{{.Message}}</td>
+                                <td>{{.Source}}</td>
+                                <td class="mono small">{{.CreatedAt.Format "15:04:05"}}</td>
+                                <td class="mono small">{{.ExpiresAt.Format "15:04:05"}}</td>
+                                <td class="inline-actions">
+                                    <form method="POST" action="/admin/incidents/resolve" data-confirm="Resolve incident {{.Title}}? The display will return to normal rotation." data-confirm-action="Resolve">
+                                        <input type="hidden" name="id" value="{{.ID}}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Resolve</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {{else}}
+                            <tr>
+                                <td colspan="7" class="text-muted">No active incidents.</td>
+                            </tr>
+                            {{end}}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-            <p class="text-muted mt-2">
-                An active incident takes over every display until it is resolved or its TTL expires.
-                Post to <code>/api/incident</code> with the webhook API key. Alertmanager v4 payloads
-                are accepted directly.
-            </p>
-            <table class="table table-striped mt-3">
-                <thead>
-                    <tr>
-                        <th>Severity</th>
-                        <th>Title</th>
-                        <th>Message</th>
-                        <th>Source</th>
-                        <th>Since</th>
-                        <th>Expires</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{range .incidents}}
-                    <tr>
-                        <td>
-                            {{if eq .Severity "critical"}}<span class="badge bg-danger">critical</span>
-                            {{else if eq .Severity "info"}}<span class="badge bg-info text-dark">info</span>
-                            {{else}}<span class="badge bg-warning text-dark">warning</span>{{end}}
-                        </td>
-                        <td>{{.Title}}</td>
-                        <td>{{.Message}}</td>
-                        <td>{{.Source}}</td>
-                        <td>{{.CreatedAt.Format "15:04:05"}}</td>
-                        <td>{{.ExpiresAt.Format "15:04:05"}}</td>
-                        <td>
-                            <form method="POST" action="/admin/incidents/resolve" class="d-inline">
-                                <input type="hidden" name="id" value="{{.ID}}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Resolve</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {{else}}
-                    <tr>
-                        <td colspan="7" class="text-muted">No active incidents.</td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
+        </main>
     </div>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

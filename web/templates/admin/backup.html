@@ -3,33 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LEDit - Backup & Restore</title>
+    <title>LEDit - Backup &amp; Restore</title>
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <div class="admin-page">
-                <h1>Backup &amp; Restore</h1>
-                <div class="card" id="export-card">
-                    <h2>Export</h2>
-                    <label><input type="checkbox" id="include-secrets"> Include secrets <span style="color:red">(⚠️ contains API keys)</span></label>
-                    <div id="secrets-warning" style="display:none;color:red;border:1px solid red;padding:8px;margin:8px 0;">Warning: exported file will contain secrets. Handle with care.</div>
-                    <label><input type="checkbox" id="include-media"> Include media files (zip)</label>
-                    <button id="download-btn" class="btn btn-primary">Download backup</button>
-                    <div id="last-backup"></div>
-                </div>
-                <div class="card" id="import-card">
-                    <h2>Import</h2>
-                    <input type="file" id="backup-file" accept=".json,.zip">
-                    <button id="preview-btn" class="btn">Preview (dry-run)</button>
-                    <button id="confirm-btn" class="btn btn-primary" disabled>Confirm import</button>
-                    <div id="diff-table"></div>
-                    <div id="import-result"></div>
-                </div>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">System / backup</div>
+                        <h1>Backup &amp; Restore</h1>
+                        <p class="lede">Export settings, sources, playlists, schedules and themes as JSON, or import a previous bundle.</p>
+                    </div>
+                </header>
+                <div id="backup-status" class="form-text mb-2" role="status" aria-live="polite"></div>
+
+                <section class="card mb-4" id="export-card" aria-labelledby="export-title">
+                    <h2 id="export-title" class="h4 mb-3">Export</h2>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" class="form-check-input" id="include-secrets">
+                        <label class="form-check-label" for="include-secrets">Include secrets <span class="text-danger">(⚠️ contains API keys)</span></label>
+                    </div>
+                    <div id="secrets-warning" class="alert alert-warning mb-3" role="alert" style="display:none">Warning: exported file will contain secrets. Handle with care.</div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="include-media">
+                        <label class="form-check-label" for="include-media">Include media files (zip)</label>
+                    </div>
+                    <button id="download-btn" class="btn btn-primary" type="button">Download backup</button>
+                    <div id="last-backup" class="form-text"></div>
+                </section>
+
+                <section class="card mb-4" id="import-card" aria-labelledby="import-title">
+                    <h2 id="import-title" class="h4 mb-3">Import</h2>
+                    <div class="mb-3" style="max-width:480px">
+                        <label class="form-label" for="backup-file">Backup file (.json or .zip)</label>
+                        <input type="file" id="backup-file" accept=".json,.zip" class="form-control">
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button id="preview-btn" class="btn btn-outline-secondary" type="button">Preview (dry-run)</button>
+                        <button id="confirm-btn" class="btn btn-primary" type="button" disabled>Confirm import</button>
+                    </div>
+                    <div id="diff-table" class="mt-3"></div>
+                    <div id="import-result" class="mt-2 small" role="status" aria-live="polite"></div>
+                </section>
             </div>
-        </div>
+        </main>
     </div>
     <script type="module" src="/static/assets/backup.js"></script>
     <script type="module" src="/static/assets/app.js"></script>

@@ -48,14 +48,15 @@
                             <div class="panel-kicker">Signal telemetry</div>
                             <div class="telemetry-item"><span class="panel-kicker">Current source</span><strong id="source-label" class="telemetry-value">WAITING…</strong></div>
                             <div class="telemetry-item"><span class="panel-kicker">Next in queue</span><strong id="next-label" class="telemetry-value">NEXT —</strong></div>
-                            <div class="telemetry-item"><span class="panel-kicker">Connection</span><strong id="status-text" class="status-chip" data-state="idle">Connecting…</strong></div>
+                            <div class="telemetry-item"><span class="panel-kicker">Connection</span><strong id="status-text" class="status-chip" data-state="idle" role="status" aria-live="polite">Connecting…</strong></div>
                             <div class="telemetry-item" id="stale-row" hidden><span class="panel-kicker">Frame age</span><strong id="stale-text" class="status-chip" data-state="error">STALE</strong></div>
                         </div>
                         <div class="panel feed-actions">
                             <div class="panel-kicker">Playback controls</div>
-                            <button id="btn-pause" class="btn btn-warning" type="button">Pause</button>
+                            <button id="btn-pause" class="btn btn-warning" type="button" aria-pressed="false">Pause</button>
                             <button id="btn-skip" class="btn btn-primary" type="button">Skip to next</button>
                             <button id="btn-fullscreen" class="btn btn-ghost" type="button" aria-pressed="false">Fullscreen</button>
+                            <button id="btn-retry" class="btn btn-warning feed-retry" type="button" hidden>Reconnect</button>
                             <a href="/eink/toggle" id="btn-eink" class="btn btn-ghost">E-Ink: {{if .eink_mode}}On{{else}}Off{{end}}</a>
                             <button id="btn-refresh" class="btn btn-ghost" type="button" hidden>Refresh display</button>
                         </div>

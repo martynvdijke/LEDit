@@ -1,1 +1,69 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Groups</title><link rel="stylesheet" href="/static/assets/styles.css"></head><body><div class="d-flex">{{template "sidebar" .}}<div class="container-fluid p-4"><h1>Groups</h1><a href="/admin/groups/new" class="btn btn-primary mb-3">New Group</a><table class="table"><thead><tr><th>ID</th><th>Name</th><th>Description</th><th>Members</th><th>Actions</th></tr></thead><tbody>{{range .groups}}<tr><td>{{.ID}}</td><td>{{.Name}}</td><td>{{.Description}}</td><td>{{.MemberCount}}</td><td><a href="/admin/groups/{{.ID}}" class="btn btn-sm btn-primary">View</a></td></tr>{{else}}<tr><td colspan="5">No groups</td></tr>{{end}}</tbody></table></div></div><script type="module" src="/static/assets/app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LEDit - Groups</title>
+    <link rel="stylesheet" href="/static/assets/styles.css">
+</head>
+<body>
+    <div class="app-shell" data-app-shell>
+        {{template "sidebar" .}}
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Fleet / groups</div>
+                        <h1>Groups</h1>
+                        <p class="lede">Apply shared content modes, brightness and overlays to a set of devices.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/groups/new" class="btn btn-primary">New Group</a>
+                    </div>
+                </header>
+                {{if .groups}}
+                <div class="table-toolbar">
+                    <label class="sr-only" for="groups-filter">Filter groups</label>
+                    <input type="search" id="groups-filter" class="form-control" data-table-filter="groups-table" placeholder="Filter groups by name or description…" autocomplete="off">
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0" id="groups-table" data-sortable>
+                        <thead>
+                            <tr>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="id" data-sort-type="number">ID</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="name" data-sort-type="text">Name</button></th>
+                                <th scope="col">Description</th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="members" data-sort-type="number">Members</button></th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .groups}}
+                            <tr>
+                                <td>{{.ID}}</td>
+                                <td><strong>{{.Name}}</strong></td>
+                                <td>{{if .Description}}{{.Description}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+                                <td>{{.MemberCount}}</td>
+                                <td class="inline-actions">
+                                    <a href="/admin/groups/{{.ID}}" class="btn btn-sm btn-primary">View</a>
+                                </td>
+                            </tr>
+                            {{end}}
+                            <tr data-filter-empty hidden><td colspan="5" class="text-muted">No groups match the filter.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                {{else}}
+                <div class="empty-state">
+                    <span class="empty-state-icon" aria-hidden="true">◎</span>
+                    <h2>No groups yet</h2>
+                    <p>Create a group to manage several displays together.</p>
+                    <a href="/admin/groups/new" class="btn btn-primary">New Group</a>
+                </div>
+                {{end}}
+            </div>
+        </main>
+    </div>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
+</html>

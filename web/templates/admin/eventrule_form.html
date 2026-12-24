@@ -35,10 +35,10 @@
                 <div class="mb-3">
                     <label class="form-label">Target</label>
                     <div class="d-flex gap-2 align-items-center flex-wrap">
-                        <select id="group-select" class="form-select" style="width:auto;min-width:180px">
+                        <select id="group-select" class="form-select" style="width:auto;min-width:180px" aria-label="Group">
                             <option value="">— type —</option>
                         </select>
-                        <select id="source-select" class="form-select" style="width:auto;min-width:220px">
+                        <select id="source-select" class="form-select" style="width:auto;min-width:220px" aria-label="Source">
                             <option value="">— source —</option>
                         </select>
                     </div>
@@ -64,7 +64,7 @@
                         <label for="hold_value" class="form-label">Hold for</label>
                         <div class="input-group" style="max-width:260px">
                             <input type="number" class="form-control" id="hold_value" min="0" value="{{.fForSeconds}}">
-                            <select class="form-select" id="hold_unit" style="max-width:120px">
+                            <select class="form-select" id="hold_unit" style="max-width:120px" aria-label="Hold unit">
                                 <option value="seconds">seconds</option>
                                 <option value="minutes">minutes</option>
                             </select>
@@ -78,7 +78,7 @@
                         <label for="seq_window_value" class="form-label">Window</label>
                         <div class="input-group" style="max-width:260px">
                             <input type="number" class="form-control" id="seq_window_value" min="1" value="15">
-                            <select class="form-select" id="seq_window_unit" style="max-width:120px">
+                            <select class="form-select" id="seq_window_unit" style="max-width:120px" aria-label="Sequence window unit">
                                 <option value="seconds">seconds</option>
                                 <option value="minutes" selected>minutes</option>
                             </select>

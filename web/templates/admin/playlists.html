@@ -7,58 +7,79 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <h1>Playlists</h1>
-                <a href="/admin/playlists/new" class="btn btn-primary">New Playlist</a>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Content / playlists</div>
+                        <h1>Playlists</h1>
+                        <p class="lede">Ordered source lists that rotate on the display.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/playlists/new" class="btn btn-primary">New Playlist</a>
+                    </div>
+                </header>
+                {{if .playlists}}
+                <div class="table-toolbar">
+                    <label class="sr-only" for="playlists-filter">Filter playlists</label>
+                    <input type="search" id="playlists-filter" class="form-control" data-table-filter="playlists-table" placeholder="Filter playlists by name…" autocomplete="off">
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0" id="playlists-table" data-sortable>
+                        <thead>
+                            <tr>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="id" data-sort-type="number">ID</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="name" data-sort-type="text">Name</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="enabled" data-sort-type="text">Enabled</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="items" data-sort-type="number">Items</button></th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .playlists}}
+                            <tr data-items="{{.Items}}">
+                                <td>{{.ID}}</td>
+                                <td>{{.Name}}</td>
+                                <td>{{if .Enabled}}<span class="badge bg-success">on</span>{{else}}<span class="badge bg-secondary">off</span>{{end}}</td>
+                                <td class="items-count text-muted">—</td>
+                                <td class="inline-actions">
+                                    <a href="/admin/playlists/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
+                                    <a href="/admin/api/artifacts/export/playlist/{{.ID}}" class="btn btn-sm btn-outline-secondary">Export</a>
+                                    <form method="POST" action="/admin/playlists/{{.ID}}/delete" data-confirm="Delete playlist {{.Name}}? Devices using it will fall back to the global rotation." data-confirm-action="Delete">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {{end}}
+                            <tr data-filter-empty hidden><td colspan="5" class="text-muted">No playlists match the filter.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <script>
+                (function(){
+                    document.querySelectorAll('tr[data-items]').forEach(function(tr){
+                        try{
+                            var raw = tr.getAttribute('data-items')||'[]';
+                            var d = JSON.parse(raw);
+                            var el = tr.querySelector('.items-count');
+                            if(el) el.textContent = Array.isArray(d) ? d.length : '0';
+                        }catch(e){}
+                    });
+                })();
+                </script>
+                {{else}}
+                <div class="empty-state">
+                    <span class="empty-state-icon" aria-hidden="true">≡</span>
+                    <h2>No playlists yet</h2>
+                    <p>Create a playlist to curate an ordered source list for the display.</p>
+                    <a href="/admin/playlists/new" class="btn btn-primary">New Playlist</a>
+                </div>
+                {{end}}
             </div>
-            {{if .playlists}}
-            <table class="table table-striped mt-3">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Enabled</th>
-                        <th>Items</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{range .playlists}}
-                    <tr data-items="{{.Items}}">
-                        <td>{{.ID}}</td>
-                        <td>{{.Name}}</td>
-                        <td>{{if .Enabled}}<span class="badge bg-success">on</span>{{else}}<span class="badge bg-secondary">off</span>{{end}}</td>
-                        <td class="items-count text-muted">—</td>
-                        <td>
-                            <a href="/admin/playlists/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
-                            <a href="/admin/api/artifacts/export/playlist/{{.ID}}" class="btn btn-sm btn-outline-secondary">Export</a>
-                            <form method="POST" action="/admin/playlists/{{.ID}}/delete" style="display:inline" data-confirm="Delete playlist {{.Name}}? Devices using it will fall back to the global rotation." data-confirm-action="Delete">
-                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-            <script>
-            (function(){
-                document.querySelectorAll('tr[data-items]').forEach(function(tr){
-                    try{
-                        var raw = tr.getAttribute('data-items')||'[]';
-                        var d = JSON.parse(raw);
-                        var el = tr.querySelector('.items-count');
-                        if(el) el.textContent = Array.isArray(d) ? d.length : '0';
-                    }catch(e){}
-                });
-            })();
-            </script>
-            {{else}}
-            <p class="text-muted mt-4">No playlists yet. <a href="/admin/playlists/new">Create one</a> to curate an ordered source list.</p>
-            {{end}}
-        </div>
+        </main>
     </div>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

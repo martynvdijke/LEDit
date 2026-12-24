@@ -257,10 +257,52 @@ if (form) {
   let debounceTimer: number | undefined;
   let inFlight = false;
   let pending = false;
+
+  const ensurePreviewStatus = (): HTMLElement | null => {
+    if (!previewImg) return null;
+    let status = previewImg.parentElement?.querySelector<HTMLElement>("[data-layout-preview-status]") ?? null;
+    if (!status) {
+      status = document.createElement("div");
+      status.className = "preview-status";
+      status.setAttribute("data-layout-preview-status", "");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.hidden = true;
+      const spinner = document.createElement("span");
+      spinner.className = "preview-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      const text = document.createElement("span");
+      text.setAttribute("data-layout-preview-text", "");
+      status.appendChild(spinner);
+      status.appendChild(text);
+      previewImg.insertAdjacentElement("afterend", status);
+    }
+    return status;
+  };
+  const setPreviewStatus = (state: "loading" | "error" | "ok", message = "") => {
+    const status = ensurePreviewStatus();
+    if (!status) return;
+    status.dataset.state = state;
+    const text = status.querySelector<HTMLElement>("[data-layout-preview-text]");
+    if (state === "ok") {
+      status.hidden = true;
+      previewImg?.classList.remove("preview-stale");
+      return;
+    }
+    status.hidden = false;
+    previewImg?.classList.toggle("preview-stale", state === "error");
+    if (text) {
+      text.textContent = state === "loading"
+        ? "Updating preview…"
+        : message || "Preview unavailable — check the layout and try again.";
+    }
+  };
+
   const doPreview = async () => {
     if ((form as unknown as { dataset: DOMStringMap }).dataset.previewValid === "false") return;
     if (inFlight) { pending = true; return; }
     inFlight = true;
+    setPreviewStatus("loading");
     try {
       const fd = new FormData(form);
       const dims = previewDims();
@@ -268,7 +310,10 @@ if (form) {
       fd.set("h", String(dims.h));
       // ensure canvas_w/h sent as dims? spec says w/h set to current canvas size (preview resolution) — use dims
       const res = await fetch(endpoint, { method: "POST", body: fd });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setPreviewStatus("error", `Preview failed (HTTP ${res.status}). Check the regions and try again.`);
+        return;
+      }
       const blob = await res.blob();
       if (previewImg) {
         const url = URL.createObjectURL(blob);
@@ -277,7 +322,10 @@ if (form) {
         previewImg.src = url;
         if (old.startsWith("blob:")) URL.revokeObjectURL(old);
       }
-    } catch { /* ignore */ } finally {
+      setPreviewStatus("ok");
+    } catch {
+      setPreviewStatus("error", "Preview request failed — check your connection and try again.");
+    } finally {
       inFlight = false;
       if (pending) { pending = false; schedulePreviewImmediate(); }
     }
@@ -807,8 +855,24 @@ if (form) {
     }
   });
 
-  // form submit sync
-  form.addEventListener("submit", () => { syncHiddenInputs(); });
+  // form submit sync + busy state
+  form.addEventListener("submit", (event) => {
+    syncHiddenInputs();
+    if (!syncValidation()) {
+      event.preventDefault();
+      const btn = form.querySelector<HTMLButtonElement>("[data-save]");
+      if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Save layout"; }
+      const toast = (window as unknown as { leditToast?: (m: string, k?: string) => void }).leditToast;
+      if (toast) toast(validationWarning?.textContent || "Fix the invalid regions before saving.", "error");
+      return;
+    }
+    const btn = form.querySelector<HTMLButtonElement>("[data-save]");
+    if (btn) {
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      btn.textContent = "Saving…";
+    }
+  });
 
   // initial render
   syncAll();

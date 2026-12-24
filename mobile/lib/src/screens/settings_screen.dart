@@ -7,7 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api_client.dart';
 import '../push/notification_controller.dart';
 import '../state.dart';
+import '../theme.dart';
 import '../widgets/app_version_label.dart';
+import '../widgets/dialogs.dart';
+import '../widgets/message_banner.dart';
 
 /// Account and legal settings for the signed-in remote.
 ///
@@ -49,18 +52,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       });
       return;
     }
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final profile = await api.me();
       if (!mounted) return;
       setState(() {
         _username = (profile['username'] as String?) ?? fallback;
         _loading = false;
+        _error = null;
       });
-    } on ApiException catch (e) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
         _username = fallback;
-        _error = e.message;
+        _error = friendlyError(error);
         _loading = false;
       });
     }
@@ -70,11 +80,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final session = ref.read(sessionControllerProvider).value;
     if (session == null) return;
     final uri = Uri.parse('${session.baseUrl}$path');
-    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open $uri')),
-      );
+    try {
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        showLeditSnackBar(context, 'Could not open $uri');
+      }
+    } catch (_) {
+      if (mounted) showLeditSnackBar(context, 'Could not open $uri');
     }
   }
 
@@ -91,138 +103,290 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
+  Future<void> _signOut() async {
+    final session = ref.read(sessionControllerProvider).value;
+    final host = session == null
+        ? null
+        : Uri.tryParse(session.baseUrl)?.host ?? session.baseUrl;
+    final confirmed = await confirmSignOut(context, host: host);
+    if (!confirmed || !mounted) return;
+    await ref.read(sessionControllerProvider.notifier).signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final session = ref.watch(sessionControllerProvider).value;
     final notifications = ref.watch(notificationControllerProvider);
+    final themeMode = ref.watch(themeControllerProvider);
+    final host = session == null
+        ? 'No active session'
+        : Uri.tryParse(session.baseUrl)?.host ?? session.baseUrl;
+    final initial = _username.trim().isEmpty
+        ? null
+        : _username.trim().characters.first.toUpperCase();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-                children: [
-                  Text('Account', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.person_outline),
-                      title: Text(_username.isEmpty ? 'Signed in' : _username),
-                      subtitle: Text(
-                        session == null
-                            ? 'No active session'
-                            : Uri.tryParse(session.baseUrl)?.host ??
-                                session.baseUrl,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _SectionTitle('Appearance'),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.palette_outlined,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Theme',
+                                        style: theme.textTheme.bodyLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                      ),
+                                      Text(
+                                        themeMode == ThemeMode.system
+                                            ? 'Following your phone'
+                                            : '${themeModeLabel(themeMode)} theme',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SegmentedButton<ThemeMode>(
+                              showSelectedIcon: false,
+                              segments: const [
+                                ButtonSegment(
+                                  value: ThemeMode.system,
+                                  label: Text('System'),
+                                ),
+                                ButtonSegment(
+                                  value: ThemeMode.light,
+                                  label: Text('Light'),
+                                ),
+                                ButtonSegment(
+                                  value: ThemeMode.dark,
+                                  label: Text('Dark'),
+                                ),
+                              ],
+                              selected: {themeMode},
+                              onSelectionChanged: (selection) => unawaited(
+                                ref
+                                    .read(themeControllerProvider.notifier)
+                                    .setMode(selection.first),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _error!,
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Text('Notifications', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: notifications.available
-                        ? SwitchListTile(
-                            secondary: const Icon(
-                              Icons.notifications_outlined,
-                            ),
-                            title: const Text('Alert notifications'),
-                            subtitle: Text(
-                              notifications.enabled
-                                  ? 'This device receives alerts when a source fails or a device goes offline.'
-                                  : 'Get a push notification when a source fails or a device goes offline.',
-                            ),
-                            value: notifications.enabled,
-                            onChanged: notifications.busy
-                                ? null
-                                : (value) => unawaited(
-                                    ref
-                                        .read(
-                                          notificationControllerProvider
-                                              .notifier,
-                                        )
-                                        .setEnabled(value),
+                    const SizedBox(height: 24),
+                    const _SectionTitle('Account'),
+                    Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: scheme.primaryContainer,
+                          foregroundColor: scheme.onPrimaryContainer,
+                          child: initial == null
+                              ? const Icon(Icons.person_outline)
+                              : Text(
+                                  initial,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: scheme.onPrimaryContainer,
                                   ),
-                          )
-                        : ListTile(
-                            leading: const Icon(
-                              Icons.notifications_off_outlined,
-                            ),
-                            title: const Text('Alert notifications'),
-                            subtitle: Text(
-                              notifications.busy
-                                  ? 'Checking with the server…'
-                                  : 'This server has not configured push notifications.',
-                            ),
-                            trailing: notifications.busy
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                                ),
+                        ),
+                        title: Text(
+                          _username.isEmpty ? 'Signed in' : _username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          session == null
+                              ? host
+                              : '$host · ${session.mode.label}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: _loading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 10),
+                      MessageBanner(
+                        message: _error!,
+                        actionLabel: 'Retry',
+                        onAction: _load,
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    const _SectionTitle('Notifications'),
+                    Card(
+                      child: notifications.available
+                          ? SwitchListTile(
+                              secondary: const Icon(
+                                Icons.notifications_outlined,
+                              ),
+                              title: const Text('Alert notifications'),
+                              subtitle: Text(
+                                notifications.enabled
+                                    ? 'This device receives alerts when a source fails or a device goes offline.'
+                                    : 'Get a push notification when a source fails or a device goes offline.',
+                              ),
+                              value: notifications.enabled,
+                              onChanged: notifications.busy
+                                  ? null
+                                  : (value) => unawaited(
+                                      ref
+                                          .read(
+                                            notificationControllerProvider
+                                                .notifier,
+                                          )
+                                          .setEnabled(value),
                                     ),
-                                  )
-                                : null,
-                          ),
-                  ),
-                  if (notifications.error.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      notifications.error,
-                      style: TextStyle(color: theme.colorScheme.error),
+                            )
+                          : ListTile(
+                              leading: const Icon(
+                                Icons.notifications_off_outlined,
+                              ),
+                              title: const Text('Alert notifications'),
+                              subtitle: Text(
+                                notifications.busy
+                                    ? 'Checking with the server…'
+                                    : 'This server has not configured push notifications.',
+                              ),
+                              trailing: notifications.busy
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : null,
+                            ),
                     ),
+                    if (notifications.error.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      MessageBanner(message: notifications.error),
+                    ],
+                    const SizedBox(height: 24),
+                    const _SectionTitle('Legal'),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.privacy_tip_outlined),
+                            title: const Text('Privacy policy'),
+                            trailing: const Icon(
+                              Icons.open_in_new,
+                              size: 18,
+                            ),
+                            onTap: () => _openLegal('/privacy'),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.description_outlined),
+                            title: const Text('Terms of use'),
+                            trailing: const Icon(
+                              Icons.open_in_new,
+                              size: 18,
+                            ),
+                            onTap: () => _openLegal('/terms'),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: Icon(
+                              Icons.delete_forever_outlined,
+                              color: scheme.error,
+                            ),
+                            title: Text(
+                              'Delete account',
+                              style: TextStyle(color: scheme.error),
+                            ),
+                            subtitle: const Text(
+                              'Erases the account and revokes its sessions and tokens.',
+                            ),
+                            onTap: _username.isEmpty ? null : _deleteAccount,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      onPressed: _signOut,
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Sign out'),
+                    ),
+                    const SizedBox(height: 24),
+                    const AppVersionLabel(),
                   ],
-                  const SizedBox(height: 24),
-                  Text('Legal', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.privacy_tip_outlined),
-                          title: const Text('Privacy policy'),
-                          trailing: const Icon(Icons.open_in_new),
-                          onTap: () => _openLegal('/privacy'),
-                        ),
-                        const Divider(height: 1),
-                        ListTile(
-                          leading: const Icon(Icons.description_outlined),
-                          title: const Text('Terms of use'),
-                          trailing: const Icon(Icons.open_in_new),
-                          onTap: () => _openLegal('/terms'),
-                        ),
-                        const Divider(height: 1),
-                        ListTile(
-                          leading: const Icon(Icons.delete_forever_outlined),
-                          title: const Text('Delete account'),
-                          subtitle: const Text(
-                            'Erases the account and revokes its sessions and tokens.',
-                          ),
-                          onTap: _username.isEmpty ? null : _deleteAccount,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  TextButton.icon(
-                    onPressed: () =>
-                        ref.read(sessionControllerProvider.notifier).signOut(),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Sign out'),
-                  ),
-                  const SizedBox(height: 24),
-                  const AppVersionLabel(),
-                ],
+                ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text.toUpperCase(),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            letterSpacing: 1.0,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
@@ -263,6 +427,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   Future<void> _submit() async {
     if (_busy || !_matches) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _error = null;
@@ -283,7 +448,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Delete failed: $e';
+        _error = e is ApiException ? e.message : friendlyError(e);
       });
     }
   }
@@ -291,7 +456,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AlertDialog(
+      icon: Icon(Icons.warning_amber_rounded, color: scheme.error),
       title: const Text('Delete account?'),
       content: SingleChildScrollView(
         child: Column(
@@ -304,7 +471,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('• '),
+                    Text('•  ', style: theme.textTheme.bodyMedium),
                     Expanded(child: Text(effect)),
                   ],
                 ),
@@ -312,7 +479,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             const SizedBox(height: 12),
             Text(
               'Type ${widget.username} to confirm.',
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -320,16 +489,19 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               enabled: !_busy,
               autofocus: true,
               autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: 'Username',
                 hintText: widget.username,
-                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.person_outline),
               ),
               onChanged: (_) => setState(() {}),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+              const SizedBox(height: 12),
+              MessageBanner(message: _error!),
             ],
           ],
         ),
@@ -341,15 +513,18 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.error,
-            foregroundColor: theme.colorScheme.onError,
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
           ),
           onPressed: _busy || !_matches ? null : _submit,
           child: _busy
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: scheme.onError,
+                  ),
                 )
               : const Text('Delete'),
         ),

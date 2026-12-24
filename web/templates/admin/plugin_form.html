@@ -8,23 +8,23 @@
 {{if .allowPrefix}}<div class="alert alert-info">Allowed exec prefix: {{.allowPrefix}}</div>{{end}}
 <p class="text-muted">No binary upload — exec target must already exist on host. HTTP must be localhost. Paste an optional manifest to drive the config fields below.</p>
 <form method="POST" action="{{if .edit}}/admin/plugins/{{.plugin.ID}}/edit{{else}}/admin/plugins/new{{end}}">
-<div class="mb-3"><label>Name</label><input name="name" class="form-control" value="{{if .plugin}}{{.plugin.Name}}{{end}}" required></div>
-<div class="mb-3"><label>Kind</label><select name="kind" class="form-control"><option value="exec" {{if .plugin}}{{if eq .plugin.Kind "exec"}}selected{{end}}{{end}}>exec</option><option value="http" {{if .plugin}}{{if eq .plugin.Kind "http"}}selected{{end}}{{end}}>http</option></select></div>
-<div class="mb-3"><label>Target (path or URL)</label><input name="target" class="form-control" value="{{if .plugin}}{{.plugin.Target}}{{end}}" required></div>
-<div class="mb-3"><label>Timeout ms</label><input name="timeout_ms" type="number" class="form-control" value="{{if .plugin}}{{.plugin.TimeoutMs}}{{else}}3000{{end}}"></div>
-<div class="mb-3 form-check"><input type="checkbox" name="enabled" class="form-check-input" {{if .plugin}}{{if .plugin.Enabled}}checked{{end}}{{end}}><label class="form-check-label">Enabled</label></div>
+<div class="mb-3"><label>Name</label><input name="name" class="form-control" value="{{if .plugin}}{{.plugin.Name}}{{end}}" required aria-label="Name"></div>
+<div class="mb-3"><label>Kind</label><select name="kind" class="form-control" aria-label="Kind"><option value="exec" {{if .plugin}}{{if eq .plugin.Kind "exec"}}selected{{end}}{{end}}>exec</option><option value="http" {{if .plugin}}{{if eq .plugin.Kind "http"}}selected{{end}}{{end}}>http</option></select></div>
+<div class="mb-3"><label>Target (path or URL)</label><input name="target" class="form-control" value="{{if .plugin}}{{.plugin.Target}}{{end}}" required aria-label="Target (path or URL)"></div>
+<div class="mb-3"><label>Timeout ms</label><input name="timeout_ms" type="number" class="form-control" value="{{if .plugin}}{{.plugin.TimeoutMs}}{{else}}3000{{end}}" aria-label="Timeout ms"></div>
+<div class="mb-3 form-check"><input type="checkbox" name="enabled" class="form-check-input" {{if .plugin}}{{if .plugin.Enabled}}checked{{end}}{{end}} aria-label="Timeout ms"><label class="form-check-label">Enabled</label></div>
 
 <div class="card mb-3"><div class="card-body">
 <h5 class="card-title">Manifest</h5>
 <p class="text-muted mb-2">Optional JSON declaring config fields. Field types: text, password, number, bool, select.</p>
-<textarea name="manifest" id="manifest" class="form-control" rows="6" placeholder='{"name":"sensor","fields":[{"key":"host","type":"text","required":true}]}'>{{if .plugin}}{{.plugin.Manifest}}{{end}}</textarea>
+<textarea name="manifest" id="manifest" class="form-control" rows="6" placeholder='{"name":"sensor","fields":[{"key":"host","type":"text","required":true}]}' aria-label="Manifest JSON">{{if .plugin}}{{.plugin.Manifest}}{{end}}</textarea>
 </div></div>
 
 <div class="card mb-3"><div class="card-body">
 <h5 class="card-title">Config</h5>
 <div id="plugin-config-fields"><p class="text-muted">No config fields declared. Edit the JSON config below.</p></div>
 <p class="text-muted mb-1">Raw JSON config (kept in sync with the fields above).</p>
-<textarea name="config" id="config" class="form-control" rows="4">{{if .plugin}}{{.plugin.Config}}{{end}}</textarea>
+<textarea name="config" id="config" class="form-control" rows="4" aria-label="Config JSON">{{if .plugin}}{{.plugin.Config}}{{end}}</textarea>
 </div></div>
 
 <button class="btn btn-primary">Save</button> <a href="/admin/plugins" class="btn btn-secondary">Cancel</a>

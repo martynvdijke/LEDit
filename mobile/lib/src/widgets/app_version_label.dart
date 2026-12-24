@@ -25,6 +25,7 @@ class _AppVersionLabelState extends State<AppVersionLabel> {
         final label = 'Version ${info.version} (${info.buildNumber})';
         return Semantics(
           label: label,
+          excludeSemantics: true,
           child: Text(
             label,
             textAlign: TextAlign.center,

@@ -7,43 +7,70 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <h1>Schedules</h1>
-            <a href="/admin/schedules/new" class="btn btn-primary mb-3">New Schedule</a>
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Time Range</th>
-                        <th>Enabled</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{range .schedules}}
-                    <tr>
-                        <td>{{.ID}}</td>
-                        <td>{{.Name}}</td>
-                        <td>{{.TimeRange}}</td>
-                        <td>{{if .Enabled}}Yes{{else}}No{{end}}</td>
-                        <td>
-                            <a href="/admin/schedules/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
-                            <form method="POST" action="/admin/schedules/{{.ID}}/delete" style="display:inline" data-confirm="Delete schedule {{.Name}}? Automated switching will stop." data-confirm-action="Delete">
-                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {{else}}
-                    <tr>
-                        <td colspan="5" class="text-muted">No schedules configured.</td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Content / schedules</div>
+                        <h1>Schedules</h1>
+                        <p class="lede">Time ranges that switch playlists on and off automatically.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/schedules/new" class="btn btn-primary">New Schedule</a>
+                    </div>
+                </header>
+                {{if .schedules}}
+                <div class="table-toolbar">
+                    <label class="sr-only" for="schedules-filter">Filter schedules</label>
+                    <input type="search" id="schedules-filter" class="form-control" data-table-filter="schedules-table" placeholder="Filter schedules by name or time range…" autocomplete="off">
+                </div>
+                {{end}}
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0" id="schedules-table" data-sortable>
+                        <thead>
+                            <tr>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="id" data-sort-type="number">ID</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="name" data-sort-type="text">Name</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="range" data-sort-type="text">Time Range</button></th>
+                                <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="enabled" data-sort-type="text">Enabled</button></th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .schedules}}
+                            <tr>
+                                <td>{{.ID}}</td>
+                                <td>{{.Name}}</td>
+                                <td class="mono small">{{.TimeRange}}</td>
+                                <td>{{if .Enabled}}<span class="badge bg-success">on</span>{{else}}<span class="badge bg-secondary">off</span>{{end}}</td>
+                                <td class="inline-actions">
+                                    <a href="/admin/schedules/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a>
+                                    <form method="POST" action="/admin/schedules/{{.ID}}/delete" data-confirm="Delete schedule {{.Name}}? Automated switching will stop." data-confirm-action="Delete">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {{else}}
+                            <tr data-empty>
+                                <td colspan="5">
+                                    <div class="empty-state" style="border:0;background:none;padding:18px 8px">
+                                        <span class="empty-state-icon" aria-hidden="true">◷</span>
+                                        <h2>No schedules configured.</h2>
+                                        <p>Create a schedule to switch playlists by time of day.</p>
+                                        <a href="/admin/schedules/new" class="btn btn-primary btn-sm">New Schedule</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {{end}}
+                            <tr data-filter-empty hidden><td colspan="5" class="text-muted">No schedules match the filter.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
-</body><script type="module" src="/static/assets/app.js"></script>
+    <script type="module" src="/static/assets/app.js"></script>
+</body>
 </html>

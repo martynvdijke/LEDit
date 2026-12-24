@@ -12,12 +12,12 @@
 </div>
 <a href="/admin/plugins/new" class="btn btn-primary mb-3">New Plugin</a> <a href="/admin/plugins/catalog" class="btn btn-secondary mb-3">Catalog</a>
 <form method="POST" action="/admin/plugins/install" class="row g-2 mb-3">
-<div class="col-auto"><input name="url" class="form-control" placeholder="https://host/plugin-manifest.json" size="48" required></div>
+<div class="col-auto"><input name="url" class="form-control" placeholder="https://host/plugin-manifest.json" size="48" required aria-label="Https://host/plugin-manifest.json"></div>
 <div class="col-auto"><button class="btn btn-outline-primary">Install from URL</button></div>
 </form>
-<table class="table table-striped"><thead><tr><th>Name</th><th>Kind</th><th>Target</th><th>Enabled</th><th>Timeout ms</th><th>Config</th><th>Actions</th></tr></thead><tbody>
-{{range .plugins}}<tr><td>{{.Name}}</td><td>{{.Kind}}</td><td>{{.Target}}</td><td>{{.Enabled}}</td><td>{{.TimeoutMs}}</td><td>{{if .Manifest}}<span class="badge bg-success">manifest</span>{{end}} {{if .Config}}{{if ne .Config "{}"}}<span class="badge bg-info text-dark">config</span>{{end}}{{end}}</td><td><a href="/admin/plugins/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a><form method="POST" action="/admin/plugins/{{.ID}}/delete" style="display:inline" data-confirm="Delete plugin {{.Name}}? Sources using it will stop working." data-confirm-action="Delete"><button class="btn btn-sm btn-danger">Delete</button></form><a href="/api/plugins/{{.ID}}/health" class="btn btn-sm btn-secondary">Health</a></td></tr>{{else}}<tr><td colspan="7">No plugins</td></tr>{{end}}
-</tbody></table>
+<div class="table-responsive"><table class="table table-striped mb-0" id="plugins-table" data-sortable><thead><tr><th>Name</th><th>Kind</th><th>Target</th><th>Enabled</th><th>Timeout ms</th><th>Config</th><th>Actions</th></tr></thead><tbody>
+{{range .plugins}}<tr><td>{{.Name}}</td><td>{{.Kind}}</td><td>{{.Target}}</td><td>{{.Enabled}}</td><td>{{.TimeoutMs}}</td><td>{{if .Manifest}}<span class="badge bg-success">manifest</span>{{end}} {{if .Config}}{{if ne .Config "{}"}}<span class="badge bg-info text-dark">config</span>{{end}}{{end}}</td><td><a href="/admin/plugins/{{.ID}}/edit" class="btn btn-sm btn-primary">Edit</a><form method="POST" action="/admin/plugins/{{.ID}}/delete" style="display:inline" data-confirm="Delete plugin {{.Name}}? Sources using it will stop working." data-confirm-action="Delete"><button class="btn btn-sm btn-danger">Delete</button></form><a href="/api/plugins/{{.ID}}/health" class="btn btn-sm btn-secondary">Health</a></td></tr>{{else}}<tr><td colspan="7" class="text-muted">No plugins yet. Install a plugin manifest from a URL above or create one.</td></tr>{{end}}
+</tbody></table></div>
 </div></div>
 <script type="module" src="/static/assets/app.js"></script>
 </body></html>

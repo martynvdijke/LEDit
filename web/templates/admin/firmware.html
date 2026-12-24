@@ -17,15 +17,15 @@
                 <div class="row g-3">
                     <div class="col-md-3">
                         <label class="form-label">Channel</label>
-                        <input type="text" name="channel" class="form-control" value="{{if .settings}}{{.settings.Channel}}{{end}}">
+                        <input type="text" name="channel" class="form-control" value="{{if .settings}}{{.settings.Channel}}{{end}}" aria-label="Channel">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Target Version</label>
-                        <input type="text" name="target_version" class="form-control" value="{{if .settings}}{{.settings.TargetVersion}}{{end}}">
+                        <input type="text" name="target_version" class="form-control" value="{{if .settings}}{{.settings.TargetVersion}}{{end}}" aria-label="Target Version">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Rollout Percent (0-100)</label>
-                        <input type="number" name="rollout_percent" class="form-control" min="0" max="100" value="{{if .settings}}{{.settings.RolloutPercent}}{{end}}">
+                        <input type="number" name="rollout_percent" class="form-control" min="0" max="100" value="{{if .settings}}{{.settings.RolloutPercent}}{{end}}" aria-label="Rollout Percent (0-100)">
                     </div>
                     <div class="col-md-3 d-flex align-items-end">
                         <div class="form-check mb-3">
@@ -44,27 +44,27 @@
                 <div class="row g-3">
                     <div class="col-md-3">
                         <label class="form-label">Version</label>
-                        <input type="text" name="version" class="form-control" required>
+                        <input type="text" name="version" class="form-control" required aria-label="Version">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Channel</label>
-                        <input type="text" name="channel" class="form-control" value="stable">
+                        <input type="text" name="channel" class="form-control" value="stable" aria-label="Channel">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Artifact Path</label>
-                        <input type="text" name="artifact_path" class="form-control">
+                        <input type="text" name="artifact_path" class="form-control" aria-label="Artifact Path">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">File Upload</label>
-                        <input type="file" name="file" class="form-control">
+                        <input type="file" name="file" class="form-control" aria-label="File Upload">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Notes</label>
-                        <input type="text" name="notes" class="form-control">
+                        <input type="text" name="notes" class="form-control" aria-label="Notes">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Min Version</label>
-                        <input type="text" name="min_version" class="form-control">
+                        <input type="text" name="min_version" class="form-control" aria-label="Min Version">
                     </div>
                     <div class="col-md-3 d-flex align-items-end">
                         <div class="form-check mb-3">

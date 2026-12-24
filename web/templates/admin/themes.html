@@ -7,15 +7,23 @@
     <link rel="stylesheet" href="/static/assets/styles.css">
 </head>
 <body>
-    <div class="d-flex">
+    <div class="app-shell" data-app-shell>
         {{template "sidebar" .}}
-        <div class="container-fluid p-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <h1>Themes</h1>
-                <a href="/admin/themes/new/edit" class="btn btn-primary">New Theme</a>
-            </div>
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Content / themes</div>
+                        <h1>Themes</h1>
+                        <p class="lede">Reusable visual styles for full displays and individual matrix cells.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/themes/new/edit" class="btn btn-primary">New Theme</a>
+                    </div>
+                </header>
             {{if .themes}}
-            <table class="table table-striped mt-3">
+            <div class="table-responsive">
+            <table class="table table-striped mb-0">
                 <thead>
                     <tr>
                         <th>Name</th>
@@ -64,14 +72,21 @@
                     {{end}}
                 </tbody>
             </table>
+            </div>
             {{else}}
-            <p class="text-muted mt-4">No themes yet. <a href="/admin/themes/new/edit">Create one</a>.</p>
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true">✦</span>
+                <h2>No themes yet</h2>
+                <p>Create a theme to control background, accent, text colors and typography on your matrix.</p>
+                <a href="/admin/themes/new/edit" class="btn btn-primary">Create a theme</a>
+            </div>
             {{end}}
 
             <h2 class="mt-5">Assignments</h2>
             <p class="text-muted">Assign a theme per source, or leave as Default to use the global default.</p>
             {{if .targets}}
-            <table class="table table-striped mt-3">
+            <div class="table-responsive mt-3">
+            <table class="table table-striped mb-0">
                 <thead>
                     <tr>
                         <th>Target</th>
@@ -85,11 +100,11 @@
                     <tr>
                         <td>{{$t.Label}} <small class="text-muted">({{$t.Key}})</small></td>
                         <td>
-                            <form method="POST" action="/admin/theme/assign" class="d-flex gap-2 align-items-center">
+                            <form method="POST" action="/admin/theme/assign" class="d-flex gap-2 align-items-center flex-wrap">
                                 <input type="hidden" name="target_type" value="{{$t.Type}}">
                                 <input type="hidden" name="target_id" value="{{$t.ID}}">
                                 <input type="hidden" name="redirect" value="/admin/themes">
-                                <select name="theme_id" class="form-select form-select-sm" style="max-width:220px">
+                                <select name="theme_id" class="form-select form-select-sm" style="max-width:220px" aria-label="Theme for {{$t.Label}}">
                                     <option value="" {{if eq (index $.assignments $t.Key) 0}}selected{{end}}>Default</option>
                                     {{range $.themes}}
                                     <option value="{{.ID}}" {{if eq (index $.assignments $t.Key) .ID}}selected{{end}}>{{.Name}}</option>
@@ -103,10 +118,12 @@
                     {{end}}
                 </tbody>
             </table>
+            </div>
             {{else}}
             <p class="text-muted">No assignable targets yet.</p>
             {{end}}
-        </div>
+            </div>
+        </main>
     </div>
 </body><script type="module" src="/static/assets/app.js"></script>
 </html>

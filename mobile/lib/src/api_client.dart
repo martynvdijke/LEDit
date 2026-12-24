@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 
@@ -151,6 +152,45 @@ String? sessionCookieFromSetCookie(String? setCookie) {
     }
   }
   return null;
+}
+
+/// Turns any request failure into a short line a person can act on.
+///
+/// Screens should catch `Object` and pass it here: a dropped connection is a
+/// [DioException] rather than an [ApiException] and used to slip through
+/// `on ApiException` handlers.
+String friendlyError(Object error) {
+  if (error is ApiException) return error.message;
+  if (error is DioException) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+        return 'The server took too long to respond. Check your connection and try again.';
+      case DioExceptionType.connectionError:
+        return 'Could not reach the server. Check the address and your connection.';
+      case DioExceptionType.badCertificate:
+        return 'The server certificate could not be verified.';
+      case DioExceptionType.cancel:
+        return 'The request was cancelled.';
+      case DioExceptionType.badResponse:
+        final code = error.response?.statusCode;
+        return code == null
+            ? 'The server rejected the request.'
+            : 'The server answered with an error ($code).';
+      case DioExceptionType.unknown:
+        final cause = error.error;
+        if (cause is SocketException) {
+          return 'Could not reach the server. Check the address and your connection.';
+        }
+        return 'Connection failed. Check the server address and try again.';
+    }
+  }
+  if (error is SocketException) {
+    return 'Could not reach the server. Check the address and your connection.';
+  }
+  return 'Something went wrong. Please try again.';
 }
 
 class ApiException implements Exception {

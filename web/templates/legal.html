@@ -47,6 +47,7 @@
 {{define "legal_foot"}}
     <p class="muted" style="margin-top:48px">LEDit is self-hosted software. The operator of this instance is responsible for the deployment and for answering requests about it.</p>
 </main>
+<script type="module" src="/static/assets/app.js"></script>
 </body>
 </html>
 {{end}}
@@ -186,7 +187,7 @@
     <h2>Delete it yourself</h2>
     {{if .SignedIn}}
     <p>You are signed in as <strong>{{.Username}}</strong>. Type your username to confirm. This is the same action as Settings → Delete account in the Android app.</p>
-    <form method="POST" action="/settings/account/delete">
+    <form method="POST" action="/settings/account/delete" data-confirm="Delete your account? This signs you out permanently and cannot be undone." data-confirm-action="Delete my account">
         <label for="confirm">Username</label>
         <input id="confirm" name="confirm" autocomplete="off" required placeholder="{{.Username}}">
         <button type="submit" class="btn btn-danger">Delete my account</button>
