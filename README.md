@@ -114,6 +114,7 @@ LEDit is configured through the admin panel at `/admin/settings`. Key environmen
 | `LEGAL_CONTACT_EMAIL` | Privacy contact and email fallback for account deletion |
 | `LEGAL_CONTACT_ADDRESS` | Optional postal address shown on the privacy policy |
 | `LEGAL_HOSTING_REGION` | Hosting region named in the privacy policy (default: "the European Union") |
+| `MCP_TOKEN` | Bearer secret for the read-only MCP server at `POST /api/mcp` (unset disables it) |
 
 See [docs/legal.md](docs/legal.md) for the legal page and deletion behaviour, and
 [docs/play-store.md](docs/play-store.md) for the Play Console data-safety answers.
@@ -250,6 +251,55 @@ slides and pixel art — export, import and one-click catalog installs (see
 ### Admin Endpoints
 
 All admin endpoints are under `/admin/` and require authentication. Full CRUD for every datasource type (Sonarr, Radarr, F1, Weather, HomeAssistant, Untappd, Crypto, Stock, RSS Feeds, Calendars, Images, Videos, Text Slides), plus schedules, devices, playlists, event rules, themes, effect presets (`/admin/effects`, with a live preview at `POST /admin/preview/effect`), settings, logs, analytics, and API token management.
+
+## MCP Server
+
+LEDit exposes a personal, read-only [Model Context Protocol](https://modelcontextprotocol.io/)
+server over Streamable HTTP at `POST /api/mcp`. Set `MCP_TOKEN` to a long random
+secret (for example `openssl rand -hex 32`); an unset or empty value disables the
+endpoint. Requests authenticate with `Authorization: Bearer <MCP_TOKEN>` and must
+use `POST` (other methods return `405` with `Allow: POST`). The server returns
+global, secret-free data; passwords, device tokens, datasource tokens, API tokens,
+sessions and user credentials are never exposed.
+
+Available tools:
+
+| Tool | Description |
+|---|---|
+| `list_device_groups` | Device groups with content mode, playlist bindings and device counts |
+| `list_devices` | Non-secret device settings (name, size, group, content mode, liveness) |
+| `list_playlists` | Playlists with enabled state, items and schedule windows |
+| `list_scenes` | Ambient scenes with enabled state, priority and TTL |
+| `list_media` | Uploaded images and videos, with optional `type` filter |
+| `list_schedules` | Schedules with time range and enabled state |
+| `list_feeds` | Configured datasources/feeds (Sonarr, calendars, RSS, plugins, …) |
+| `list_incidents` | Raised incidents with severity, source and timestamps |
+
+All list tools accept `limit` (default 100, max 500).
+
+Example OpenCode remote MCP configuration:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "ledit": {
+        "type": "remote",
+        "url": "https://ledit.example.com/api/mcp",
+        "headers": {
+          "Authorization": "Bearer {file:/root/.config/opencode/secrets/ledit_mcp_token}"
+        },
+        "oauth": false,
+        "disabled": false,
+        "codemode": false
+      }
+    }
+  }
+}
+```
+
+Store the token in the referenced secret file and keep it readable only by its
+owner (`chmod 600`).
 
 ## License
 
