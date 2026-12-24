@@ -196,9 +196,21 @@ func TestDeviceWSIncrementsFramesServed(t *testing.T) {
 	conn := dialWS(t, srv, "/ws/device/frames-token")
 	readFrame(t, conn) // ensure the feed is actually streaming
 
-	fresh, err := client.DeviceSettings.Get(context.Background(), dev.ID)
-	if err != nil {
-		t.Fatalf("reload device: %v", err)
+	// The frame is written to the socket before the frames_served counter is
+	// persisted, so the client can receive the frame while the server's DB
+	// update is still in flight. Poll briefly for the increment to land.
+	deadline := time.Now().Add(5 * time.Second)
+	var fresh *ent.DeviceSettings
+	var err error
+	for time.Now().Before(deadline) {
+		fresh, err = client.DeviceSettings.Get(context.Background(), dev.ID)
+		if err != nil {
+			t.Fatalf("reload device: %v", err)
+		}
+		if fresh.FramesServed >= 1 {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 	if fresh.FramesServed < 1 {
 		t.Fatalf("expected frames_served >= 1, got %d", fresh.FramesServed)
