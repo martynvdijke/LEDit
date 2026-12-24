@@ -1,3 +1,10 @@
+# [1.65.0](https://github.com/martynvdijke/LEDit/compare/v1.64.0...v1.65.0) (2026-12-24)
+
+
+### Features
+
+* **auth:** add 6-character device pairing login ([#122](https://github.com/martynvdijke/LEDit/issues/122)) ([88381b4](https://github.com/martynvdijke/LEDit/commit/88381b489dca732a12860b9e48ac761350f2176c))
+
 # [1.64.0](https://github.com/martynvdijke/LEDit/compare/v1.63.0...v1.64.0) (2026-12-24)
 
 
