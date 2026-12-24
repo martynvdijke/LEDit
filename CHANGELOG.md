@@ -1,3 +1,10 @@
+# [1.64.0](https://github.com/martynvdijke/LEDit/compare/v1.63.0...v1.64.0) (2026-12-24)
+
+
+### Features
+
+* **mcp:** add personal MCP server ([#121](https://github.com/martynvdijke/LEDit/issues/121)) ([7d00855](https://github.com/martynvdijke/LEDit/commit/7d00855b221336850ac629d7b8abc6f7e61ac994))
+
 # [1.63.0](https://github.com/martynvdijke/LEDit/compare/v1.62.5...v1.63.0) (2026-12-24)
 
 
