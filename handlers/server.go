@@ -32,6 +32,7 @@ type Server struct {
 	OTelExporter *logging.OTelExporter
 	LogCleanup   *logging.LogCleanup
 	Telemetry    *logging.Telemetry
+	deviceRL     *deviceLimiter
 }
 
 func New(driver *sql.Driver, telemetry *logging.Telemetry) *Server {
@@ -46,6 +47,10 @@ func New(driver *sql.Driver, telemetry *logging.Telemetry) *Server {
 	rawDB := driver.DB()
 	if err := ensureMobileAuthCodesTable(rawDB); err != nil {
 		slog.Error("Failed to create mobile auth code table", "error", err)
+		panic(err)
+	}
+	if err := ensureDeviceAuthTable(rawDB); err != nil {
+		slog.Error("Failed to create device auth table", "error", err)
 		panic(err)
 	}
 
@@ -91,6 +96,7 @@ func New(driver *sql.Driver, telemetry *logging.Telemetry) *Server {
 		OTelExporter: otelExp,
 		LogCleanup:   logCleanup,
 		Telemetry:    telemetry,
+		deviceRL:     newDeviceLimiter(),
 	}
 
 	// The hub registers per-device input sinks through the server so the
@@ -481,6 +487,13 @@ func (s *Server) setupRoutes() {
 	s.Router.GET("/login", s.LoginPage)
 	s.Router.POST("/login", s.LoginAction)
 	s.Router.GET("/logout", s.LogoutAction)
+
+	// 6-character device pairing (public JSON API + signed-in approval page).
+	s.Router.POST("/auth/device/start", s.DeviceAuthStart)
+	s.Router.POST("/auth/device/poll", s.DeviceAuthPoll)
+	s.Router.GET("/auth/device", s.DeviceApprovalPage)
+	s.Router.POST("/auth/device/approve", s.DeviceApprovalApprove)
+	s.Router.POST("/auth/device/deny", s.DeviceApprovalDeny)
 
 	// Public legal pages. Both app stores and data-protection law require the
 	// policy and deletion instructions to be readable before sign-in.
