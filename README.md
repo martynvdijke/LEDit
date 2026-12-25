@@ -114,7 +114,8 @@ LEDit is configured through the admin panel at `/admin/settings`. Key environmen
 | `LEGAL_CONTACT_EMAIL` | Privacy contact and email fallback for account deletion |
 | `LEGAL_CONTACT_ADDRESS` | Optional postal address shown on the privacy policy |
 | `LEGAL_HOSTING_REGION` | Hosting region named in the privacy policy (default: "the European Union") |
-| `MCP_TOKEN` | Bearer secret for the read-only MCP server at `POST /api/mcp` (unset disables it) |
+| `MCP_TOKEN` | Bearer secret for the MCP server at `POST /api/mcp` (unset disables it) |
+| `MCP_WRITES` | Opt-in gate for mutating MCP tools; truthy values `1`, `true`, `yes`, `enabled` (unset/false keeps the server read-only) |
 
 See [docs/legal.md](docs/legal.md) for the legal page and deletion behaviour, and
 [docs/play-store.md](docs/play-store.md) for the Play Console data-safety answers.
@@ -254,15 +255,17 @@ All admin endpoints are under `/admin/` and require authentication. Full CRUD fo
 
 ## MCP Server
 
-LEDit exposes a personal, read-only [Model Context Protocol](https://modelcontextprotocol.io/)
+LEDit exposes a personal [Model Context Protocol](https://modelcontextprotocol.io/)
 server over Streamable HTTP at `POST /api/mcp`. Set `MCP_TOKEN` to a long random
 secret (for example `openssl rand -hex 32`); an unset or empty value disables the
 endpoint. Requests authenticate with `Authorization: Bearer <MCP_TOKEN>` and must
-use `POST` (other methods return `405` with `Allow: POST`). The server returns
-global, secret-free data; passwords, device tokens, datasource tokens, API tokens,
+use `POST` (other methods return `405` with `Allow: POST`). Existing API tokens are
+also accepted as bearer credentials with their stored role (`admin`/`viewer`),
+but cookies, sessions and CSRF are never accepted. The server returns global,
+secret-free data; passwords, device tokens, datasource tokens, API tokens,
 sessions and user credentials are never exposed.
 
-Available tools:
+Read-only tools are always available:
 
 | Tool | Description |
 |---|---|
@@ -276,6 +279,37 @@ Available tools:
 | `list_incidents` | Raised incidents with severity, source and timestamps |
 
 All list tools accept `limit` (default 100, max 500).
+
+### Optional write tools
+
+Mutating tools are opt-in via `MCP_WRITES` (`1`, `true`, `yes` or `enabled`,
+case-insensitive). When the gate is unset or false, write tools are omitted from
+`tools/list` and `tools/call` reports an unknown-tool error. When enabled, write
+calls require an `admin` identity: an API token with the `viewer` role is denied
+with a tool error, while `MCP_TOKEN` maps to operator/admin context. Every write
+reuses the same database/store logic as the admin/REST surfaces, validates input
+strictly (unknown fields rejected) and returns tool errors without stack traces
+or secrets.
+
+Operational tools: `feed_next`, `feed_pause`, `feed_resume`, `set_feed_priority`,
+`dismiss_feed_alarm`, `resolve_incident`, `resolve_all_incidents`, `preview_scene`,
+`set_device_brightness`, `select_device_content`, `send_device_message`,
+`simulate_eventrule`, `execute_control`, `approve_guest_photo`, `reject_guest_photo`.
+
+Content CRUD tools (list/get/create/update/delete where applicable):
+`playlists`, `scenes`, `alarms`, `schedules`, `event_rules`, `devices`,
+`device_groups` (plus membership and `control_device_group_feed`), `text_slides`,
+`countdowns`, `ai_digests`, `qrcodes`, `now_playing_sources`, `greetings`,
+`input_bindings`, `themes` (plus `set_default_theme`), `effects`, `compositions`,
+`layouts` and `matrix_layouts`.
+
+Excluded by design: user management and passwords, API token lifecycle, backups,
+plugins, outbound webhooks and inbound integrations, datasource/plugin
+credentials and settings, firmware, guest remote/embed token minting, device
+provisioning, and test endpoints. Device CRUD is limited to non-secret display and
+content settings; device credentials, IP/transport hosts and tokens stay
+admin-panel only. Wi-Fi passwords on QR codes and now-playing API tokens are
+write-only through MCP and never returned.
 
 Example OpenCode remote MCP configuration:
 

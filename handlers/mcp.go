@@ -17,6 +17,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"ledit/ent"
+	"ledit/ent/apitoken"
 )
 
 const (
@@ -28,16 +29,24 @@ const (
 	mcpMaxListLimit     = 500
 )
 
-// MCPHandler serves a read-only Model Context Protocol server over Streamable
-// HTTP at /api/mcp. It authenticates with a shared bearer token from the
-// MCP_TOKEN environment variable and exposes aggregate, secret-free views of
-// the LEDit installation. All data is global (LEDit has no per-user data).
+// MCPHandler serves a Model Context Protocol server over Streamable HTTP at
+// /api/mcp. It authenticates bearer tokens: the shared MCP_TOKEN secret
+// (operator/admin context) and existing role-bearing API tokens. Read tools
+// are always available; mutating tools are opt-in via MCP_WRITES and require
+// an admin identity. All exposed data is global and secret-free.
 type MCPHandler struct {
-	db *ent.Client
+	db  *ent.Client
+	srv *Server
 }
 
 func NewMCPHandler(db *ent.Client) *MCPHandler {
 	return &MCPHandler{db: db}
+}
+
+// NewMCPHandlerWithServer builds an MCP handler backed by the full server so
+// gated write tools can reuse the same core services as the REST/admin layer.
+func NewMCPHandlerWithServer(s *Server) *MCPHandler {
+	return &MCPHandler{db: s.DB, srv: s}
 }
 
 type rpcRequest struct {
@@ -77,7 +86,8 @@ func (h *MCPHandler) Handle(c *gin.Context) {
 	}
 
 	// Authenticate before reading the body or touching the database.
-	if !mcpAuthorized(c) {
+	identity, ok := h.authenticate(c)
+	if !ok {
 		c.Header("WWW-Authenticate", "Bearer")
 		c.JSON(http.StatusUnauthorized, rpcResponse{
 			JSONRPC: "2.0",
@@ -147,7 +157,8 @@ func (h *MCPHandler) Handle(c *gin.Context) {
 	c.Header("MCP-Protocol-Version", mcpNegotiateProtocol(req))
 	c.Header("Cache-Control", "no-store")
 
-	result, rpcErr := h.dispatch(c.Request.Context(), req)
+	ctx := context.WithValue(c.Request.Context(), mcpIdentityKey{}, identity)
+	result, rpcErr := h.dispatch(ctx, req)
 	if rpcErr != nil {
 		c.JSON(http.StatusOK, rpcResponse{JSONRPC: "2.0", ID: req.ID, Error: rpcErr})
 		return
@@ -155,25 +166,74 @@ func (h *MCPHandler) Handle(c *gin.Context) {
 	c.JSON(http.StatusOK, rpcResponse{JSONRPC: "2.0", ID: req.ID, Result: result})
 }
 
-// mcpAuthorized checks the Authorization bearer header against MCP_TOKEN using
-// a constant-time comparison of SHA-256 digests. An unset or empty MCP_TOKEN
-// disables the endpoint.
-func mcpAuthorized(c *gin.Context) bool {
-	expected := strings.TrimSpace(os.Getenv("MCP_TOKEN"))
-	if expected == "" {
-		return false
-	}
+type mcpIdentity struct {
+	Role        string
+	ViaMCPToken bool
+	TokenID     int
+	OwnerID     int
+	Label       string
+}
+
+type mcpIdentityKey struct{}
+
+func mcpIdentityFromContext(ctx context.Context) (mcpIdentity, bool) {
+	id, ok := ctx.Value(mcpIdentityKey{}).(mcpIdentity)
+	return id, ok
+}
+
+// mcpBearerSecret extracts the bearer credential from the Authorization
+// header. Cookies, sessions and CSRF are never considered for MCP.
+func mcpBearerSecret(c *gin.Context) (string, bool) {
 	auth := c.GetHeader("Authorization")
 	if !strings.HasPrefix(auth, "Bearer ") {
-		return false
+		return "", false
 	}
-	provided := strings.TrimSpace(strings.TrimPrefix(auth, "Bearer "))
-	if provided == "" {
-		return false
+	secret := strings.TrimSpace(strings.TrimPrefix(auth, "Bearer "))
+	if secret == "" {
+		return "", false
+	}
+	return secret, true
+}
+
+// authenticate resolves a bearer token to an MCP identity. An unset/empty
+// MCP_TOKEN keeps the endpoint disabled, preserving the existing behaviour.
+// The static MCP_TOKEN maps to operator/admin context. Valid, unrevoked,
+// unexpired API tokens are also accepted with their stored role so a viewer
+// token can never perform a mutation.
+func (h *MCPHandler) authenticate(c *gin.Context) (mcpIdentity, bool) {
+	expected := strings.TrimSpace(os.Getenv("MCP_TOKEN"))
+	if expected == "" {
+		return mcpIdentity{}, false
+	}
+	provided, ok := mcpBearerSecret(c)
+	if !ok {
+		return mcpIdentity{}, false
 	}
 	got := sha256.Sum256([]byte(provided))
 	want := sha256.Sum256([]byte(expected))
-	return subtle.ConstantTimeCompare(got[:], want[:]) == 1
+	if subtle.ConstantTimeCompare(got[:], want[:]) == 1 {
+		return mcpIdentity{Role: "admin", ViaMCPToken: true, Label: "mcp_token"}, true
+	}
+	if h.db == nil {
+		return mcpIdentity{}, false
+	}
+	tok, err := h.db.ApiToken.Query().
+		Where(apitoken.TokenHashEQ(hashAPIToken(provided))).
+		Only(c.Request.Context())
+	if err != nil || tok.RevokedAt != nil || (tok.ExpiresAt != nil && !tok.ExpiresAt.After(time.Now())) {
+		return mcpIdentity{}, false
+	}
+	_, _ = h.db.ApiToken.UpdateOneID(tok.ID).SetLastUsedAt(time.Now()).Save(c.Request.Context())
+	role := string(tok.Role)
+	if role != "admin" && role != "viewer" {
+		role = "viewer"
+	}
+	return mcpIdentity{
+		Role:    role,
+		TokenID: tok.ID,
+		OwnerID: tok.OwnerID,
+		Label:   "api_token",
+	}, true
 }
 
 // mcpSupportedLegacyProtocols lists the MCP revisions this server's initialize
@@ -304,7 +364,7 @@ func mcpLimitSchema() map[string]any {
 	}
 }
 
-func mcpToolDefinitions() []map[string]any {
+func mcpReadToolDefinitions() []map[string]any {
 	return []map[string]any{
 		{
 			"name":        "list_device_groups",
@@ -377,6 +437,14 @@ func mcpToolDefinitions() []map[string]any {
 	}
 }
 
+func mcpToolDefinitions() []map[string]any {
+	tools := mcpReadToolDefinitions()
+	if mcpWritesEnabled() {
+		tools = append(tools, mcpWriteToolDefinitions()...)
+	}
+	return tools
+}
+
 func mcpToolExists(name string) bool {
 	for _, t := range mcpToolDefinitions() {
 		if t["name"] == name {
@@ -425,6 +493,11 @@ func (h *MCPHandler) callTool(ctx context.Context, name string, rawArgs json.Raw
 	case "list_incidents":
 		return h.toolListIncidents(ctx, rawArgs)
 	default:
+		if mcpWritesEnabled() {
+			if out, handled, err := h.callWriteTool(ctx, name, rawArgs); handled {
+				return out, err
+			}
+		}
 		return nil, fmt.Errorf("unknown tool: %s", name)
 	}
 }

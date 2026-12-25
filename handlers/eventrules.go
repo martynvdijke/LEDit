@@ -756,10 +756,16 @@ func (s *Server) APIEventRuleSimulate(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 		return
 	}
+	c.JSON(http.StatusOK, s.simulateDisplayRule(rule))
+}
+
+// simulateDisplayRule produces the instantaneous simulation snapshot shared by
+// the REST endpoint and the MCP write tool.
+func (s *Server) simulateDisplayRule(rule *ent.DisplayRule) map[string]any {
 	kind := normalizeTriggerKind(rule.TriggerKind)
 	// Resolve target (do not use pin/unpin)
 	ds, ok := resolveTarget(rule.SourceType, rule.SourceID, s.DB)
-	response := gin.H{
+	response := map[string]any{
 		"rule_id":      rule.ID,
 		"name":         rule.Name,
 		"enabled":      rule.Enabled,
@@ -784,8 +790,7 @@ func (s *Server) APIEventRuleSimulate(c *gin.Context) {
 		response["would"] = false
 		response["error"] = "target not resolvable"
 		response["state"] = map[string]any{}
-		c.JSON(http.StatusOK, response)
-		return
+		return response
 	}
 	sp, ok := ds.(datasource.StateProvider)
 	if !ok {
@@ -793,8 +798,7 @@ func (s *Server) APIEventRuleSimulate(c *gin.Context) {
 		response["would"] = false
 		response["error"] = "target not resolvable"
 		response["state"] = map[string]any{}
-		c.JSON(http.StatusOK, response)
-		return
+		return response
 	}
 	fetchCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	state, ferr := sp.CurrentState(fetchCtx)
@@ -815,8 +819,7 @@ func (s *Server) APIEventRuleSimulate(c *gin.Context) {
 			response["matched"] = false
 			response["would"] = false
 			response["error"] = serr.Error()
-			c.JSON(http.StatusOK, response)
-			return
+			return response
 		}
 		steps := simulateSequenceSteps(seq, scoped)
 		response["steps"] = steps
@@ -829,16 +832,14 @@ func (s *Server) APIEventRuleSimulate(c *gin.Context) {
 		}
 		response["matched"] = final
 		response["would"] = final
-		c.JSON(http.StatusOK, response)
-		return
+		return response
 	}
 	node, nerr := datasource.ParseConditionNode(rule.Condition)
 	if nerr != nil {
 		response["matched"] = false
 		response["would"] = false
 		response["error"] = nerr.Error()
-		c.JSON(http.StatusOK, response)
-		return
+		return response
 	}
 	leaves := make([]simulateNode, 0, 4)
 	collectConditionLeaves(node, scoped, &leaves)
@@ -846,7 +847,7 @@ func (s *Server) APIEventRuleSimulate(c *gin.Context) {
 	response["nodes"] = leaves
 	response["matched"] = matched
 	response["would"] = matched
-	c.JSON(http.StatusOK, response)
+	return response
 }
 
 // parseHoldSeconds reads the hold duration from the form. The builder submits

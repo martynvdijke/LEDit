@@ -116,7 +116,7 @@ func newMCPTestFixture(t *testing.T) *mcpTestFixture {
 	}
 
 	srv := &Server{DB: db, Ctx: ctx}
-	return &mcpTestFixture{handler: NewMCPHandler(db), srv: srv}
+	return &mcpTestFixture{handler: NewMCPHandlerWithServer(srv), srv: srv}
 }
 
 func mcpDoRaw(handler *MCPHandler, method, body, auth string) *httptest.ResponseRecorder {
