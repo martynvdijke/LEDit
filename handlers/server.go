@@ -378,7 +378,7 @@ func (s *Server) setupRoutes() {
 		// Personal read-only MCP server (Streamable HTTP). Authenticates with its
 		// own MCP_TOKEN bearer secret inside the handler so it works regardless
 		// of session state; POST only (other methods get 405 + Allow: POST).
-		api.Any("/mcp", NewMCPHandler(s.DB).Handle)
+		api.Any("/mcp", NewMCPHandlerWithServer(s).Handle)
 		// Login capabilities for native clients (no secrets, mirrors /login).
 		api.GET("/auth/config", s.APIAuthConfig)
 		// OTel trace target for native clients (endpoint is public config, no

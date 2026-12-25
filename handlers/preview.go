@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"image/color"
 	"net/http"
@@ -29,12 +30,17 @@ func clampPreviewSize(v int) int {
 // loadSettingsWithAll loads GeneralSettings with every datasource edge loaded,
 // shared by the preview endpoint and matrix previews.
 func (s *Server) loadSettingsWithAll(c *gin.Context) (*ent.GeneralSettings, error) {
+	return s.loadSettingsWithAllCtx(c.Request.Context())
+}
+
+// loadSettingsWithAllCtx is the context-only core shared with MCP tools.
+func (s *Server) loadSettingsWithAllCtx(ctx context.Context) (*ent.GeneralSettings, error) {
 	settings, err := s.DB.GeneralSettings.Query().Where(generalsettings.ID(1)).
 		WithSonarr().WithRadarr().WithF1().WithWeather().WithHomeAssistant().WithUntappd().
 		WithImages().WithVideos().WithCrypto().WithStocks().WithRssFeeds().WithCalendars().WithTextSlides().
 		WithGoogleCalendars().WithNewsFeeds().WithGenericApis().WithMatrixLayouts().WithCompositions().WithCountdowns().WithAiDigests().WithNowPlayingSources().WithTransits().
 		WithUptimes().WithPiholes().WithGithubs().WithSports().WithSunmoons().WithJellyfins().WithQrcodes().
-		WithImmichs().WithQbittorrents().WithSabnzbd().WithOverseerrs().WithUptimeKumas().WithSpeedtests().WithAdguards().WithFrigates().WithZigbee2mqtts().WithTransmissions().WithProxmoxs().WithWastes().WithAirqualities().WithParcels().Only(c.Request.Context())
+		WithImmichs().WithQbittorrents().WithSabnzbd().WithOverseerrs().WithUptimeKumas().WithSpeedtests().WithAdguards().WithFrigates().WithZigbee2mqtts().WithTransmissions().WithProxmoxs().WithWastes().WithAirqualities().WithParcels().Only(ctx)
 	if err != nil {
 		return nil, err
 	}
