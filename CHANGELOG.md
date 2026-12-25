@@ -1,3 +1,10 @@
+# [1.66.0](https://github.com/martynvdijke/LEDit/compare/v1.65.0...v1.66.0) (2026-12-25)
+
+
+### Features
+
+* **mcp:** add opt-in write tools with admin role enforcement ([#123](https://github.com/martynvdijke/LEDit/issues/123)) ([0310ca5](https://github.com/martynvdijke/LEDit/commit/0310ca5c3be71cd2991c67b5ab2360fdafdb8122))
+
 # [1.65.0](https://github.com/martynvdijke/LEDit/compare/v1.64.0...v1.65.0) (2026-12-24)
 
 
