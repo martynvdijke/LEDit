@@ -1,3 +1,10 @@
+## [1.66.2](https://github.com/martynvdijke/LEDit/compare/v1.66.1...v1.66.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **play-store:** publish releases to the closed testing track by default ([0b4111b](https://github.com/martynvdijke/LEDit/commit/0b4111bb2a509d99b84cdf8c995716a8a99263bf))
+
 ## [1.66.1](https://github.com/martynvdijke/LEDit/compare/v1.66.0...v1.66.1) (2026-12-25)
 
 # [1.66.0](https://github.com/martynvdijke/LEDit/compare/v1.65.0...v1.66.0) (2026-12-25)
