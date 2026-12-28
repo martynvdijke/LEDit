@@ -1,3 +1,10 @@
+## [1.67.2](https://github.com/martynvdijke/LEDit/compare/v1.67.1...v1.67.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ux:** second-wave UX polish and Playwright determinism ([abe2d83](https://github.com/martynvdijke/LEDit/commit/abe2d83ef05921e797cbacdd7065487d22065460))
+
 ## [1.67.1](https://github.com/martynvdijke/LEDit/compare/v1.67.0...v1.67.1) (2026-12-28)
 
 
