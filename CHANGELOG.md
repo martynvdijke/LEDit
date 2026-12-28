@@ -1,3 +1,10 @@
+# [1.67.0](https://github.com/martynvdijke/LEDit/compare/v1.66.4...v1.67.0) (2026-12-28)
+
+
+### Features
+
+* add account and operation audit logging ([#127](https://github.com/martynvdijke/LEDit/issues/127)) ([2b0b4ae](https://github.com/martynvdijke/LEDit/commit/2b0b4aedd517a206842ffedf317025178058b5f7))
+
 ## [1.66.4](https://github.com/martynvdijke/LEDit/compare/v1.66.3...v1.66.4) (2026-12-27)
 
 ## [1.66.3](https://github.com/martynvdijke/LEDit/compare/v1.66.2...v1.66.3) (2026-12-26)
