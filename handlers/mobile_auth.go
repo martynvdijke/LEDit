@@ -130,11 +130,21 @@ type mobileExchangeRequest struct {
 // its raw value in JSON for the app's own HTTP client.
 func (s *Server) MobileAuthExchange(c *gin.Context) {
 	if !oidcEnabled() {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "oidc", Action: "auth.mobile.exchange",
+			EntityType: "user", Outcome: "failure", Summary: "mobile auth exchange failed: OIDC disabled",
+			Metadata: map[string]any{"reason": "oidc_disabled"},
+		})
 		c.JSON(http.StatusNotFound, gin.H{"error": "oidc_disabled"})
 		return
 	}
 	var req mobileExchangeRequest
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Code) == "" {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "oidc", Action: "auth.mobile.exchange",
+			EntityType: "user", Outcome: "failure", Summary: "mobile auth exchange failed: invalid request",
+			Metadata: map[string]any{"reason": "invalid_request"},
+		})
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_request"})
 		return
 	}
@@ -145,6 +155,11 @@ func (s *Server) MobileAuthExchange(c *gin.Context) {
 		return
 	}
 	if !ok {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "oidc", Action: "auth.mobile.exchange",
+			EntityType: "user", Outcome: "failure", Summary: "mobile auth exchange failed: invalid code",
+			Metadata: map[string]any{"reason": "invalid_code"},
+		})
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_code"})
 		return
 	}
@@ -160,5 +175,11 @@ func (s *Server) MobileAuthExchange(c *gin.Context) {
 		return
 	}
 	setSessionCookie(c, token, maxAge)
+	s.recordAudit(c, auditEvent{
+		ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+		ActorRole: string(u.Role), AuthMethod: "oidc", Action: "auth.mobile.exchange", EntityType: "user",
+		EntityID: strconv.Itoa(u.ID), Outcome: "success", Summary: u.Username + " exchanged mobile auth code for a session",
+		Metadata: map[string]any{"method": "mobile_code"},
+	})
 	c.JSON(http.StatusOK, gin.H{"session": token})
 }

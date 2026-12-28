@@ -182,6 +182,32 @@ func (s *Server) AdminRoleMiddleware() gin.HandlerFunc {
 			c.Next()
 			return
 		}
+		// Audit trail is admin-only (page and JSON API).
+		if c.Request.URL.Path == "/admin/audit" || strings.HasPrefix(c.Request.URL.Path, "/admin/audit/") ||
+			strings.HasPrefix(c.Request.URL.Path, "/admin/api/audit") {
+			r := s.getSessionRole(c)
+			if r == "" {
+				r = s.getBearerRole(c)
+			}
+			if r == "" {
+				c.Redirect(http.StatusFound, "/login")
+				c.Abort()
+				return
+			}
+			if r != "admin" {
+				if strings.HasPrefix(c.Request.URL.Path, "/admin/api/") {
+					abortInsufficientRole(c)
+				} else {
+					SetFlash(c, "danger", "Admin access required")
+					c.Redirect(http.StatusFound, "/admin/")
+					c.Abort()
+				}
+				return
+			}
+			c.Set("user_role", r)
+			c.Next()
+			return
+		}
 		// API tokens management is admin-only.
 		if strings.HasPrefix(c.Request.URL.Path, "/admin/api-tokens") {
 			r := s.getSessionRole(c)

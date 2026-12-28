@@ -240,6 +240,11 @@ func (s *Server) AdminArtifactImport(c *gin.Context) {
 		writeArtifactError(c, aerr)
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "artifact.import", EntityType: "artifact", Outcome: "success",
+		Summary:  "imported artifact " + result.Kind + " '" + result.Name + "'",
+		Metadata: map[string]any{"kind": result.Kind, "name": result.Name, "skipped": result.Skipped, "replaced": result.Replaced},
+	})
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, result)
 }
@@ -490,6 +495,11 @@ func (s *Server) AdminArtifactCatalogInstall(c *gin.Context) {
 		c.Redirect(http.StatusFound, "/admin/artifacts/catalog")
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "artifact.install", EntityType: "artifact", Outcome: "success",
+		Summary:  "installed catalog artifact " + result.Kind + " '" + result.Name + "'",
+		Metadata: map[string]any{"kind": result.Kind, "name": result.Name},
+	})
 	SetFlash(c, "success", fmt.Sprintf("Installed %s %q.", result.Kind, result.Name))
 	c.Redirect(http.StatusFound, "/admin/artifacts")
 }

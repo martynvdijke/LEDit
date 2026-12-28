@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -260,6 +261,12 @@ func (s *Server) SettingsAccountDelete(c *gin.Context) {
 	}
 	clearUserSessions(s.DB, u.ID)
 	clearSessionCookie(c)
+	s.recordAudit(c, auditEvent{
+		ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+		ActorRole: string(u.Role), AuthMethod: "session", Action: "account.delete", EntityType: "user",
+		EntityID: strconv.Itoa(u.ID), Outcome: "success", Summary: u.Username + " deleted their account",
+		Metadata: map[string]any{"self_service": true},
+	})
 	c.Redirect(http.StatusSeeOther, "/account/delete?deleted=1")
 }
 
@@ -293,6 +300,12 @@ func (s *Server) APIMeDelete(c *gin.Context) {
 	}
 	clearUserSessions(s.DB, u.ID)
 	clearSessionCookie(c)
+	s.recordAudit(c, auditEvent{
+		ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+		ActorRole: string(u.Role), AuthMethod: "session", Action: "account.delete", EntityType: "user",
+		EntityID: strconv.Itoa(u.ID), Outcome: "success", Summary: u.Username + " deleted their account",
+		Metadata: map[string]any{"self_service": true},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "deleted"})
 }
 
@@ -388,6 +401,11 @@ func (s *Server) APIMeExport(c *gin.Context) {
 			})
 		}
 	}
+	s.recordAudit(c, auditEvent{
+		ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+		ActorRole: string(u.Role), AuthMethod: "session", Action: "account.export", EntityType: "user",
+		EntityID: strconv.Itoa(u.ID), Outcome: "success", Summary: u.Username + " exported their account data",
+	})
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, out)
 }

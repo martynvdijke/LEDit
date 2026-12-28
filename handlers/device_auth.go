@@ -439,6 +439,12 @@ func (s *Server) DeviceAuthStart(c *gin.Context) {
 	}
 
 	verificationURI := deviceVerificationBase(c) + "/auth/device"
+	s.recordAudit(c, auditEvent{
+		ActorType: "device", ActorUsername: deviceName, AuthMethod: "device",
+		Action: "auth.device.start", EntityType: "device", Outcome: "success",
+		Summary:  "started device pairing for '" + deviceName + "'",
+		Metadata: map[string]any{"device_name": deviceName},
+	})
 	c.JSON(http.StatusOK, gin.H{
 		"device_code":               deviceCode,
 		"user_code":                 userCode,
@@ -764,6 +770,13 @@ func (s *Server) DeviceApprovalApprove(c *gin.Context) {
 	}
 	if n, _ := res.RowsAffected(); n == 1 {
 		s.deviceRL.clearFailures(failKey)
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+			ActorRole: string(u.Role), AuthMethod: "session", Action: "auth.device.approve",
+			EntityType: "device", EntityID: strconv.Itoa(u.ID), Outcome: "success",
+			Summary:  u.Username + " approved device pairing",
+			Metadata: map[string]any{"approved": true},
+		})
 		c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code)+"&status=approved")
 		return
 	}
@@ -773,6 +786,13 @@ func (s *Server) DeviceApprovalApprove(c *gin.Context) {
 	da, qerr := s.deviceAuthorizationByUserHash(ctx, hash)
 	if qerr == nil && da.ApprovedAt.Valid && da.UserID.Valid && int(da.UserID.Int64) == u.ID && !da.DeniedAt.Valid && da.ExpiresAt > now.Unix() {
 		s.deviceRL.clearFailures(failKey)
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+			ActorRole: string(u.Role), AuthMethod: "session", Action: "auth.device.approve",
+			EntityType: "device", EntityID: strconv.Itoa(u.ID), Outcome: "success",
+			Summary:  u.Username + " re-confirmed approved device pairing",
+			Metadata: map[string]any{"approved": true, "idempotent": true},
+		})
 		c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code)+"&status=approved")
 		return
 	}
@@ -791,6 +811,13 @@ func (s *Server) DeviceApprovalApprove(c *gin.Context) {
 			msg = "This pairing request was already used."
 		}
 	}
+	s.recordAudit(c, auditEvent{
+		ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+		ActorRole: string(u.Role), AuthMethod: "session", Action: "auth.device.approve",
+		EntityType: "device", EntityID: strconv.Itoa(u.ID), Outcome: "failure",
+		Summary:  u.Username + " failed to approve device pairing: " + state,
+		Metadata: map[string]any{"reason": state},
+	})
 	data := devicePageData{Username: u.Username, State: state, Code: code, Message: msg}
 	s.renderDevicePage(c, http.StatusBadRequest, sessionToken, data)
 }
@@ -837,11 +864,25 @@ func (s *Server) DeviceApprovalDeny(c *gin.Context) {
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 1 {
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+			ActorRole: string(u.Role), AuthMethod: "session", Action: "auth.device.deny",
+			EntityType: "device", EntityID: strconv.Itoa(u.ID), Outcome: "success",
+			Summary:  u.Username + " denied device pairing",
+			Metadata: map[string]any{"denied": true},
+		})
 		c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code)+"&status=denied")
 		return
 	}
 	da, qerr := s.deviceAuthorizationByUserHash(ctx, hashDeviceSecret(code))
 	if qerr == nil && da.DeniedAt.Valid && !da.ApprovedAt.Valid && !da.ConsumedAt.Valid && da.ExpiresAt > now.Unix() {
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+			ActorRole: string(u.Role), AuthMethod: "session", Action: "auth.device.deny",
+			EntityType: "device", EntityID: strconv.Itoa(u.ID), Outcome: "success",
+			Summary:  u.Username + " re-confirmed denied device pairing",
+			Metadata: map[string]any{"denied": true, "idempotent": true},
+		})
 		c.Redirect(http.StatusSeeOther, "/auth/device?code="+url.QueryEscape(code)+"&status=denied")
 		return
 	}

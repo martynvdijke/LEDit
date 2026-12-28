@@ -52,6 +52,7 @@ func (s *Server) WebhookAuthMiddleware() gin.HandlerFunc {
 				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 				return
 			}
+			c.Set(ctxWebhookAuth, true)
 			c.Next()
 			return
 		}
@@ -116,6 +117,7 @@ func (s *Server) WebhookAuthMiddleware() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 			return
 		}
+		c.Set(ctxWebhookAuth, true)
 		c.Next()
 	}
 }

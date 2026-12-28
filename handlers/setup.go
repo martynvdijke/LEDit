@@ -224,5 +224,11 @@ func (s *Server) SetupAction(c *gin.Context) {
 		return
 	}
 
+	s.recordAudit(c, auditEvent{
+		ActorType: "admin", ActorUsername: username, ActorRole: "admin", AuthMethod: "password",
+		Action: "auth.setup.complete", EntityType: "user", Outcome: "success",
+		Summary:  "initial admin account '" + username + "' created via setup wizard",
+		Metadata: map[string]any{"role": "admin"},
+	})
 	c.Redirect(http.StatusFound, "/login?setup=1")
 }

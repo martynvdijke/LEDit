@@ -198,6 +198,11 @@ func (s *Server) APIDeviceBrightness(c *gin.Context) {
 		return
 	}
 	s.ApplyDeviceBrightness(id, *level, "api")
+	s.recordAudit(c, auditEvent{
+		Action: "device.brightness", EntityType: "device", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "set device #" + strconv.Itoa(id) + " brightness to " + strconv.Itoa(*level),
+		Metadata: map[string]any{"level": *level},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "ok", "device_id": id, "brightness": *level})
 }
 
@@ -235,6 +240,11 @@ func (s *Server) APIDeviceSelect(c *gin.Context) {
 		c.JSON(status, gin.H{"error": err.Error()})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "device.select", EntityType: "device", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "selected source '" + target + "' on device #" + strconv.Itoa(id),
+		Metadata: map[string]any{"target": target},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "ok", "device_id": id, "target": target})
 }
 

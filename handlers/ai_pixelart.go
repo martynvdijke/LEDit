@@ -421,5 +421,10 @@ func (s *Server) PixelArtPublish(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to publish"})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "pixelart.publish", EntityType: "pixelart", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "published pixel art #" + strconv.Itoa(id),
+		Metadata: map[string]any{"name": pa.Name},
+	})
 	c.JSON(http.StatusOK, gin.H{"id": id, "is_draft": false})
 }

@@ -26,6 +26,8 @@ type Tx struct {
 	AlertSettings *AlertSettingsClient
 	// ApiToken is the client for interacting with the ApiToken builders.
 	ApiToken *ApiTokenClient
+	// AuditLog is the client for interacting with the AuditLog builders.
+	AuditLog *AuditLogClient
 	// Calendar is the client for interacting with the Calendar builders.
 	Calendar *CalendarClient
 	// ChartSample is the client for interacting with the ChartSample builders.
@@ -322,6 +324,7 @@ func (tx *Tx) init() {
 	tx.AirQuality = NewAirQualityClient(tx.config)
 	tx.AlertSettings = NewAlertSettingsClient(tx.config)
 	tx.ApiToken = NewApiTokenClient(tx.config)
+	tx.AuditLog = NewAuditLogClient(tx.config)
 	tx.Calendar = NewCalendarClient(tx.config)
 	tx.ChartSample = NewChartSampleClient(tx.config)
 	tx.Composition = NewCompositionClient(tx.config)

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"net/url"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -42,6 +43,11 @@ func (s *Server) OutboundWebhooksCreate(c *gin.Context) {
 		internalError(c, err)
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "outbound_webhook.create", EntityType: "outbound_webhook", EntityID: strconv.Itoa(h.ID), Outcome: "success",
+		Summary:  "created outbound webhook #" + strconv.Itoa(h.ID),
+		Metadata: map[string]any{"host": auditURLHost(req.URL), "enabled": enabled},
+	})
 	c.JSON(200, h)
 }
 func (s *Server) OutboundWebhooksDelete(c *gin.Context) {
@@ -50,6 +56,10 @@ func (s *Server) OutboundWebhooksDelete(c *gin.Context) {
 		c.JSON(404, gin.H{"error": "not found"})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "outbound_webhook.delete", EntityType: "outbound_webhook", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary: "deleted outbound webhook #" + strconv.Itoa(id),
+	})
 	c.JSON(200, gin.H{"status": "ok"})
 }
 func (s *Server) OutboundWebhooksTest(c *gin.Context) {
@@ -64,6 +74,11 @@ func (s *Server) OutboundWebhooksTest(c *gin.Context) {
 		return
 	}
 	d := GlobalWebhookSink.SendTest(h)
+	s.recordAudit(c, auditEvent{
+		Action: "outbound_webhook.test", EntityType: "outbound_webhook", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "sent test event to outbound webhook #" + strconv.Itoa(id),
+		Metadata: map[string]any{"host": auditURLHost(h.URL)},
+	})
 	c.JSON(200, d)
 }
 func (s *Server) OutboundSettingsGet(c *gin.Context) {
@@ -110,6 +125,23 @@ func (s *Server) OutboundSettingsPut(c *gin.Context) {
 		internalError(c, err)
 		return
 	}
+	meta := map[string]any{}
+	if req.MqttPublishEnabled != nil {
+		meta["mqtt_publish_enabled"] = *req.MqttPublishEnabled
+	}
+	if req.MetricsEnabled != nil {
+		meta["metrics_enabled"] = *req.MetricsEnabled
+	}
+	if req.WebhooksEnabled != nil {
+		meta["webhooks_enabled"] = *req.WebhooksEnabled
+	}
+	if req.HaDiscoveryEnabled != nil {
+		meta["ha_discovery_enabled"] = *req.HaDiscoveryEnabled
+	}
+	s.recordAudit(c, auditEvent{
+		Action: "outbound_settings.update", EntityType: "outbound_settings", Outcome: "success",
+		Summary: "updated outbound event settings", Metadata: meta,
+	})
 	c.JSON(200, updated)
 }
 func (s *Server) AdminEventsPage(c *gin.Context) {
@@ -120,4 +152,13 @@ func (s *Server) AdminEventsPage(c *gin.Context) {
 		deliveries = GlobalWebhookSink.Deliveries()
 	}
 	s.renderPage(c, 200, "events.html", gin.H{"hooks": hooks, "settings": st, "deliveries": deliveries})
+}
+
+// auditURLHost returns only the host of a URL so audit metadata never stores
+// credentials that may be embedded in the URL.
+func auditURLHost(raw string) string {
+	if u, err := url.Parse(raw); err == nil {
+		return u.Host
+	}
+	return ""
 }

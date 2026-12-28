@@ -1195,6 +1195,11 @@ func (s *Server) BackupExportHandler(c *gin.Context) {
 		if includeSecrets {
 			filename = strings.Replace(filename, ".zip", "-WITH-SECRETS.zip", 1)
 		}
+		s.recordAudit(c, auditEvent{
+			Action: "backup.export", EntityType: "backup", Outcome: "success",
+			Summary:  "exported backup archive",
+			Metadata: map[string]any{"include_secrets": includeSecrets, "include_media": includeMedia, "format": "zip"},
+		})
 		c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
 		c.Data(http.StatusOK, "application/zip", buf.Bytes())
 		return
@@ -1203,6 +1208,11 @@ func (s *Server) BackupExportHandler(c *gin.Context) {
 	if includeSecrets {
 		filename = strings.Replace(filename, ".json", "-WITH-SECRETS.json", 1)
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "backup.export", EntityType: "backup", Outcome: "success",
+		Summary:  "exported backup JSON bundle",
+		Metadata: map[string]any{"include_secrets": includeSecrets, "include_media": includeMedia, "format": "json"},
+	})
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
 	c.JSON(http.StatusOK, bundle)
 }
@@ -1357,6 +1367,11 @@ func (s *Server) BackupImportHandler(c *gin.Context) {
 		}
 	}
 	slog.Info("backup import", "completed", result.CompletedTypes)
+	s.recordAudit(c, auditEvent{
+		Action: "backup.import", EntityType: "backup", Outcome: "success",
+		Summary:  "imported backup bundle",
+		Metadata: map[string]any{"dry_run": false, "include_secrets": includeSecrets, "completed_types": result.CompletedTypes},
+	})
 	resp := gin.H{"imported": true, "completed_types": result.CompletedTypes, "per_type": result.PerType}
 	if mediaWarning != "" {
 		resp["media_warning"] = mediaWarning

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -320,10 +321,22 @@ func (s *Server) LoginAction(c *gin.Context) {
 		// Fallback to legacy AdminSettings for migration period.
 		admin, err := s.DB.AdminSettings.Query().First(s.Ctx)
 		if err != nil {
+			s.recordAudit(c, auditEvent{
+				ActorType: "anonymous", ActorUsername: username, AuthMethod: "password",
+				Action: "auth.login.failure", EntityType: "user", Outcome: "failure",
+				Summary:  "login failed for " + username + ": authentication not configured",
+				Metadata: map[string]any{"reason": "not_configured"},
+			})
 			c.HTML(http.StatusOK, "login.html", gin.H{"error": "Authentication not configured"})
 			return
 		}
 		if !strings.EqualFold(admin.Username, username) || bcrypt.CompareHashAndPassword([]byte(admin.PasswordHash), []byte(pass)) != nil {
+			s.recordAudit(c, auditEvent{
+				ActorType: "anonymous", ActorUsername: username, AuthMethod: "password",
+				Action: "auth.login.failure", EntityType: "user", Outcome: "failure",
+				Summary:  "login failed for " + username + ": invalid credentials",
+				Metadata: map[string]any{"reason": "invalid_credentials"},
+			})
 			c.HTML(http.StatusOK, "login.html", gin.H{"error": "Invalid credentials"})
 			return
 		}
@@ -335,6 +348,12 @@ func (s *Server) LoginAction(c *gin.Context) {
 		_ = hash
 	} else {
 		if bcrypt.CompareHashAndPassword([]byte(hash), []byte(pass)) != nil {
+			s.recordAudit(c, auditEvent{
+				ActorType: "anonymous", ActorUsername: username, AuthMethod: "password",
+				Action: "auth.login.failure", EntityType: "user", EntityID: idString(uid), Outcome: "failure",
+				Summary:  "login failed for " + username + ": invalid credentials",
+				Metadata: map[string]any{"reason": "invalid_credentials"},
+			})
 			c.HTML(http.StatusOK, "login.html", gin.H{"error": "Invalid credentials"})
 			return
 		}
@@ -342,6 +361,12 @@ func (s *Server) LoginAction(c *gin.Context) {
 
 	if err := s.startSession(c, uid, username, role); err != nil {
 		slog.Error("failed to persist session", "error", err)
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(role), ActorID: idString(uid), ActorUsername: username, ActorRole: role,
+			AuthMethod: "password", Action: "auth.login.failure", EntityType: "user", EntityID: idString(uid),
+			Outcome: "failure", Summary: "login failed for " + username + ": session error",
+			Metadata: map[string]any{"reason": "session_error"},
+		})
 		c.HTML(http.StatusOK, "login.html", gin.H{"error": "Unable to start session"})
 		return
 	}
@@ -349,6 +374,12 @@ func (s *Server) LoginAction(c *gin.Context) {
 	if uid != 0 {
 		_, _ = s.DB.User.UpdateOneID(uid).SetLastLoginAt(time.Now()).Save(s.Ctx)
 	}
+	s.recordAudit(c, auditEvent{
+		ActorType: actorTypeForRole(role), ActorID: idString(uid), ActorUsername: username, ActorRole: role,
+		AuthMethod: "password", Action: "auth.login.success", EntityType: "user", EntityID: idString(uid),
+		Outcome: "success", Summary: username + " signed in",
+		Metadata: map[string]any{"method": "password"},
+	})
 	next := safeNext(c.PostForm("next"))
 	if next == "" {
 		next = safeNext(c.Query("next"))
@@ -388,8 +419,23 @@ func (s *Server) startSession(c *gin.Context, uid int, username, role string) er
 }
 
 func (s *Server) LogoutAction(c *gin.Context) {
+	var sd sessionData
+	hasSession := false
 	if token, err := c.Cookie("session"); err == nil {
+		sd, hasSession = lookupSession(s.DB, token)
 		deleteSession(s.DB, token)
+	}
+	if hasSession {
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(sd.Role), ActorID: idString(sd.UserID), ActorUsername: sd.Username,
+			ActorRole: sd.Role, AuthMethod: "session", Action: "auth.logout", EntityType: "user",
+			EntityID: idString(sd.UserID), Outcome: "success", Summary: sd.Username + " signed out",
+		})
+	} else {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "none", Action: "auth.logout", EntityType: "user",
+			Outcome: "success", Summary: "logout of unauthenticated request",
+		})
 	}
 	clearSessionCookie(c)
 	c.Redirect(http.StatusFound, "/login")
@@ -452,16 +498,31 @@ func (s *Server) AdminPasswordChangeSave(c *gin.Context) {
 	}
 
 	if bcrypt.CompareHashAndPassword([]byte(admin.PasswordHash), []byte(currentPass)) != nil {
+		s.recordAudit(c, auditEvent{
+			Action: "auth.password.change", EntityType: "user", EntityID: strconv.Itoa(admin.ID),
+			Outcome: "failure", Summary: "password change failed: wrong current password",
+			Metadata: map[string]any{"reason": "invalid_current_password"},
+		})
 		s.renderPage(c, http.StatusOK, "password_change.html", gin.H{"error": "Current password is incorrect"})
 		return
 	}
 
 	if newPass == "" {
+		s.recordAudit(c, auditEvent{
+			Action: "auth.password.change", EntityType: "user", EntityID: strconv.Itoa(admin.ID),
+			Outcome: "failure", Summary: "password change failed: empty new password",
+			Metadata: map[string]any{"reason": "empty_password"},
+		})
 		s.renderPage(c, http.StatusOK, "password_change.html", gin.H{"error": "New password cannot be empty"})
 		return
 	}
 
 	if newPass != confirmPass {
+		s.recordAudit(c, auditEvent{
+			Action: "auth.password.change", EntityType: "user", EntityID: strconv.Itoa(admin.ID),
+			Outcome: "failure", Summary: "password change failed: passwords do not match",
+			Metadata: map[string]any{"reason": "mismatch"},
+		})
 		s.renderPage(c, http.StatusOK, "password_change.html", gin.H{"error": "New passwords do not match"})
 		return
 	}
@@ -478,6 +539,11 @@ func (s *Server) AdminPasswordChangeSave(c *gin.Context) {
 		return
 	}
 
+	s.recordAudit(c, auditEvent{
+		Action: "auth.password.change", EntityType: "user", EntityID: strconv.Itoa(admin.ID),
+		Outcome: "success", Summary: "admin password changed",
+		Metadata: map[string]any{"username": user},
+	})
 	SetFlash(c, "success", "Password changed successfully")
 	c.Redirect(http.StatusFound, "/admin/")
 }

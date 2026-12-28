@@ -192,6 +192,14 @@ func (s *Server) AdminLogSettingsSave(c *gin.Context) {
 		s.OTelExporter.Configure(otelEndpoint, otelProtocol, otelEnabled)
 	}
 
+	s.recordAudit(c, auditEvent{
+		Action: "log_settings.update", EntityType: "log_settings", Outcome: "success",
+		Summary: "updated log settings",
+		Metadata: map[string]any{
+			"verbosity": verbosity, "retention_days": retentionDays,
+			"otel_enabled": otelEnabled, "otel_protocol": otelProtocol,
+		},
+	})
 	SetFlash(c, "success", "Log settings saved")
 	c.Redirect(http.StatusFound, "/admin/settings/logs")
 }

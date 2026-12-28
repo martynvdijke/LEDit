@@ -399,6 +399,11 @@ func (s *Server) APIIncidentResolve(c *gin.Context) {
 	if resolved != nil {
 		emitMessageResolved(resolvedIncidentMessage(resolved, now))
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "incident.resolve", EntityType: "incident", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "resolved incident #" + strconv.Itoa(id),
+		Metadata: map[string]any{"incident_id": id},
+	})
 	c.JSON(200, gin.H{"ok": true})
 }
 
@@ -442,6 +447,11 @@ func (s *Server) AdminIncidentResolve(c *gin.Context) {
 	if resolved != nil {
 		emitMessageResolved(resolvedIncidentMessage(resolved, now))
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "incident.resolve", EntityType: "incident", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "resolved incident #" + strconv.Itoa(id),
+		Metadata: map[string]any{"incident_id": id},
+	})
 	SetFlash(c, "success", "Incident resolved")
 	c.Redirect(302, "/admin/incidents")
 }
@@ -459,6 +469,11 @@ func (s *Server) AdminIncidentResolveAll(c *gin.Context) {
 	for _, inc := range active {
 		emitMessageResolved(resolvedIncidentMessage(inc, now))
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "incident.resolve_all", EntityType: "incident", Outcome: "success",
+		Summary:  "resolved all active incidents (" + strconv.Itoa(len(active)) + ")",
+		Metadata: map[string]any{"count": len(active)},
+	})
 	SetFlash(c, "success", "All incidents resolved")
 	c.Redirect(302, "/admin/incidents")
 }

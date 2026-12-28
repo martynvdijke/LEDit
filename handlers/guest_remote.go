@@ -227,7 +227,7 @@ func (s *Server) APIGuestStatus(c *gin.Context) {
 
 // guestControl applies the shared control rate limit (30/min per token), runs
 // the feed action, and returns {"status":"ok"}.
-func (s *Server) guestControl(c *gin.Context, action func()) {
+func (s *Server) guestControl(c *gin.Context, actionName string, action func()) {
 	tok := currentGuestToken(c)
 	if tok == nil {
 		abortGuestUnauthorized(c)
@@ -238,12 +238,18 @@ func (s *Server) guestControl(c *gin.Context, action func()) {
 		return
 	}
 	action()
+	s.recordAudit(c, auditEvent{
+		ActorType: "guest", ActorID: strconv.Itoa(tok.ID), ActorUsername: "guest:" + tok.Label,
+		AuthMethod: "guest", Action: "guest." + actionName, EntityType: "feed", Outcome: "success",
+		Summary:  "guest '" + tok.Label + "' performed feed " + actionName,
+		Metadata: map[string]any{"guest_token_id": tok.ID, "label": tok.Label},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
-func (s *Server) APIGuestPause(c *gin.Context)  { s.guestControl(c, GlobalFeed.Pause) }
-func (s *Server) APIGuestResume(c *gin.Context) { s.guestControl(c, GlobalFeed.Resume) }
-func (s *Server) APIGuestNext(c *gin.Context)   { s.guestControl(c, GlobalFeed.Next) }
+func (s *Server) APIGuestPause(c *gin.Context)  { s.guestControl(c, "pause", GlobalFeed.Pause) }
+func (s *Server) APIGuestResume(c *gin.Context) { s.guestControl(c, "resume", GlobalFeed.Resume) }
+func (s *Server) APIGuestNext(c *gin.Context)   { s.guestControl(c, "next", GlobalFeed.Next) }
 
 // APIGuestMessage pushes a short guest text to the wall through the existing
 // AddNotification/TTL path. The admin-visible title is server-derived so guests
@@ -284,6 +290,12 @@ func (s *Server) APIGuestMessage(c *gin.Context) {
 	ttlSec := s.webhookDefaultTTL()
 	ttl := time.Duration(ttlSec) * time.Second
 	s.AddNotification("Guest message", text, WithTTL(ttl))
+	s.recordAudit(c, auditEvent{
+		ActorType: "guest", ActorID: strconv.Itoa(tok.ID), ActorUsername: "guest:" + tok.Label,
+		AuthMethod: "guest", Action: "guest.message", EntityType: "feed", Outcome: "success",
+		Summary:  "guest '" + tok.Label + "' sent a wall message (" + strconv.Itoa(utf8.RuneCountInString(text)) + " chars)",
+		Metadata: map[string]any{"guest_token_id": tok.ID, "length": utf8.RuneCountInString(text), "ttl": ttlSec},
+	})
 	c.JSON(http.StatusAccepted, gin.H{
 		"id":         CurrentNotifSeq(),
 		"ttl":        ttlSec,
@@ -416,6 +428,11 @@ func (s *Server) APIGuestRemotesCreate(c *gin.Context) {
 	}
 	link := scheme + "://" + c.Request.Host + "/remote#" + secret
 
+	s.recordAudit(c, auditEvent{
+		Action: "guest_token.create", EntityType: "guest_token", EntityID: strconv.Itoa(tok.ID), Outcome: "success",
+		Summary:  "created guest remote token '" + label + "' with scopes " + strings.Join(scopes, ","),
+		Metadata: map[string]any{"label": label, "scopes": scopes, "prefix": tok.TokenPrefix, "expires_in_hours": req.ExpiresInHours},
+	})
 	// The secret is returned exactly once, in the create response only.
 	resp := gin.H{
 		"id":         tok.ID,
@@ -447,10 +464,16 @@ func (s *Server) APIGuestRemotesRevoke(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid token id"})
 		return
 	}
-	if _, err := s.DB.GuestToken.UpdateOneID(id).SetRevokedAt(time.Now()).Save(s.Ctx); err != nil {
+	tok, err := s.DB.GuestToken.UpdateOneID(id).SetRevokedAt(time.Now()).Save(s.Ctx)
+	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "token not found"})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "guest_token.revoke", EntityType: "guest_token", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "revoked guest remote token '" + tok.Label + "' #" + strconv.Itoa(id),
+		Metadata: map[string]any{"label": tok.Label, "prefix": tok.TokenPrefix},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "revoked"})
 }
 
@@ -461,9 +484,19 @@ func (s *Server) APIGuestRemotesDelete(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid token id"})
 		return
 	}
+	tok, gerr := s.DB.GuestToken.Get(s.Ctx, id)
+	if gerr != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "token not found"})
+		return
+	}
 	if err := s.DB.GuestToken.DeleteOneID(id).Exec(s.Ctx); err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "token not found"})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "guest_token.delete", EntityType: "guest_token", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "deleted guest remote token '" + tok.Label + "' #" + strconv.Itoa(id),
+		Metadata: map[string]any{"label": tok.Label, "prefix": tok.TokenPrefix},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "deleted"})
 }
