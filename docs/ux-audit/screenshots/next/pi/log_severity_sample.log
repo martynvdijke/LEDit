@@ -1,0 +1,6 @@
+[17:03:27] INFO  [client] reconnected
+[17:03:27] WARN  [client] connection lost — reconnecting automatically
+[17:03:27] DEBUG [client] connection error: boom
+[17:03:27] ERROR [client] device token rejected (401/403) — create a new token in Admin → Devices, or enroll this device in Admin → Discovery
+[17:03:27] DEBUG [client] handshake detail: Handshake status 401 Unauthorized
+[17:03:27] INFO  [main] preview: 1 frames received (1 frame files, latest.png updated)

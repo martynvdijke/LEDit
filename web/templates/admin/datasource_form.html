@@ -11,6 +11,7 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>{{if .edit}}Edit{{else}}New{{end}} {{.type}} Source</h1>
+            {{if .help}}<p class="datasource-help" data-datasource-help>{{.help}}</p>{{end}}
             <form method="POST" action="/admin/datasources/{{.endpoint}}{{if .edit}}/{{.obj.ID}}/edit{{else}}/new{{end}}" class="mt-4" {{if .is_media}}enctype="multipart/form-data"{{else}}data-live-preview-form data-preview-type="{{.endpoint}}" data-preview-endpoint="/admin/preview/datasource"{{if .has_config}} data-test-endpoint="/admin/datasources/{{.endpoint}}/test"{{end}}{{end}}>
                 {{if .is_media}}
                 <div class="mb-3">

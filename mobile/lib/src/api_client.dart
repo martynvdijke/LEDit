@@ -118,18 +118,20 @@ String mobileOidcLoginUrl(String baseUrl) =>
 /// Extracts the one-time code from a `ledit://auth` callback URI, surfacing
 /// provider errors instead of silently swallowing them.
 String mobileAuthCodeFromCallback(String callbackUrl) {
-  final uri = Uri.tryParse(callbackUrl);
+  // URI schemes and hosts are case-insensitive, and the Custom Tab may hand
+  // back the callback with a trailing slash (`ledit://auth/?code=...`).
+  final uri = Uri.tryParse(callbackUrl.trim());
   if (uri == null ||
-      uri.scheme != mobileAuthCallbackScheme ||
-      uri.host != mobileAuthCallbackHost) {
+      uri.scheme.toLowerCase() != mobileAuthCallbackScheme ||
+      uri.host.toLowerCase() != mobileAuthCallbackHost) {
     throw ApiException('Invalid sign-in callback.');
   }
   final params = uri.queryParameters;
-  final error = params['error'];
+  final error = params['error']?.trim();
   if (error != null && error.isNotEmpty) {
     throw ApiException(error);
   }
-  final code = params['code'];
+  final code = params['code']?.trim();
   if (code == null || code.isEmpty) {
     throw ApiException('Sign-in did not return a code.');
   }

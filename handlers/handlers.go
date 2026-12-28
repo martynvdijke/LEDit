@@ -108,6 +108,18 @@ func (s *Server) renderPage(c *gin.Context, httpCode int, name string, obj gin.H
 	if obj["user_role"] == "viewer" {
 		obj["isViewer"] = true
 	}
+	// Inject short purpose/help copy for datasource creation/edit forms.
+	if _, exists := obj["help"]; !exists {
+		endpoint, _ := obj["endpoint"].(string)
+		if endpoint == "" {
+			endpoint = datasourceFormTemplateEndpoints[name]
+		}
+		if endpoint != "" {
+			if help := datasourceHelpFor(endpoint); help != "" {
+				obj["help"] = help
+			}
+		}
+	}
 	c.HTML(httpCode, name, obj)
 }
 

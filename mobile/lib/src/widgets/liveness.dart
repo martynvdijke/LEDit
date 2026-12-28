@@ -67,38 +67,33 @@ class LivenessChip extends StatelessWidget {
       label: 'Status: ${status.label}',
       container: true,
       child: ExcludeSemantics(
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: status.container,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: status.color.withValues(alpha: 0.35),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: status.container,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: status.color.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: status.color,
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: status.color,
-                    shape: BoxShape.circle,
-                  ),
+              const SizedBox(width: 6),
+              Text(
+                status.label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: status.color,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  status.label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: status.color,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

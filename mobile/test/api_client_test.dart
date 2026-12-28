@@ -9,7 +9,7 @@ import 'package:ledit/src/api_client.dart';
 class _RecordingAdapter implements HttpClientAdapter {
   _RecordingAdapter(this.handler);
 
-  final ResponseBody Function(RequestOptions options) handler;
+  ResponseBody Function(RequestOptions options) handler;
   final List<RequestOptions> requests = [];
 
   @override
@@ -188,6 +188,34 @@ void main() {
     }
   });
 
+  test('mobile callback parsing handles real Custom Tab variations', () {
+    // Uri decodes query values and ignores unrelated parameters.
+    expect(
+      mobileAuthCodeFromCallback(
+        'ledit://auth?code=a%2Bb_c-1&state=s&iss=https%3A%2F%2Fidp.example',
+      ),
+      'a+b_c-1',
+    );
+    // Trailing slash, mixed-case scheme/host and surrounding whitespace.
+    expect(
+      mobileAuthCodeFromCallback('  LEDIT://Auth/?code=trailing-slash  '),
+      'trailing-slash',
+    );
+    // A provider error wins even if a stale code is also present.
+    expect(
+      () => mobileAuthCodeFromCallback(
+        'ledit://auth?code=stale&error=Invalid+OIDC+state',
+      ),
+      throwsA(
+        isA<ApiException>().having(
+          (e) => e.message,
+          'message',
+          'Invalid OIDC state',
+        ),
+      ),
+    );
+  });
+
   test('exchangeMobileCode posts the code and parses session', () async {
     final adapter = _RecordingAdapter((_) => _json({'session': 'sess-123'}));
     final dio = Dio()..httpClientAdapter = adapter;
@@ -231,6 +259,62 @@ void main() {
     await expectLater(
       LeditApi.exchangeMobileCode('http://ledit.local:8081', 'code', dio: dio),
       throwsA(isA<ApiException>()),
+    );
+  });
+
+  test(
+    'exchangeMobileCode handles non-JSON error bodies and 404 disabled',
+    () async {
+      final adapter = _RecordingAdapter(
+        (_) => ResponseBody.fromString('<html>bad gateway</html>', 502),
+      );
+      final dio = Dio()..httpClientAdapter = adapter;
+      await expectLater(
+        LeditApi.exchangeMobileCode(
+          'http://ledit.local:8081',
+          'code',
+          dio: dio,
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.message, 'message', contains('502'))
+              .having((e) => e.statusCode, 'statusCode', 502),
+        ),
+      );
+
+      adapter.handler = (_) => _json({'error': 'oidc_disabled'}, status: 404);
+      await expectLater(
+        LeditApi.exchangeMobileCode(
+          'http://ledit.local:8081',
+          'code',
+          dio: dio,
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.message, 'message', 'oidc_disabled')
+              .having((e) => e.statusCode, 'statusCode', 404),
+        ),
+      );
+    },
+  );
+
+  test('exchangeMobileCode lets network errors reach friendlyError', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _RecordingAdapter((_) {
+        throw DioException(
+          requestOptions: RequestOptions(path: '/api/auth/mobile/exchange'),
+          type: DioExceptionType.connectionError,
+        );
+      });
+    await expectLater(
+      LeditApi.exchangeMobileCode('http://ledit.local:8081', 'code', dio: dio),
+      throwsA(
+        isA<DioException>().having(
+          (e) => friendlyError(e),
+          'friendlyError',
+          contains('Could not reach the server'),
+        ),
+      ),
     );
   });
 }

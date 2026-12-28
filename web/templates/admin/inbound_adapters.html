@@ -21,7 +21,7 @@
                     <small class="text-muted">{{if .Configured}}configured{{else}}not configured{{end}} · allowlist: {{.AllowlistCount}}{{if .LastMessageAt}} · last: {{.LastMessageAt}}{{end}}</small>
                 </div>
                 <div class="card-body">
-                    {{if .LastError}}<div class="alert alert-warning py-1 small" role="alert">Last error: {{.LastError}}</div>{{end}}
+                    {{if .LastError}}<div class="alert alert-warning py-1 small" role="alert"><span>Last error: {{.LastError}}</span></div>{{end}}
                     {{if .LastMessageAt}}<div class="text-muted small">Last message: {{.LastMessageAt}}</div>{{end}}
                     <form method="POST" action="/admin/inbound/{{.Kind}}" class="mt-2">
                         <div class="form-check mb-2">

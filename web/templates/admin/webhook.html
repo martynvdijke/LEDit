@@ -11,13 +11,13 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>Webhook Settings</h1>
-            {{if .error}}<div class="alert alert-danger">{{.error}}</div>{{end}}
+            {{if .error}}<div class="alert alert-danger"><span>{{.error}}</span></div>{{end}}
             {{if and .settings (eq .settings.APIKey "")}}
-            <div class="alert alert-warning">API key is empty — /api endpoints are unauthenticated</div>
+            <div class="alert alert-warning"><span>API key is empty — /api endpoints are unauthenticated</span></div>
             {{else if not .settings}}
-            <div class="alert alert-warning">API key is empty — /api endpoints are unauthenticated</div>
+            <div class="alert alert-warning"><span>API key is empty — /api endpoints are unauthenticated</span></div>
             {{end}}
-            {{if .signingSecretSet}}<div class="alert alert-info">Request signing is enabled</div>{{else}}<div class="alert alert-secondary">Request signing is disabled</div>{{end}}
+            {{if .signingSecretSet}}<div class="alert alert-info"><span>Request signing is enabled</span></div>{{else}}<div class="alert alert-secondary"><span>Request signing is disabled</span></div>{{end}}
             <form method="POST" action="/admin/webhook" class="mt-4">
                 <div class="mb-3">
                     <label for="api_key" class="form-label">API Key</label>

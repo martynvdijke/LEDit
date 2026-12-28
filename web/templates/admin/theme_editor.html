@@ -11,7 +11,7 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>{{if .theme}}Edit Theme{{else}}New Theme{{end}}</h1>
-            {{if .theme}}{{if .theme.BuiltIn}}<div class="alert alert-info mt-3" role="alert">Built-in themes are read-only</div>{{end}}{{end}}
+            {{if .theme}}{{if .theme.BuiltIn}}<div class="alert alert-info mt-3" role="alert"><span>Built-in themes are read-only</span></div>{{end}}{{end}}
             <div class="row">
                 <div class="col-md-6">
                     <form method="POST" action="/admin/themes/{{if .theme}}{{.theme.ID}}{{else}}new{{end}}/edit" class="mt-4" data-theme-editor>

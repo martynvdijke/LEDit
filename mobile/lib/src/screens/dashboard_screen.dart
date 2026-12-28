@@ -83,12 +83,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final session = ref.watch(sessionControllerProvider).value;
     final devices = ref.watch(devicesProvider);
     final themeMode = ref.watch(themeControllerProvider);
+    final textScale = MediaQuery.textScalerOf(context)
+        .scale(1.0)
+        .clamp(1.0, 2.0);
+    final toolbarHeight = 56.0 + (textScale - 1.0) * 36.0;
     final host = session == null
         ? ''
         : Uri.tryParse(session.baseUrl)?.host ?? session.baseUrl;
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: toolbarHeight,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -250,14 +255,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     children: [
                       const _WallControls(),
                       const SizedBox(height: LeditSpace.xl),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        runSpacing: 6,
                         children: [
                           Text(
                             'Matrices',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          const SizedBox(width: 10),
                           _CountBadge(
                             text: onlineCount == devices.length
                                 ? '${devices.length} online'
@@ -274,6 +280,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
                             hintText: 'Search by name, playlist or room',
+                            hintMaxLines: 2,
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: _search.text.isEmpty
                                 ? null
@@ -451,7 +458,11 @@ class _StatePanel extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: theme.colorScheme.outlineVariant),
             ),
-            child: Icon(icon, size: 30, color: theme.colorScheme.onSurfaceVariant),
+            child: Icon(
+              icon,
+              size: 30,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 16),
           Text(
@@ -536,22 +547,19 @@ class _DashboardSkeleton extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        bar(150, 18),
-                        const Spacer(),
-                        bar(70, 24),
-                      ],
-                    ),
+                    Row(children: [bar(150, 18), const Spacer(), bar(70, 24)]),
                     const SizedBox(height: 10),
                     bar(200, 12),
                     const SizedBox(height: 12),
-                    AspectRatio(aspectRatio: 2, child: Container(
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(14),
+                    AspectRatio(
+                      aspectRatio: 2,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                    )),
+                    ),
                   ],
                 ),
               ),
@@ -628,46 +636,46 @@ class _WallControlsState extends ConsumerState<_WallControls> {
                 Icon(Icons.playlist_play_rounded, color: scheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    'Wall feed',
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  child: Text('Wall feed', style: theme.textTheme.titleMedium),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusBackground,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: statusColor.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          shape: BoxShape.circle,
+                Semantics(
+                  container: true,
+                  label: 'Wall feed status: $statusLabel',
+                  child: ExcludeSemantics(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBackground,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: statusColor.withValues(alpha: 0.35),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.3,
-                        child: Text(
-                          statusLabel,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: statusColor,
-                            fontWeight: FontWeight.w700,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Text(
+                            statusLabel,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: statusColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -688,8 +696,7 @@ class _WallControlsState extends ConsumerState<_WallControls> {
                           paused ? 'resume' : 'pause',
                           (a) => paused ? a.feedResume() : a.feedPause(),
                         ),
-                  icon:
-                      _pending == (paused ? 'resume' : 'pause')
+                  icon: _pending == (paused ? 'resume' : 'pause')
                       ? SizedBox(
                           width: 16,
                           height: 16,
@@ -702,7 +709,9 @@ class _WallControlsState extends ConsumerState<_WallControls> {
                   label: Text(paused ? 'Resume' : 'Pause'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: busy ? null : () => _run('next', (a) => a.feedNext()),
+                  onPressed: busy
+                      ? null
+                      : () => _run('next', (a) => a.feedNext()),
                   icon: _pending == 'next'
                       ? SizedBox(
                           width: 16,
@@ -733,29 +742,36 @@ class _FeedLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 46,
-          child: Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    return Semantics(
+      container: true,
+      label: '$label: $value',
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 46),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w500,
+            Expanded(
+              child: Text(
+                value,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -776,6 +792,7 @@ class _DeviceCard extends ConsumerWidget {
         : null;
     final liveness = LivenessStatus.ofDevice(device, LeditColors.of(context));
     final binding = _binding(device, scenes);
+    final largeText = isLargeTextScale(context);
     final placeholder = liveness.state == LivenessState.online
         ? 'Waiting for frame…'
         : liveness.state == LivenessState.stale
@@ -815,16 +832,12 @@ class _DeviceCard extends ConsumerWidget {
                           children: [
                             Text(
                               device.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleMedium,
                             ),
                             if (device.groupName.isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(
                                 device.groupName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
@@ -838,47 +851,76 @@ class _DeviceCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.aspect_ratio,
-                        size: 15,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        '${device.width}×${device.height}',
+                  Builder(
+                    builder: (context) {
+                      final size = Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.aspect_ratio,
+                            size: 15,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${device.width}×${device.height}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                      final bindingText = Text(
+                        binding.label,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Text(
-                          '·',
-                          style: theme.textTheme.bodySmall?.copyWith(
+                      );
+                      if (largeText) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            size,
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  binding.icon,
+                                  size: 15,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 5),
+                                Expanded(child: bindingText),
+                              ],
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          size,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(
+                              '·',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            binding.icon,
+                            size: 15,
                             color: scheme.onSurfaceVariant,
                           ),
-                        ),
-                      ),
-                      Icon(
-                        binding.icon,
-                        size: 15,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          binding.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
+                          const SizedBox(width: 5),
+                          Expanded(child: bindingText),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   Center(

@@ -11,7 +11,8 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>{{if .edit}}Edit{{else}}New{{end}} Sports</h1>
-            {{if .error}}<div class="alert alert-danger">{{.error}}</div>{{end}}
+            {{if .help}}<p class="datasource-help" data-datasource-help>{{.help}}</p>{{end}}
+            {{if .error}}<div class="alert alert-danger"><span>{{.error}}</span></div>{{end}}
             <form method="POST" action="/admin/datasources/sports{{if .edit}}/{{.id}}/edit{{else}}/new{{end}}" class="mt-4" id="sports-form">
                 <div class="row">
                     <div class="col-md-6 mb-3">

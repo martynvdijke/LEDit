@@ -11,8 +11,8 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>{{if .preset}}Edit Effect Preset{{else}}New Effect Preset{{end}}</h1>
-            {{if .builtIn}}<div class="alert alert-info mt-3" role="alert">Built-in presets are read-only. Duplicate one to edit it.</div>{{end}}
-            {{if .error}}<div class="alert alert-danger mt-3" role="alert">{{.error}}</div>{{end}}
+            {{if .builtIn}}<div class="alert alert-info mt-3" role="alert"><span>Built-in presets are read-only. Duplicate one to edit it.</span></div>{{end}}
+            {{if .error}}<div class="alert alert-danger mt-3" role="alert"><span>{{.error}}</span></div>{{end}}
             <div class="row">
                 <div class="col-md-6">
                     <form method="POST" action="/admin/effects/{{if .preset}}{{.preset.ID}}{{else}}new{{end}}/edit" class="mt-4" data-effect-editor>

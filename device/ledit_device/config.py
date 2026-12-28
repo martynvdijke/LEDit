@@ -6,14 +6,54 @@ import sys
 
 # All device log output goes through this logger. When OTel telemetry is
 # enabled (see telemetry.py) an OTLP handler with trace-context correlation
-# is attached; the stderr handler below keeps console output unchanged.
+# is attached; the stderr handler below keeps console output compact and
+# prefixes every line with severity and component.
 _logger = logging.getLogger("ledit_device")
 _logger.setLevel(logging.INFO)
+
+# Short component names used in console log prefixes. Modules not listed here
+# fall back to their own module name.
+_COMPONENTS = {
+    "__main__": "main",
+    "client": "client",
+    "display": "display",
+    "config": "config",
+    "discovery": "discovery",
+    "firmware": "firmware",
+    "inputs": "inputs",
+    "buttons": "inputs",
+    "nfc": "inputs",
+    "rotary": "inputs",
+    "sensors": "inputs",
+    "telemetry": "telemetry",
+}
+_SHORT_LEVELS = {
+    "WARNING": "WARN",
+    "CRITICAL": "CRIT",
+}
+
+
+def _component_for(module_name):
+    base = (module_name or "").rsplit(".", 1)[-1]
+    return _COMPONENTS.get(base, base or "device")
+
+
+class _DeviceLogFormatter(logging.Formatter):
+    def format(self, record):
+        if not getattr(record, "component", None):
+            record.component = _component_for(record.module or record.name)
+        record.short_level = _SHORT_LEVELS.get(record.levelname, record.levelname)
+        return super().format(record)
+
+
+_LOG_FORMATTER = _DeviceLogFormatter(
+    "[%(asctime)s] %(short_level)-5s [%(component)s] %(message)s",
+    datefmt="%H:%M:%S",
+)
+
 if not _logger.handlers:
     _handler = logging.StreamHandler(sys.stderr)
-    _handler.setFormatter(
-        logging.Formatter("[%(asctime)s] %(message)s", datefmt="%H:%M:%S")
-    )
+    _handler.setFormatter(_LOG_FORMATTER)
     _logger.addHandler(_handler)
 
 
@@ -22,6 +62,7 @@ def log(level, *args):
 
     Accepts either the leveled form ``log("warning", "text")`` or the
     shorthand ``log("text %s", value)`` used by newer device modules.
+    The calling module determines the console component prefix.
     """
     if level in ("debug", "info", "warning", "error", "critical") and args:
         msg, fmt_args = args[0], args[1:]
@@ -30,7 +71,13 @@ def log(level, *args):
         level = "info"
     if fmt_args:
         msg = msg % fmt_args
-    getattr(_logger, level, _logger.info)(msg)
+    try:
+        module_name = sys._getframe(1).f_globals.get("__name__", "")
+    except (AttributeError, ValueError):
+        module_name = "config"
+    getattr(_logger, level, _logger.info)(
+        msg, extra={"component": _component_for(module_name)}
+    )
 
 
 def env_int(name, default):

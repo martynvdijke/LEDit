@@ -71,6 +71,7 @@ All configuration is via environment variables:
 | `LEDIT_BRIGHTNESS`      | `80`                  | Startup brightness, 0–100 (live hint overrides) |
 | `LEDIT_GPIO_SLOWDOWN`   | `1`                   | Set >1 on Pi 4 / fast boards     |
 | `LEDIT_PREVIEW_DIR`     | *(unset)*             | Save frames as PNGs (no hardware)|
+| `LEDIT_FONT_PATH`       | *(unset)*             | Explicit TrueType/OpenType font for client-rendered text (falls back to bundled/system fonts, then Pillow bitmap font with Unicode punctuation normalization) |
 | `LEDIT_PREVIEW_MAX_FRAMES` | `500`              | Max numbered preview frames to keep (`0` = unlimited); `latest.png` is always updated |
 | `LEDIT_PROVISION_TIMEOUT` | `300`               | Seconds to wait for enrollment in Admin → Discovery |
 | `LEDIT_SPECTRUM`        | `0`                   | Opt in to the audio spectrum tap (`1`/`true`) |
@@ -263,10 +264,12 @@ LEDIT_SERVER=ws://ledit.local:8080 LEDIT_TOKEN=<token> python3 -m ledit_device
 ```
 
 The client reconnects automatically on network drops and logs a concise reconnect
-status (and a clear message on 401/403 token rejection). Startup logs redact the
-device token in the WebSocket URL. If the server-rendered frame size differs from
-the configured matrix size, the client logs a one-time warning naming both sizes and
-the `LEDIT_COLS` / `LEDIT_ROWS` override to fix it.
+status (and a clear message on 401/403 token rejection). Console log lines include
+severity and component prefixes, e.g. `[12:34:56] INFO  [client] connected` or
+`[12:34:56] WARN  [display] ...`. Startup logs redact the device token in the
+WebSocket URL. If the server-rendered frame size differs from the configured matrix
+size, the client logs a one-time warning naming both sizes and the `LEDIT_COLS` /
+`LEDIT_ROWS` override to fix it.
 
 ### Test without hardware
 
@@ -282,6 +285,25 @@ at `LEDIT_PREVIEW_MAX_FRAMES` (default `500`; set `0` for unlimited). If
 `LEDIT_PREVIEW_DIR` is unset and hardware bindings are unavailable, frames are
 written to `/tmp/ledit_frames` with a warning that names that directory and
 `LEDIT_PREVIEW_DIR`.
+
+When neither `LEDIT_COLS` nor `LEDIT_ROWS` (and no `--cols`/`--rows`) is set,
+preview output follows the received frame's native pixel size instead of squashing
+it into the 64×64 default logical size — a 128×32 server device produces 128×32
+`frame_*.png` / `latest.png` files. Client-rendered text frames use the 64×64
+logical default until the first image frame arrives. Set `LEDIT_COLS`/`LEDIT_ROWS`
+explicitly to force resizing to a fixed size.
+
+### Fonts and Unicode fallback
+
+Client-rendered text (priority messages, notifications) resolves fonts in this order:
+
+1. `LEDIT_FONT_PATH` if set and loadable;
+2. a bundled `ledit_device/fonts/PixelifySans.ttf` if present;
+3. common system fonts (`DejaVuSans`, `LiberationSans`, `NotoSans`);
+4. Pillow's bitmap fallback font, with safe transliteration of Unicode punctuation
+   and accented Latin characters (em/en dashes become `-`, curly quotes become
+   straight quotes, `…` becomes `...`, bullets become `-`, `é` becomes `e`, etc.)
+   so minimal Pi images without system TTFs do not show tofu boxes.
 
 ## Package layout
 

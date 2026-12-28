@@ -11,7 +11,8 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>{{if .edit}}Edit{{else}}New{{end}} Transit</h1>
-            {{if .error}}<div class="alert alert-danger">{{.error}}</div>{{end}}
+            {{if .help}}<p class="datasource-help" data-datasource-help>{{.help}}</p>{{end}}
+            {{if .error}}<div class="alert alert-danger"><span>{{.error}}</span></div>{{end}}
             <form method="POST" action="/admin/datasources/transit{{if .edit}}/{{.obj.ID}}/edit{{else}}/new{{end}}" class="mt-4" id="transit-form" data-live-preview-form data-preview-type="transit">
                 <input type="hidden" name="w" value="64">
                 <input type="hidden" name="h" value="64">

@@ -459,9 +459,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final notice = ref.watch(sessionNoticeProvider);
+    final textScale = MediaQuery.textScalerOf(context)
+        .scale(1.0)
+        .clamp(1.0, 2.0);
+    final toolbarHeight = 56.0 + (textScale - 1.0) * 56.0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Connect to LEDit')),
+      appBar: AppBar(
+        toolbarHeight: toolbarHeight,
+        title: const Text('Connect to LEDit', maxLines: 2),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -539,7 +546,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   helperText:
                                       'Use the prefilled instance above, or '
                                       'enter another self-hosted LEDit server.',
-                                  helperMaxLines: 2,
+                                  helperMaxLines: 4,
                                 ),
                                 validator: (value) =>
                                     isValidServerUrl(value ?? '')
@@ -550,6 +557,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               DropdownButtonFormField<AuthMode>(
                                 initialValue: _mode,
                                 isExpanded: true,
+                                itemHeight: null,
                                 decoration: const InputDecoration(
                                   labelText: 'Authentication',
                                 ),
@@ -557,23 +565,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   for (final mode in AuthMode.loginChoices)
                                     DropdownMenuItem(
                                       value: mode,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            _modeIcon(mode),
-                                            size: 18,
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Flexible(
-                                            child: Text(
-                                              mode.label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
+                                      child: _AuthOption(
+                                        icon: _modeIcon(mode),
+                                        label: mode.label,
+                                      ),
+                                    ),
+                                ],
+                                // The closed field has a fixed single-line
+                                // height; scale the full label down if needed
+                                // instead of clipping it at large text sizes.
+                                selectedItemBuilder: (context) => [
+                                  for (final mode in AuthMode.loginChoices)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: _AuthOption(
+                                        icon: _modeIcon(mode),
+                                        label: mode.label,
                                       ),
                                     ),
                                 ],
@@ -698,7 +706,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                         : 'Sign in to LEDit in a browser, then '
                                               'copy the value of the '
                                               '"session" cookie.',
-                                    helperMaxLines: 3,
+                                    helperMaxLines: 5,
                                   ),
                                   validator: (value) =>
                                       _mode != AuthMode.password &&
@@ -723,20 +731,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         MessageBanner(message: _error!),
                         const SizedBox(height: 12),
                       ],
-                      FilledButton.icon(
+                      FilledButton(
                         onPressed: _busy ? null : _connect,
-                        icon: _busy
-                            ? SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: scheme.onPrimary,
-                                ),
-                              )
-                            : const Icon(Icons.link),
-                        label: Text(
-                          _busy
+                        child: _ButtonLabel(
+                          icon: _busy
+                              ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: scheme.onPrimary,
+                                  ),
+                                )
+                              : const Icon(Icons.link),
+                          label: _busy
                               ? 'Connecting…'
                               : _mode == AuthMode.oidc
                               ? 'Sign in with browser'
@@ -744,7 +752,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         onPressed:
                             (_busy ||
                                 _pairingStarting ||
@@ -752,17 +760,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 _pairing != null)
                             ? null
                             : _startPairing,
-                        icon: _pairingStarting
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.qr_code_2_outlined),
-                        label: Text(
-                          _pairingStarting ? 'Starting…' : 'Sign in with code',
+                        child: _ButtonLabel(
+                          icon: _pairingStarting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.qr_code_2_outlined),
+                          label: _pairingStarting
+                              ? 'Starting…'
+                              : 'Sign in with code',
                         ),
                       ),
                       if (_pairing != null) ...[
@@ -893,14 +903,19 @@ class _PairingCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            SelectableText(
-              start.displayCode,
-              key: const Key('pairing-code'),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.displaySmall?.copyWith(
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.bold,
-                letterSpacing: 6,
+            Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SelectableText(
+                  start.displayCode,
+                  key: const Key('pairing-code'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 6,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -943,6 +958,52 @@ class _PairingCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Button content that keeps its icon centred while allowing a long label to
+/// wrap at large text scales instead of overflowing.
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel({required this.icon, required this.label});
+
+  final Widget icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        icon,
+        const SizedBox(width: 8),
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
+      ],
+    );
+  }
+}
+
+/// One authentication choice shown in the onboarding dropdown.
+///
+/// Menu entries may wrap at large text scales; the closed field wraps the
+/// option in a [FittedBox] so the full label stays visible.
+class _AuthOption extends StatelessWidget {
+  const _AuthOption({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+        const SizedBox(width: 10),
+        Flexible(child: Text(label)),
+      ],
     );
   }
 }

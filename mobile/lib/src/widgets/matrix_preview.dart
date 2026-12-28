@@ -72,26 +72,33 @@ class MatrixPreview extends StatelessWidget {
                     Center(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.grid_on_rounded,
-                              size: 22,
-                              color: colors.previewMuted.withValues(alpha: 0.7),
-                            ),
-                            const SizedBox(height: 8),
-                            MediaQuery.withClampedTextScaling(
-                              maxScaleFactor: 1.3,
-                              child: Text(
+                        // Wide/short panels leave very little height: scale the
+                        // whole placeholder down instead of overflowing or
+                        // hiding the status label.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.grid_on_rounded,
+                                size: 22,
+                                color: colors.previewMuted.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
                                 placeholder,
+                                maxLines: 1,
+                                softWrap: false,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: colors.previewMuted,
                                 ),
                                 textAlign: TextAlign.center,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -105,15 +112,12 @@ class MatrixPreview extends StatelessWidget {
                           horizontal: 10,
                           vertical: 6,
                         ),
-                        child: MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: 1.3,
-                          child: Text(
-                            notification!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: colors.previewForeground,
-                            ),
+                        child: Text(
+                          notification!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colors.previewForeground,
                           ),
                         ),
                       ),

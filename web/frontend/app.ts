@@ -256,33 +256,44 @@ window.leditConfirm = (message, options) => confirmAction(message, options);
 // ---------------------------------------------------------------------------
 
 const navFilter = document.querySelector<HTMLInputElement>('[data-nav-filter]');
+const dsFilter = document.querySelector<HTMLInputElement>('[data-datasource-filter]');
 const primaryNav = document.querySelector<HTMLElement>('#primary-nav');
 
-function applyNavFilter(query: string): void {
+function applyNavFilter(): void {
   if (!primaryNav) return;
-  const q = query.trim().toLowerCase();
+  const q = (navFilter?.value ?? '').trim().toLowerCase();
+  const dq = (dsFilter?.value ?? '').trim().toLowerCase();
   const details = Array.from(
     primaryNav.querySelectorAll<HTMLDetailsElement>('details.nav-datasources'),
   );
   details.forEach((el) => {
     const summary = el.querySelector<HTMLElement>('summary');
-    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a'));
-    if (!q) {
-      el.hidden = false;
-      links.forEach((a) => {
-        a.hidden = false;
-      });
-      return;
-    }
-    const summaryMatch = (summary?.textContent ?? '').toLowerCase().includes(q);
-    let any = summaryMatch;
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.nav-submenu a'));
+    const summaryMatch = q !== '' && (summary?.textContent ?? '').toLowerCase().includes(q);
+    let anyNavMatch = false;
+    let anyVisible = false;
     links.forEach((a) => {
-      const match = summaryMatch || (a.textContent ?? '').toLowerCase().includes(q);
-      a.hidden = !match;
-      if (match) any = true;
+      const text = (a.textContent ?? '').toLowerCase();
+      const navMatch = q === '' || summaryMatch || text.includes(q);
+      const dsMatch = dq === '' || text.includes(dq);
+      if (navMatch) anyNavMatch = true;
+      const visible = navMatch && dsMatch;
+      a.hidden = !visible;
+      if (visible) anyVisible = true;
     });
-    el.hidden = !any;
-    if (any) el.open = true;
+    const hideDetails = q !== '' && !summaryMatch && !anyNavMatch;
+    el.hidden = hideDetails;
+    if (!el.hidden && (summaryMatch || (q !== '' && anyNavMatch))) {
+      el.open = true;
+    }
+    el.querySelectorAll<HTMLElement>('[data-datasource-group]').forEach((group) => {
+      const groupLinks = Array.from(group.querySelectorAll<HTMLAnchorElement>('a'));
+      group.hidden = !groupLinks.some((a) => !a.hidden);
+    });
+    const empty = el.querySelector<HTMLElement>('[data-datasource-empty]');
+    if (empty) {
+      empty.hidden = !(dq !== '' && !hideDetails && !anyVisible);
+    }
   });
 
   const direct = Array.from(primaryNav.children) as HTMLElement[];
@@ -329,12 +340,22 @@ function applyNavFilter(query: string): void {
   }
 }
 
-navFilter?.addEventListener('input', () => applyNavFilter(navFilter.value));
+navFilter?.addEventListener('input', applyNavFilter);
 navFilter?.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     navFilter.value = '';
-    applyNavFilter('');
+    applyNavFilter();
     navFilter.blur();
+  }
+});
+
+dsFilter?.addEventListener('input', applyNavFilter);
+dsFilter?.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    dsFilter.value = '';
+    applyNavFilter();
+    dsFilter.blur();
   }
 });
 

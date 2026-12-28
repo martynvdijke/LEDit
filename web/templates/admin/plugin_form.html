@@ -5,7 +5,7 @@
 <div class="d-flex">{{template "sidebar" .}}
 <div class="container-fluid p-4">
 <h1>{{if .edit}}Edit Plugin{{else}}New Plugin{{end}}</h1>
-{{if .allowPrefix}}<div class="alert alert-info">Allowed exec prefix: {{.allowPrefix}}</div>{{end}}
+{{if .allowPrefix}}<div class="alert alert-info"><span>Allowed exec prefix: {{.allowPrefix}}</span></div>{{end}}
 <p class="text-muted">No binary upload — exec target must already exist on host. HTTP must be localhost. Paste an optional manifest to drive the config fields below.</p>
 <form method="POST" action="{{if .edit}}/admin/plugins/{{.plugin.ID}}/edit{{else}}/admin/plugins/new{{end}}">
 <div class="mb-3"><label>Name</label><input name="name" class="form-control" value="{{if .plugin}}{{.plugin.Name}}{{end}}" required aria-label="Name"></div>

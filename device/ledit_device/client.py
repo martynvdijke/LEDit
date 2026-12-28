@@ -126,7 +126,7 @@ def _ellipsize_text(draw, text, font_obj, max_width):
 
 def _layout_text(draw, paragraphs, width, height, margin=2, min_size=TEXT_MIN_FONT_SIZE, max_size=TEXT_MAX_FONT_SIZE):
     """Fit text lines to a panel, shrinking font and ellipsizing overflow."""
-    from .display import _truetype_font
+    from .display import _is_fallback_font, _normalize_text, _truetype_font
 
     avail_w = max(1, width - 2 * margin)
     avail_h = max(1, height - 2 * margin)
@@ -145,9 +145,11 @@ def _layout_text(draw, paragraphs, width, height, margin=2, min_size=TEXT_MIN_FO
 
     def build(size):
         font_obj = _truetype_font(size)
+        normalize = _is_fallback_font(font_obj)
         items = []
         for para in paragraphs:
-            wrapped = [""] if para == "" else _wrap_text_line(draw, para, font_obj, avail_w)
+            para_text = _normalize_text(para) if normalize else para
+            wrapped = [""] if para_text == "" else _wrap_text_line(draw, para_text, font_obj, avail_w)
             for text in wrapped:
                 if text:
                     bbox = draw.textbbox((0, 0), text, font=font_obj)
@@ -335,15 +337,26 @@ class Client:
         raw = base64.b64decode(b64)
         img = Image.open(io.BytesIO(raw)).convert("RGB")
         src_w, src_h = img.size
-        if (src_w, src_h) != (self.display.width, self.display.height) and not self._size_mismatch_warned:
-            self._size_mismatch_warned = True
-            log(
-                "warning",
-                "received %dx%d frame but display is %dx%d — set LEDIT_COLS=%d LEDIT_ROWS=%d "
-                "to match the server device size (frames will be scaled to fit)"
-                % (src_w, src_h, self.display.width, self.display.height, src_w, src_h),
-            )
-        img = img.resize((self.display.width, self.display.height), RESAMPLE)
+        if getattr(self.display, "native_size", False):
+            # Preview with no explicit LEDIT_COLS/ROWS: preserve the received
+            # frame's native pixel size (e.g. a 128x32 device stays 128x32).
+            if (src_w, src_h) != (self.display.width, self.display.height) and not self._size_mismatch_warned:
+                self._size_mismatch_warned = True
+                log(
+                    "info",
+                    "preview following native frame size %dx%d "
+                    "(LEDIT_COLS/LEDIT_ROWS not set)" % (src_w, src_h),
+                )
+        else:
+            if (src_w, src_h) != (self.display.width, self.display.height) and not self._size_mismatch_warned:
+                self._size_mismatch_warned = True
+                log(
+                    "warning",
+                    "received %dx%d frame but display is %dx%d — set LEDIT_COLS=%d LEDIT_ROWS=%d "
+                    "to match the server device size (frames will be scaled to fit)"
+                    % (src_w, src_h, self.display.width, self.display.height, src_w, src_h),
+                )
+            img = img.resize((self.display.width, self.display.height), RESAMPLE)
         self.display.show(img)
         self._frames_rendered.add(1, {"frame.type": "image"})
 

@@ -192,6 +192,27 @@ void main() {
     expect(session, isNull);
   });
 
+  testWidgets('BrowserLoginScreen surfaces exchange errors', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SizedBox())),
+    );
+    final context = tester.element(find.byType(Scaffold));
+
+    await expectLater(
+      BrowserLoginScreen.show(
+        context,
+        'https://ledit.example',
+        launcher: ({required url, required callbackUrlScheme}) async =>
+            'ledit://auth?code=expired-code',
+        exchange: (baseUrl, code) async =>
+            throw ApiException('invalid_code', statusCode: 400),
+      ),
+      throwsA(
+        isA<ApiException>().having((e) => e.message, 'message', 'invalid_code'),
+      ),
+    );
+  });
+
   testWidgets('BrowserLoginScreen surfaces callback error query', (
     tester,
   ) async {

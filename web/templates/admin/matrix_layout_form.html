@@ -40,7 +40,7 @@
                             <input type="checkbox" class="form-check-input" id="enabled" name="enabled" {{if .enabled}}checked{{end}}>
                             <label for="enabled" class="form-check-label">Enabled (shown in feed)</label>
                         </div>
-                        <div class="alert alert-warning" data-matrix-warning role="alert" style="display:none">Rows and columns must be between 1 and 8. Preview is paused until valid.</div>
+                        <div class="alert alert-warning" data-matrix-warning role="alert" style="display:none"><span>Rows and columns must be between 1 and 8. Preview is paused until valid.</span></div>
                         <input type="hidden" name="bindings" value="{{.bindings}}">
                         <div class="mb-3">
                             <label class="form-label">Cell bindings</label>

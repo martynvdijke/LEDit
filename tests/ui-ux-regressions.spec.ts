@@ -89,6 +89,173 @@ test.describe('UI/UX regressions', () => {
       expect(overflow, `overflow on ${path}`).toBeLessThanOrEqual(2);
     }
   });
+
+  test('datasource menu filters, groups and cooperates with nav filter', async ({ page }) => {
+    await page.goto('/admin/');
+    await page.locator('details.nav-datasources > summary').click();
+
+    const filter = page.getByLabel('Filter datasources', { exact: true });
+    await expect(filter).toBeVisible();
+    await expect(filter).toHaveAttribute('placeholder', 'Filter datasources');
+
+    // All links preserved and grouped into clear categories.
+    await expect(page.locator('.nav-submenu a')).toHaveCount(40);
+    await expect(page.locator('.nav-submenu-label')).toHaveText([
+      'Media & Photos',
+      'Home & Automation',
+      'News & Info',
+      'Utilities',
+      'Custom & Content',
+    ]);
+    await expect(page.locator('.nav-submenu-group')).toHaveCount(5);
+
+    await filter.fill('radarr');
+    await expect(page.locator('.nav-submenu a:visible')).toHaveCount(1);
+    await expect(page.locator('.nav-submenu a:visible')).toHaveText('Radarr');
+    await expect(page.locator('[data-datasource-empty]')).toBeHidden();
+
+    await filter.fill('zzzz-no-match');
+    await expect(page.locator('.nav-submenu a:visible')).toHaveCount(0);
+    await expect(page.locator('[data-datasource-empty]')).toBeVisible();
+    await expect(page.locator('[data-datasource-empty]')).toHaveText('No matching datasources');
+    await expect(page.locator('.nav-submenu-group:visible')).toHaveCount(0);
+
+    // Escape clears the datasource filter and restores all links.
+    await filter.press('Escape');
+    await expect(filter).toHaveValue('');
+    await expect(page.locator('.nav-submenu a:visible')).toHaveCount(40);
+    await expect(page.locator('[data-datasource-empty]')).toBeHidden();
+
+    // Existing global nav filter still works and combines with the submenu filter.
+    await filter.fill('sonarr');
+    await expect(page.locator('.nav-submenu a:visible')).toHaveText('Sonarr');
+    const navFilter = page.locator('[data-nav-filter]');
+    await navFilter.fill('sonarr');
+    await expect(page.locator('details.nav-datasources')).toBeVisible();
+    await expect(page.locator('.nav-submenu a:visible')).toHaveText('Sonarr');
+
+    await navFilter.fill('devices');
+    await expect(page.locator('#primary-nav a.nav-link', { hasText: 'Devices' })).toBeVisible();
+    await expect(page.locator('details.nav-datasources')).toBeHidden();
+    await navFilter.fill('');
+    await expect(page.locator('details.nav-datasources')).toBeVisible();
+    await filter.press('Escape');
+    await expect(page.locator('.nav-submenu a:visible')).toHaveCount(40);
+  });
+
+  test('every datasource create page renders purpose/help copy', async ({ page, request }) => {
+    await page.goto('/admin/');
+    const links = await page.evaluate(() => {
+      return [...document.querySelectorAll('.nav-submenu a')].map((a) => ({
+        href: a.getAttribute('href') || '',
+        name: (a.textContent || '').trim(),
+      }));
+    });
+    expect(links.length).toBeGreaterThanOrEqual(40);
+
+    for (const link of links) {
+      const res = await request.get(link.href);
+      expect(res.status(), `${link.name} ${link.href}`).toBe(200);
+      const html = await res.text();
+      const match = html.match(/<p[^>]*data-datasource-help[^>]*>([\s\S]*?)<\/p>/);
+      expect(match, `help line for ${link.href}`).not.toBeNull();
+      const text = (match![1] || '').replace(/<[^>]+>/g, '').trim();
+      expect(text.length, `help text for ${link.href}`).toBeGreaterThan(10);
+    }
+
+    // Representative visual check that the copy renders near the form heading.
+    await page.goto('/admin/datasources/weather/new');
+    await expect(page.locator('[data-datasource-help]')).toBeVisible();
+    await expect(page.locator('[data-datasource-help]')).toContainText('weather');
+  });
+
+  test('alert bodies use a single span wrapper for consistent wrapping', async ({ page }) => {
+    for (const path of ['/admin/mqtt', '/admin/telegram', '/admin/webhook']) {
+      await page.goto(path);
+      const badAlerts = await page.evaluate(() => {
+        return [...document.querySelectorAll('.alert')].map((el) => {
+          const directText = [...el.childNodes]
+            .filter((n) => n.nodeType === Node.TEXT_NODE)
+            .map((n) => n.textContent || '')
+            .join('')
+            .trim();
+          const first = el.firstElementChild;
+          return {
+            directText,
+            firstTag: first ? first.tagName : '',
+            text: (el.textContent || '').trim().slice(0, 40),
+          };
+        }).filter((a) => a.directText !== '' || (a.firstTag && a.firstTag !== 'SPAN' && a.firstTag !== 'FORM'));
+      });
+      expect(badAlerts, `alert markup on ${path}`).toEqual([]);
+    }
+  });
+
+  test('compact touch targets meet minimum size without mobile overflow', async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const check = async (path: string, before?: () => Promise<void>) => {
+      await page.goto(path);
+      if (before) await before();
+      const small = await page.evaluate(() => {
+        const root = document.querySelector('main, .container-fluid') || document.body;
+        const selector = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role="button"]';
+        return [...root.querySelectorAll(selector)]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.width < 1 || r.height < 1) return false;
+            const cs = getComputedStyle(el);
+            if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+            if (el.closest('[hidden]') || el.classList.contains('sr-only')) return false;
+            return r.width < 23.5 || r.height < 23.5;
+          })
+          .map((el) => ({
+            tag: el.tagName,
+            id: el.id,
+            cls: typeof el.className === 'string' ? el.className : '',
+            text: (el.textContent || '').trim().slice(0, 24),
+            w: Math.round(el.getBoundingClientRect().width * 10) / 10,
+            h: Math.round(el.getBoundingClientRect().height * 10) / 10,
+          }));
+      });
+      expect(small, `small targets on ${path}`).toEqual([]);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(2);
+    };
+
+    await check('/admin/settings');
+    await check('/admin/devices');
+    await check('/admin/devices/new');
+    await check('/admin/alarms/new');
+    await check('/admin/guest-remotes');
+
+    // Create a playlist with a schedule window so edit renders its dense rows.
+    const name = `PW-touch-${Date.now()}`;
+    const createRes = await request.post('/admin/playlists/new', {
+      form: {
+        name,
+        enabled: 'on',
+        items: '[]',
+        schedule_windows: JSON.stringify([{ days: [1, 2, 3, 4, 5], start: '07:00', end: '09:00' }]),
+      },
+      maxRedirects: 0,
+    });
+    expect([200, 302]).toContain(createRes.status());
+    await page.goto('/admin/playlists');
+    const editHref = await page
+      .locator('#playlists-table tr', { hasText: name })
+      .locator('a', { hasText: 'Edit' })
+      .getAttribute('href');
+    expect(editHref, 'playlist edit link').toMatch(/^\/admin\/playlists\/\d+\/edit$/);
+    const playlistId = editHref!.match(/\/admin\/playlists\/(\d+)\/edit/)![1];
+    try {
+      await check(`/admin/playlists/${playlistId}/edit`, async () => {
+        await expect(page.locator('#windows-list .list-group-item')).toBeVisible();
+      });
+    } finally {
+      await request.post(`/admin/playlists/${playlistId}/delete`).catch(() => {});
+    }
+  });
 });
 
 test.describe('Dynamic editor control accessibility', () => {

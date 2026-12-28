@@ -293,3 +293,169 @@ def test_make_display_fallback_warning_names_dir_and_env(monkeypatch, caplog):
     assert disp.outdir == "/tmp/ledit_frames"
     assert "/tmp/ledit_frames" in caplog.text
     assert "LEDIT_PREVIEW_DIR" in caplog.text
+
+
+def _capture_formatted_logs(caplog):
+    import io
+    from ledit_device import config as config_mod
+
+    stream = io.StringIO()
+
+    class _ListHandler(logging.Handler):
+        def emit(self, record):
+            stream.write(self.format(record) + "\n")
+
+    handler = _ListHandler()
+    handler.setFormatter(config_mod._LOG_FORMATTER)
+    config_mod._logger.addHandler(handler)
+    return handler, stream
+
+
+def test_console_logs_have_severity_and_component_prefixes(tmp_path):
+    from ledit_device.display import make_display
+    from unittest import mock
+
+    display = FileDisplay(str(tmp_path), 32, 32)
+    client = Client(display)
+    handler, stream = _capture_formatted_logs(None)
+    from ledit_device import config as config_mod
+
+    try:
+        client.on_reconnect(None)
+        client.on_error(None, "boom")
+        client.on_error(None, "Handshake status 401 Unauthorized")
+        with mock.patch.dict("os.environ", {"LEDIT_PREVIEW_DIR": str(tmp_path)}):
+            preview = make_display()
+            preview.show(Image.new("RGB", (32, 32), "red"))
+    finally:
+        config_mod._logger.removeHandler(handler)
+    lines = stream.getvalue().splitlines()
+    assert any(
+        line.startswith("[") and " INFO  [client] reconnected" in line for line in lines
+    ), lines
+    assert any(" WARN  [client] connection lost" in line for line in lines), lines
+    assert any(" ERROR [client] device token rejected" in line for line in lines), lines
+    assert any(" INFO  [display] saved frame" in line for line in lines), lines
+
+
+def test_normalize_text_transliterates_punctuation_and_accents():
+    from ledit_device.display import _normalize_text
+
+    raw = "Dinner \u2014 \u201cready\u201d\u2026 caf\u00e9 \u2022 na\u00efve"
+    normalized = _normalize_text(raw)
+    assert normalized == 'Dinner - "ready"... cafe - naive'
+    assert _normalize_text("A\u2013B \u2192 C") == "A-B -> C"
+
+
+def test_unicode_fallback_em_dash_renders_like_hyphen(tmp_path, monkeypatch):
+    from ledit_device.client import _layout_text
+
+    monkeypatch.delenv("LEDIT_FONT_PATH", raising=False)
+    monkeypatch.setattr("os.path.exists", lambda path: False)
+
+    em_dash_dir = tmp_path / "em"
+    hyphen_dir = tmp_path / "hy"
+    Client(FileDisplay(str(em_dash_dir), 128, 32)).render_text("", "Dinner is ready \u2014 come now")
+    Client(FileDisplay(str(hyphen_dir), 128, 32)).render_text("", "Dinner is ready - come now")
+
+    em_img = Image.open(em_dash_dir / "frame_000001.png")
+    hy_img = Image.open(hyphen_dir / "frame_000001.png")
+    assert em_img.size == (128, 32)
+    # Fallback must draw a visible dash, not a tofu box: identical pixels to '-'.
+    assert em_img.tobytes() == hy_img.tobytes()
+    assert em_img.convert("L").getbbox() is not None
+
+    draw = ImageDraw.Draw(Image.new("RGB", (128, 32)))
+    layout = _layout_text(draw, ["Dinner \u2014 ready"], 128, 32)
+    assert layout["lines"]
+    assert all("\u2014" not in item["text"] for item in layout["lines"])
+    assert any("-" in item["text"] for item in layout["lines"])
+    from ledit_device.display import _is_fallback_font
+
+    assert _is_fallback_font(layout["font"]) is True
+
+
+def test_font_override_preferred_over_system_fonts(tmp_path, monkeypatch):
+    from unittest import mock
+    from ledit_device import display as display_mod
+
+    override = str(tmp_path / "custom.ttf")
+    (tmp_path / "custom.ttf").write_bytes(b"fake")
+    monkeypatch.setenv("LEDIT_FONT_PATH", override)
+    monkeypatch.setattr(display_mod.os.path, "exists", lambda path: True)
+    with mock.patch.object(display_mod.ImageFont, "truetype") as mock_tt:
+        mock_tt.return_value = mock.MagicMock()
+        font = display_mod._truetype_font(12)
+    mock_tt.assert_called_once_with(override, 12)
+    assert font == mock_tt.return_value
+    assert getattr(font, "_ledit_fallback", False) is False
+
+
+def test_font_invalid_override_falls_back_with_warning(tmp_path, monkeypatch, caplog):
+    from unittest import mock
+    from ledit_device import display as display_mod
+
+    monkeypatch.setenv("LEDIT_FONT_PATH", str(tmp_path / "missing.ttf"))
+    monkeypatch.setattr(display_mod.os.path, "exists", lambda path: False)
+    monkeypatch.setattr(display_mod, "_override_warned", False)
+    with caplog.at_level(logging.WARNING, logger="ledit_device"):
+        font = display_mod._truetype_font(12)
+    assert getattr(font, "_ledit_fallback", False) is True
+    assert "LEDIT_FONT_PATH" in caplog.text
+
+
+def test_preview_without_dims_preserves_native_frame_size(tmp_path, monkeypatch, caplog):
+    from unittest import mock
+    from ledit_device import display as display_mod
+
+    for key in ("LEDIT_COLS", "LEDIT_ROWS", "LEDIT_FONT_PATH"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("LEDIT_PREVIEW_DIR", str(tmp_path))
+    disp = display_mod.make_display()
+    assert isinstance(disp, FileDisplay)
+    assert disp.native_size is True
+    assert (disp.width, disp.height) == (64, 64)
+
+    import base64
+    import io
+
+    img = Image.new("RGB", (128, 32), "blue")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    client = Client(disp)
+    with caplog.at_level(logging.INFO, logger="ledit_device"):
+        client.render_image(b64)
+    saved = Image.open(tmp_path / "frame_000001.png")
+    assert saved.size == (128, 32)
+    assert Image.open(tmp_path / "latest.png").size == (128, 32)
+    assert "received 128x32 frame but display is 64x64" not in caplog.text
+    assert "native frame size 128x32" in caplog.text
+    assert (disp.width, disp.height) == (128, 32)
+
+    # Subsequent text frames use the updated logical size.
+    client.render_text("", "Hi \u2014 there")
+    text_img = Image.open(tmp_path / "frame_000002.png")
+    assert text_img.size == (128, 32)
+
+
+def test_preview_with_explicit_dims_keeps_resize_behavior(tmp_path, monkeypatch, caplog):
+    from ledit_device import display as display_mod
+
+    monkeypatch.setenv("LEDIT_PREVIEW_DIR", str(tmp_path))
+    monkeypatch.setenv("LEDIT_COLS", "64")
+    monkeypatch.setenv("LEDIT_ROWS", "64")
+    disp = display_mod.make_display()
+    assert isinstance(disp, FileDisplay)
+    assert disp.native_size is False
+    import base64
+    import io
+
+    img = Image.new("RGB", (128, 32), "blue")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    with caplog.at_level(logging.WARNING, logger="ledit_device"):
+        Client(disp).render_image(b64)
+    assert Image.open(tmp_path / "frame_000001.png").size == (64, 64)
+    assert "received 128x32 frame but display is 64x64" in caplog.text

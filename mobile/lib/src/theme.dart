@@ -12,6 +12,13 @@ const brandFontFamily = 'PixelifySans';
 const brandInk = Color(0xFF050806);
 const brandPhosphor = Color(0xFFB7FF35);
 
+/// True when the text scale is large enough that controls which normally sit
+/// side by side should stack instead of competing for the same row.
+bool isLargeTextScale(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+  return scaler.scale(14) > 14 * 1.5;
+}
+
 /// Consistent spacing scale (logical pixels).
 abstract final class LeditSpace {
   static const double xs = 4;
@@ -345,7 +352,7 @@ ThemeData _buildTheme({
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 46),
+        minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         side: BorderSide(color: scheme.outline.withValues(alpha: isDark ? 0.8 : 0.7)),
@@ -355,7 +362,7 @@ ThemeData _buildTheme({
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: const Size(48, 44),
+        minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: textTheme.labelLarge,
@@ -363,7 +370,7 @@ ThemeData _buildTheme({
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        minimumSize: const Size(44, 44),
+        minimumSize: const Size(48, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),

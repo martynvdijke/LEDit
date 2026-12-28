@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 import time
+import unicodedata
 
 from .config import env_int, log
 
@@ -14,15 +15,119 @@ except ImportError:  # pragma: no cover
     raise
 
 
+_BUNDLED_FONT_DIR = os.path.join(os.path.dirname(__file__), "fonts")
+
+# System TTF candidates, checked in order after an explicit LEDIT_FONT_PATH
+# override. Minimal Pi images often have none of these, so keep normalization
+# and the Pillow bitmap fallback reliable.
+_SYSTEM_FONT_CANDIDATES = [
+    os.path.join(_BUNDLED_FONT_DIR, "PixelifySans.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",
+    "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+    "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+]
+
+# Punctuation transliteration for the Pillow bitmap fallback, which only has
+# a tiny ASCII-like glyph set. Values must be plain text that the bitmap font
+# can draw (no tofu boxes for em dashes, curly quotes, etc.).
+_PUNCTUATION_FALLBACK = str.maketrans({
+    "\u2014": "-",   # em dash
+    "\u2013": "-",   # en dash
+    "\u2012": "-",   # figure dash
+    "\u2015": "-",   # horizontal bar
+    "\u2212": "-",   # minus sign
+    "\u2010": "-",   # hyphen
+    "\u2011": "-",   # non-breaking hyphen
+    "\u2018": "'",   # left single quote
+    "\u2019": "'",   # right single quote
+    "\u201a": "'",   # single low quote
+    "\u201b": "'",   # single high-reversed quote
+    "\u201c": '"',   # left double quote
+    "\u201d": '"',   # right double quote
+    "\u201e": '"',   # double low quote
+    "\u201f": '"',   # double high-reversed quote
+    "\u00ab": '"',   # left guillemet
+    "\u00bb": '"',   # right guillemet
+    "\u2026": "...", # ellipsis
+    "\u2022": "-",   # bullet
+    "\u00b7": "-",   # middle dot
+    "\u25cf": "-",   # black circle
+    "\u25aa": "-",   # small black square
+    "\u2192": "->",  # right arrow
+    "\u2190": "<-",  # left arrow
+    "\u2194": "<->", # left-right arrow
+    "\u00d7": "x",   # multiplication sign
+    "\u00f7": "/",   # division sign
+    "\u2122": "TM",  # trade mark
+    "\u00a9": "(c)", # copyright
+    "\u00ae": "(R)", # registered
+    "\u2713": "v",   # check mark
+    "\u2714": "v",
+    "\u2717": "x",   # ballot x
+    "\u2718": "x",
+    "\u00a0": " ",   # non-breaking space
+    "\u2007": " ",
+    "\u202f": " ",
+    "\u2009": " ",
+    "\u200a": " ",
+    "\u200b": "",    # zero-width space
+    "\ufeff": "",    # BOM
+})
+
+_override_warned = False
+
+
+def _normalize_text(text):
+    """Transliterate Unicode punctuation/accents for bitmap fallback fonts."""
+    if not text:
+        return ""
+    value = str(text).translate(_PUNCTUATION_FALLBACK)
+    decomposed = unicodedata.normalize("NFKD", value)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _is_fallback_font(font_obj):
+    return bool(getattr(font_obj, "_ledit_fallback", False))
+
+
+def _load_truetype(path, size):
+    try:
+        font = ImageFont.truetype(path, size)
+        font._ledit_fallback = False
+        return font
+    except Exception:  # noqa: BLE001 - unreadable/invalid font falls through
+        return None
+
+
 def _truetype_font(size):
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
-    for path in candidates:
+    """Resolve a font: LEDIT_FONT_PATH, bundled/system TTF, bitmap fallback."""
+    global _override_warned
+    override = os.getenv("LEDIT_FONT_PATH", "").strip()
+    if override:
+        if os.path.exists(override):
+            font = _load_truetype(override, size)
+            if font is not None:
+                return font
+        if not _override_warned:
+            _override_warned = True
+            log(
+                "warning",
+                "LEDIT_FONT_PATH=%s could not be loaded; falling back to system fonts"
+                % override,
+            )
+    for path in _SYSTEM_FONT_CANDIDATES:
         if os.path.exists(path):
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
+            font = _load_truetype(path, size)
+            if font is not None:
+                return font
+    font = ImageFont.load_default()
+    font._ledit_fallback = True
+    return font
 
 
 class Display:
@@ -108,11 +213,15 @@ class FileDisplay(Display):
     SUMMARY_EVERY_FRAMES = 100
     SUMMARY_INTERVAL_SECONDS = 5.0
 
-    def __init__(self, outdir, width, height, max_frames=None):
+    def __init__(self, outdir, width, height, max_frames=None, native_size=False):
         os.makedirs(outdir, exist_ok=True)
         self.outdir = outdir
         self._width = width
         self._height = height
+        # When no explicit matrix dimensions were configured, preview frames
+        # keep the received frame's native size instead of being squashed into
+        # the 64x64 default logical size.
+        self.native_size = bool(native_size)
         self.counter = 0
         if max_frames is None:
             max_frames = env_int("LEDIT_PREVIEW_MAX_FRAMES", self.DEFAULT_MAX_FRAMES)
@@ -129,6 +238,8 @@ class FileDisplay(Display):
         return self._height
 
     def show(self, image):
+        if self.native_size:
+            self._width, self._height = image.size
         self.counter += 1
         path = None
         if self.max_frames == 0 or self.counter <= self.max_frames:
@@ -166,10 +277,22 @@ class FileDisplay(Display):
             )
 
 
+def _explicit_dimension(name):
+    value = os.getenv(name)
+    return value is not None and value.strip() != ""
+
+
+def _preview_display(outdir):
+    cols = env_int("LEDIT_COLS", 64)
+    rows = env_int("LEDIT_ROWS", 64)
+    native = not (_explicit_dimension("LEDIT_COLS") or _explicit_dimension("LEDIT_ROWS"))
+    return FileDisplay(outdir, cols, rows, native_size=native)
+
+
 def make_display():
     preview = os.getenv("LEDIT_PREVIEW_DIR")
     if preview:
-        return FileDisplay(preview, env_int("LEDIT_COLS", 64), env_int("LEDIT_ROWS", 64))
+        return _preview_display(preview)
     try:
         return MatrixDisplay()
     except ImportError:
@@ -179,4 +302,4 @@ def make_display():
             "rpi-rgb-led-matrix not installed; writing preview frames to %s "
             "(set LEDIT_PREVIEW_DIR to choose another directory)" % fallback_dir,
         )
-        return FileDisplay(fallback_dir, env_int("LEDIT_COLS", 64), env_int("LEDIT_ROWS", 64))
+        return _preview_display(fallback_dir)

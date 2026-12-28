@@ -41,3 +41,26 @@ flutter build apk --release
 A release APK build needs JDK 17+ (the generated Gradle wrapper targets Java
 17). Release APKs are signed with Flutter's debug keystore, so they install as
 sideload builds; replace the signing config before distributing on a store.
+
+## Accessibility and offline verification
+
+Widget coverage lives in `test/offline_and_accessibility_test.dart`:
+
+- Onboarding, dashboard, device and composer are pumped at 200% text scale
+  (`TextScaler.linear(2.0)`) on a phone-size viewport and asserted free of
+  layout overflow, with key actions still tappable and labels not clipped.
+- `labeledTapTargetGuideline` and `androidTapTargetGuideline` pass on those
+  four screens.
+- Offline/stale device behaviour mirrors the server: brightness and
+  playlist/scene selection are persisted/queued, stay enabled and show
+  "saved, applies when it reconnects" feedback; priority messages are disabled
+  when the server has no live feed (`device.live == false`, where the API would
+  silently drop them) and queue for their TTL when a live feed exists; global
+  wall feed controls remain available.
+- `ledit://auth` callback parsing and mobile-code exchange failures are
+  covered by `test/api_client_test.dart` and `test/widget_test.dart`.
+
+Semantics assertions cover the reconnect note, saved/queued hints, disabled
+composer explanation, wall feed status and live feed lines. TalkBack speech
+output itself and a real Authelia/OIDC browser round-trip remain manual checks
+outside the automated suite.

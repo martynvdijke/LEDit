@@ -11,7 +11,7 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>MQTT Settings</h1>
-            {{if .error}}<div class="alert alert-danger">{{.error}}</div>{{end}}
+            {{if .error}}<div class="alert alert-danger"><span>{{.error}}</span></div>{{end}}
             <form method="POST" action="/admin/mqtt" class="mt-4">
                 <div class="mb-3 form-check">
                     <input type="checkbox" class="form-check-input" id="enabled" name="enabled" {{if and .settings .settings.Enabled}}checked{{end}}>

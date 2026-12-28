@@ -11,6 +11,7 @@
         {{template "sidebar" .}}
         <div class="container-fluid p-4">
             <h1>{{if .edit}}Edit{{else}}New{{end}} Countdown</h1>
+            {{if .help}}<p class="datasource-help" data-datasource-help>{{.help}}</p>{{end}}
             <form method="POST" action="/admin/countdowns{{if .edit}}/{{.obj.ID}}/edit{{else}}/new{{end}}" class="mt-4" data-live-preview-form data-preview-type="countdown">
                 <input type="hidden" name="w" value="64">
                 <input type="hidden" name="h" value="32">

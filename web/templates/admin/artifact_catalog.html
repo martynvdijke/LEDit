@@ -12,7 +12,7 @@
 {{if not .catalogURL}}
 <div class="alert alert-info"><span>No catalog configured. Set <code>ARTIFACT_CATALOG_URL</code> to a JSON document like <code>{"artifacts":[{"kind":"theme","name":"...","bundle_url":"..."}]}</code>.</span></div>
 {{else if .error}}
-<div class="alert alert-danger">Catalog error: {{.error}}</div>
+<div class="alert alert-danger"><span>Catalog error: {{.error}}</span></div>
 {{else}}
 <p class="text-muted">Source: {{.catalogURL}}</p>
 <div class="table-responsive"><table class="table table-striped align-middle mb-0"><thead><tr><th>Kind</th><th>Name</th><th>Version</th><th>Author</th><th>Description</th><th>Integrity</th><th class="text-end">Actions</th></tr></thead><tbody>

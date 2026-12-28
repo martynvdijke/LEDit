@@ -20,7 +20,7 @@ Date: 2026-12-28 · Baseline: v1.66.4 (0abe41a)
 | P1 | Pixel-art import modal `min-width: 380px` overflows 360–390px phones; palette inputs unnamed | Responsive width cap and `aria-label`s | Done (fix-1) |
 | P1 | Unlabeled device form controls (`content_mode`, `playlist_id`, `candidate-picker`, `brightness_override`, sensor config, etc.) | Associate labels/`aria-label`s without layout changes | Done (fix-1) |
 | P2 | Dynamic row inputs in playlist/scene/event-rule/pixel-art editors lack unique accessible names | Add unique `aria-label`s/label associations to generated row controls and add Playwright label regression coverage | Done (fix-2) |
-| P2 | Sparse datasource forms lack helper copy | Follow-up candidate, not required for this bounded pass | Backlog |
+| P2 | Sparse datasource forms lack helper copy | Central per-source purpose/token help map injected on create forms; sidebar datasource picker grouped + filterable | Done (fix-4) |
 
 ### Android app
 
@@ -56,7 +56,43 @@ Date: 2026-12-28 · Baseline: v1.66.4 (0abe41a)
 
 ## Verification
 
-- Web (done): `task build`; `go test ./... -count=1`; focused `tests/ui-ux-regressions.spec.ts` 15/15; full serial Chromium suite `--workers=1` 219/220 (the one failure, `tests/screensaver.spec.ts` frame-timing check, passes standalone and is unrelated). After-fix screenshots for 12 fixed routes are in `docs/ux-audit/screenshots/web/after/`.
-- Android: `flutter analyze` — exit 1 with 23 pre-existing info-level lints (0 errors/warnings); `flutter test` — 130 passed; `flutter build apk --debug` — succeeded; headless AVD smoke-run passed and 9 AFTER screenshots saved under `docs/ux-audit/screenshots/android/after/` (pairing auto-scroll, dashboard return without keyboard, humanized labels, composer error cleared, brightness readout, stale-device note, notification unavailable on reopen, pairing label).
-- Pi: `cd device && python3 -m pytest tests --ignore=tests/integration -q` — 157 passed, 1 skipped; `go test ./render/... ./... -count=1` — passed; CLI smoke `--help`/`--version`/`--check-config` — passed with token redacted. Automated 64×64/128×32 text-fit and render tests added; AFTER frames and terminal captures are in `docs/ux-audit/screenshots/pi/after/` (all text within panel bounds, long messages wrap/ellipsize).
+- Web (done): `task build`; `go test ./... -count=1`; focused `tests/ui-ux-regressions.spec.ts` 19/19; full serial Chromium suite `--workers=1` 224/224 (screensaver check is deterministic). After-fix screenshots for 12 fixed routes are in `docs/ux-audit/screenshots/web/after/`.
+- Android: `flutter analyze` — exit 1 with 23 pre-existing info-level lints (0 errors/warnings); `flutter test` — 146 passed; `flutter build apk --debug` — succeeded (with JDK 17); headless AVD smoke-run passed and 9 AFTER screenshots saved under `docs/ux-audit/screenshots/android/after/` (pairing auto-scroll, dashboard return without keyboard, humanized labels, composer error cleared, brightness readout, stale-device note, notification unavailable on reopen, pairing label).
+- Pi: `cd device && python3 -m pytest tests --ignore=tests/integration -q` — 164 passed, 1 skipped; `go test ./render/... ./... -count=1` — passed; CLI smoke `--help`/`--version`/`--check-config` — passed with token redacted. Automated 64×64/128×32 text-fit and render tests added; AFTER frames and terminal captures are in `docs/ux-audit/screenshots/pi/after/` (all text within panel bounds, long messages wrap/ellipsize).
 - Before/after screenshots for every fixed visual defect saved under `docs/ux-audit/screenshots/`.
+
+## Second wave
+
+### Web/admin + Playwright infrastructure
+
+| Priority | Issue | Fix | Status |
+|---|---|---|---|
+| P1 | 40-entry flat datasource menu is hard to scan | Searchable sidebar filter with 5 groups, empty state, auto-open matching groups, Escape clears; coexists with nav filter | Done (fix-4) |
+| P1 | Datasource create forms give little guidance | Central `handlers/datasource_help.go` help map injected via `renderPage`; helper line on datasource and specialized create forms | Done (fix-4) |
+| P2 | Remaining bare `.alert` bodies break wrapping/accessibility | Normalize alert bodies to a single `<span>` across remaining templates (dynamic empty JS slots excluded) | Done (fix-4) |
+| P2 | Compact mobile taps under 44px | CSS minimum targets for small buttons, copy/sort controls, checkboxes/radios and submenu links; Playwright touch-target + overflow checks | Done (fix-4) |
+| P1 | Local Playwright runs race on shared SQLite DB; screensaver frame check flaky | Pin Playwright workers to 1 with rationale; deterministic 20s bounded frame-accumulation loop with diagnostics and cleanup | Done (fix-3) |
+
+### Android app
+
+| Priority | Issue | Fix | Status |
+|---|---|---|---|
+| P1 | Offline/stale matrix controls appear actionable even when priority messages or image selection cannot be queued | Persistent brightness/playlist/scene controls stay enabled with saved-for-reconnect hints; priority composer disabled when no live feed with tooltip/explanation; stale live devices queue messages; wall-feed scope/availability explained | Done (des-3) |
+| P2 | 200% text scale and tap-target compliance unverified | Large-text-safe layouts for onboarding, dashboard, device, composer and preview; 48dp minimum tap targets; automated 200% overflow/semantics/tap-target guideline tests | Done (des-3) |
+| P2 | OIDC callback parsing rejected valid callback variants | Trim input, case-insensitive scheme/host, percent-decoded params, clear error precedence; callback exchange error tests | Done (des-3) |
+| P2 | Real OIDC browser round-trip and TalkBack speech output not verified live | Manual checks documented in `mobile/README.md` | Backlog |
+
+### Raspberry Pi client
+
+| Priority | Issue | Fix | Status |
+|---|---|---|---|
+| P1 | Non-ASCII punctuation renders as tofu on minimal Pi images | Resolve `LEDIT_FONT_PATH`/system DejaVu/Liberation/Noto fonts; bitmap fallback normalizes punctuation/accents (e.g. em dash → `-`) | Done (fix-5) |
+| P2 | Device logs lack severity/component context | `[HH:MM:SS] LEVEL [component] ...` formatter preserving redaction and throttling | Done (fix-5) |
+| P2 | Preview squashes native aspect when matrix dimensions are not configured | `native_size` FileDisplay mode preserves received frame dimensions when no explicit cols/rows; explicit dims unchanged | Done (fix-5) |
+
+### Second-wave verification
+
+- Web/admin: `task build`; `go test ./... -count=1`; `npx playwright test tests/ui-ux-regressions.spec.ts --project=chromium-desktop --workers=1` — 19/19; after shots in `docs/ux-audit/screenshots/next/web/`.
+- Playwright: workers pinned to 1 in `playwright.config.ts`; full serial Chromium suite — 224/224 passed (1.6m), including deterministic screensaver check; focused regression suite 19/19.
+- Android: `flutter analyze` — 0 errors/warnings (23 pre-existing info lints); `flutter test` — 146 passed; `flutter build apk --debug` — succeeded (with JDK 17); 200% scale and offline/accessibility tests added; screenshots in `docs/ux-audit/screenshots/next/android/`.
+- Pi: `cd device && python3 -m pytest tests --ignore=tests/integration -q` — 164 passed, 1 skipped; CLI smoke `--help`/`--version`/`--check-config` — passed with token redacted; evidence in `docs/ux-audit/screenshots/next/pi/`.

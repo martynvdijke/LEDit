@@ -256,14 +256,35 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
   font: 13px/1 var(--mono);
 }
 .nav-submenu {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 6px;
+  display: block;
   margin: 3px 0 8px 16px;
   padding-left: 8px;
   border-left: 1px solid var(--line);
 }
+.nav-submenu-filter { margin: 0 0 6px; }
+.nav-submenu-filter input {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: .78rem;
+}
+.nav-submenu-group + .nav-submenu-group { margin-top: 8px; }
+.nav-submenu-label {
+  display: block;
+  padding: 2px 6px 4px;
+  color: var(--muted-2);
+  font: 600 9px var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.nav-submenu-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+}
 .nav-submenu a {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
   overflow: hidden;
   padding: 5px 6px;
   border-radius: 6px;
@@ -274,6 +295,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
   white-space: nowrap;
 }
 .nav-submenu a:hover { color: var(--green); background: var(--green-soft); }
+.nav-submenu .nav-empty { margin: 4px 6px; }
 .nav-datasources summary { list-style: none; cursor: pointer; }
 .nav-datasources summary::-webkit-details-marker { display: none; }
 .nav-datasources[open] > summary { color: var(--text); background: var(--panel-2); border-color: var(--line); }
@@ -333,6 +355,7 @@ button.sidebar-toggle {
 }
 .container-fluid > h1 { margin-bottom: 18px; }
 .container-fluid > h1 + .lede { margin: -8px 0 20px; }
+.datasource-help { max-width: 74ch; margin: -6px 0 18px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
 .container-fluid > form:not(.row):not(.d-flex) { max-width: 1040px; }
 .container-fluid > .card { margin-bottom: 18px; }
 
@@ -509,7 +532,7 @@ button:disabled, .btn:disabled, .btn.disabled {
 .btn-outline-light:hover { color: var(--text); background: var(--panel-3); }
 .btn-dark { color: var(--text); background: #0d1a14; border-color: var(--line); }
 
-.btn-sm { min-height: 30px; padding: 4px 9px; font-size: .76rem; border-radius: 7px; }
+.btn-sm { min-height: 34px; padding: 5px 10px; font-size: .78rem; border-radius: 7px; }
 .btn-lg { min-height: 48px; padding: 12px 22px; font-size: .95rem; }
 .btn-close { min-width: 32px; min-height: 32px; padding: 0; }
 
@@ -557,9 +580,9 @@ textarea { min-height: 92px; resize: vertical; }
 input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-allowed; }
 
 input[type='checkbox'], input[type='radio'] {
-  width: 18px;
-  height: 18px;
-  min-height: 18px;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
   padding: 0;
   accent-color: var(--green);
   cursor: pointer;
@@ -598,9 +621,9 @@ label, .form-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 26px;
+  min-height: 32px;
 }
-.form-check-input { width: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; }
+.form-check-input { width: 24px; min-height: 24px; flex: 0 0 24px; margin: 0; }
 .form-check-label { margin: 0; color: var(--text); font-size: .86rem; font-weight: 500; cursor: pointer; }
 .form-check-inline { display: inline-flex; margin-right: 14px; }
 
@@ -692,8 +715,9 @@ legend { padding: 0 6px; color: var(--muted); font: 600 10px var(--mono); letter
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 0;
-  padding: 0;
+  min-width: 28px;
+  min-height: 32px;
+  padding: 4px 2px;
   border: 0;
   border-radius: 0;
   color: inherit;
@@ -727,7 +751,7 @@ legend { padding: 0 6px; color: var(--muted); font: 600 10px var(--mono); letter
   word-break: break-all;
 }
 .secret-masked [data-secret] code { filter: blur(5px); }
-.copy-btn { min-height: 28px; margin-left: 6px; padding: 3px 8px; font-size: .7rem; vertical-align: middle; }
+.copy-btn { min-height: 32px; margin-left: 6px; padding: 4px 9px; font-size: .72rem; vertical-align: middle; }
 .copy-btn.copied { border-color: var(--green); color: #0c1603; background: var(--green); }
 
 #devices-table th, #devices-table td { padding-right: 9px; padding-left: 9px; }

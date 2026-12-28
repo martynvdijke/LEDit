@@ -14,40 +14,34 @@ import '../widgets/message_banner.dart';
 import '../widgets/picker_sheet.dart';
 
 /// Enabled playlists offered by the device screen's playlist picker.
-final playlistOptionsProvider = FutureProvider<List<PickerOption>>(
-  (ref) async {
-    final playlists = await ref.watch(playlistsProvider.future);
-    return [
-      for (final playlist in playlists.where((p) => p.enabled))
-        PickerOption(
-          label: playlist.name,
-          subtitle:
-              '${playlist.itemCount} item${playlist.itemCount == 1 ? '' : 's'}',
-          target: playlist.selectTarget,
-        ),
-    ];
-  },
-  retry: noAutoRetry,
-);
+final playlistOptionsProvider = FutureProvider<List<PickerOption>>((ref) async {
+  final playlists = await ref.watch(playlistsProvider.future);
+  return [
+    for (final playlist in playlists.where((p) => p.enabled))
+      PickerOption(
+        label: playlist.name,
+        subtitle:
+            '${playlist.itemCount} item${playlist.itemCount == 1 ? '' : 's'}',
+        target: playlist.selectTarget,
+      ),
+  ];
+}, retry: noAutoRetry);
 
 /// Enabled scenes offered by the device screen's scene picker.
-final sceneOptionsProvider = FutureProvider<List<PickerOption>>(
-  (ref) async {
-    final scenes = await ref.watch(scenesProvider.future);
-    return [
-      for (final scene in scenes.where((s) => s.enabled))
-        PickerOption(
-          label: scene.name,
-          subtitle: scene.ttlSeconds == null
-              ? 'Until replaced'
-              : 'Runs for ${scene.ttlSeconds}s',
-          target: scene.selectTarget,
-          selected: scene.active,
-        ),
-    ];
-  },
-  retry: noAutoRetry,
-);
+final sceneOptionsProvider = FutureProvider<List<PickerOption>>((ref) async {
+  final scenes = await ref.watch(scenesProvider.future);
+  return [
+    for (final scene in scenes.where((s) => s.enabled))
+      PickerOption(
+        label: scene.name,
+        subtitle: scene.ttlSeconds == null
+            ? 'Until replaced'
+            : 'Runs for ${scene.ttlSeconds}s',
+        target: scene.selectTarget,
+        selected: scene.active,
+      ),
+  ];
+}, retry: noAutoRetry);
 
 /// Single-device control surface: live preview, brightness, playlist/scene
 /// switching and the priority message composer.
@@ -85,6 +79,20 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
     super.dispose();
   }
 
+  /// The newest server copy of this device, falling back to the route argument
+  /// while the provider reloads.
+  Device _currentDevice() {
+    return ref
+            .read(devicesProvider)
+            .value
+            ?.where((d) => d.id == widget.device.id)
+            .firstOrNull ??
+        widget.device;
+  }
+
+  bool _isOnline(Device device) =>
+      LivenessStatus.ofDevice(device, LeditColors.of(context)).online;
+
   void _onBrightnessChanged(double value) {
     setState(() => _brightness = value.round());
     _debounce?.cancel();
@@ -98,7 +106,15 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
     if (api == null) return;
     try {
       await api.setBrightness(widget.device.id, target);
-      if (mounted) setState(() => _confirmedBrightness = target);
+      if (mounted) {
+        setState(() => _confirmedBrightness = target);
+        final device = _currentDevice();
+        if (!_isOnline(device)) {
+          _snack(
+            'Brightness saved for ${device.name} — applies when it reconnects.',
+          );
+        }
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _brightness = previous);
@@ -123,13 +139,18 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
     }
   }
 
-  Future<void> _select(String target, String label, String deviceName) async {
+  Future<void> _select(String target, String label, Device device) async {
     final api = ref.read(apiProvider);
     if (api == null) return;
+    final wasOnline = _isOnline(_currentDevice());
     try {
       await api.select(widget.device.id, target);
       await refreshServerState(ref);
-      _snack('$label is now showing on $deviceName.');
+      _snack(
+        wasOnline
+            ? '$label is now showing on ${device.name}.'
+            : '$label saved for ${device.name} — applies when it reconnects.',
+      );
     } catch (error) {
       _snack(friendlyError(error));
     }
@@ -174,7 +195,7 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
     );
     if (chosen == null || !mounted) return;
     setState(() => _selectingKind = 'playlist');
-    await _select(chosen.target, chosen.label, device.name);
+    await _select(chosen.target, chosen.label, device);
     if (mounted) setState(() => _selectingKind = null);
   }
 
@@ -186,16 +207,26 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
       provider: sceneOptionsProvider,
       loadingLabel: 'Loading scenes…',
       emptyTitle: 'No scenes configured',
-      emptyHint: 'Create a scene on the LEDit web dashboard, then pick it here.',
+      emptyHint:
+          'Create a scene on the LEDit web dashboard, then pick it here.',
       icon: Icons.theater_comedy_outlined,
     );
     if (chosen == null || !mounted) return;
     setState(() => _selectingKind = 'scene');
-    await _select(chosen.target, chosen.label, device.name);
+    await _select(chosen.target, chosen.label, device);
     if (mounted) setState(() => _selectingKind = null);
   }
 
   Future<void> _openComposer(Device device) async {
+    // The server silently drops device messages when no in-process feed exists
+    // for the matrix (`ApplyDeviceMessageTTL`), so only offer the composer while
+    // `device.live` says one is available.
+    if (!device.live) {
+      _snack(
+        'Priority messages need a live connection. This matrix is offline.',
+      );
+      return;
+    }
     var sent = false;
     await showModalBottomSheet<void>(
       context: context,
@@ -208,7 +239,13 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
         device: device,
         onSent: (message) {
           sent = true;
-          _snack(message);
+          if (!mounted) return;
+          final offline = !_isOnline(_currentDevice());
+          _snack(
+            offline && message.startsWith('Message sent')
+                ? 'Message queued for ${device.name} — delivered when it reconnects.'
+                : message,
+          );
         },
       ),
     );
@@ -221,7 +258,8 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final device = ref
+    final device =
+        ref
             .watch(devicesProvider)
             .value
             ?.where((d) => d.id == widget.device.id)
@@ -241,18 +279,46 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
         ? formatPreviewSource(preview!.source)
         : rawSource;
     final liveness = LivenessStatus.ofDevice(device, LeditColors.of(context));
+    final online = liveness.online;
+    final messagesAvailable = device.live;
+    final largeText = isLargeTextScale(context);
+    final textScale = MediaQuery.textScalerOf(context)
+        .scale(1.0)
+        .clamp(1.0, 2.0);
+    final toolbarHeight = 56.0 + (textScale - 1.0) * 56.0;
+    final playlistButton = FilledButton.tonalIcon(
+      onPressed: busySelect ? null : () => _openPlaylistPicker(device),
+      icon: _selectingKind == 'playlist'
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.queue_music),
+      label: const Text('Playlist'),
+    );
+    final sceneButton = FilledButton.tonalIcon(
+      onPressed: busySelect ? null : () => _openScenePicker(device),
+      icon: _selectingKind == 'scene'
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.theater_comedy_outlined),
+      label: const Text('Scene'),
+    );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          device.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        toolbarHeight: toolbarHeight,
+        title: Text(device.name, maxLines: 2),
         actions: [
           IconButton(
-            tooltip: 'Compose priority message',
-            onPressed: () => _openComposer(device),
+            tooltip: messagesAvailable
+                ? 'Compose priority message'
+                : 'Priority messages need a live connection',
+            onPressed: messagesAvailable ? () => _openComposer(device) : null,
             icon: const Icon(Icons.campaign_outlined),
           ),
         ],
@@ -281,8 +347,7 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                                 width: device.width,
                                 height: device.height,
                                 png: preview?.png,
-                                notification:
-                                    preview?.isNotification == true
+                                notification: preview?.isNotification == true
                                     ? preview?.notificationText
                                     : null,
                                 status: liveness.state == LivenessState.online
@@ -294,77 +359,59 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               LivenessChip(device: device),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.input_rounded,
+                                      size: 13,
+                                      color: scheme.onSurfaceVariant,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: scheme.surfaceContainerHigh,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: scheme.outlineVariant,
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        source,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                            ),
                                       ),
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.input_rounded,
-                                          size: 13,
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Flexible(
-                                          child: MediaQuery.withClampedTextScaling(
-                                            maxScaleFactor: 1.3,
-                                            child: Text(
-                                              source,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.labelMedium
-                                                  ?.copyWith(
-                                                    color:
-                                                        scheme.onSurfaceVariant,
-                                                  ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                          if (!liveness.online) ...[
+                          if (!online) ...[
                             const SizedBox(height: LeditSpace.sm),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.info_outline,
-                                  size: 15,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    'Changes are saved and applied when this '
-                                    'matrix reconnects.',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            _ReconnectNote(
+                              canReceiveMessages: messagesAvailable,
+                            ),
+                          ] else if (!messagesAvailable) ...[
+                            const SizedBox(height: LeditSpace.sm),
+                            const _ControlHint(
+                              icon: Icons.info_outline,
+                              text:
+                                  'Priority messages need a live connection '
+                                  'and are unavailable right now.',
                             ),
                           ],
                           const SizedBox(height: LeditSpace.lg),
@@ -429,7 +476,8 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                                   children: [
                                     for (final preset in _presets)
                                       Semantics(
-                                        label: 'Set brightness to $preset percent',
+                                        label:
+                                            'Set brightness to $preset percent',
                                         selected: _brightness == preset,
                                         button: true,
                                         child: ExcludeSemantics(
@@ -443,6 +491,15 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                                       ),
                                   ],
                                 ),
+                                if (!online) ...[
+                                  const SizedBox(height: 10),
+                                  const _ControlHint(
+                                    icon: Icons.cloud_done_outlined,
+                                    text:
+                                        'Saved on the server; applies when this '
+                                        'matrix reconnects.',
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -452,43 +509,30 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                             title: 'Content',
                             subtitle:
                                 'Shows: ${formatDeviceBinding(device, scenes: scenes)}',
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Expanded(
-                                  child: FilledButton.tonalIcon(
-                                    onPressed: busySelect
-                                        ? null
-                                        : () => _openPlaylistPicker(device),
-                                    icon: _selectingKind == 'playlist'
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(Icons.queue_music),
-                                    label: const Text('Playlist'),
+                                if (largeText) ...[
+                                  playlistButton,
+                                  const SizedBox(height: 10),
+                                  sceneButton,
+                                ] else
+                                  Row(
+                                    children: [
+                                      Expanded(child: playlistButton),
+                                      const SizedBox(width: 10),
+                                      Expanded(child: sceneButton),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: FilledButton.tonalIcon(
-                                    onPressed: busySelect
-                                        ? null
-                                        : () => _openScenePicker(device),
-                                    icon: _selectingKind == 'scene'
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(Icons.theater_comedy_outlined),
-                                    label: const Text('Scene'),
+                                if (!online) ...[
+                                  const SizedBox(height: 10),
+                                  const _ControlHint(
+                                    icon: Icons.cloud_done_outlined,
+                                    text:
+                                        'Selection is saved on the server; '
+                                        'applies when this matrix reconnects.',
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                           ),
@@ -497,54 +541,68 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                             icon: Icons.tune_rounded,
                             title: 'Wall feed',
                             subtitle: 'Controls all matrices',
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                FilledButton.tonalIcon(
-                                  onPressed: busyTransport
-                                      ? null
-                                      : () => _transport(
-                                          paused ? 'resume' : 'pause',
-                                          (api) => paused
-                                              ? api.feedResume()
-                                              : api.feedPause(),
-                                        ),
-                                  icon:
-                                      _transportPending ==
-                                          (paused ? 'resume' : 'pause')
-                                      ? const SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : Icon(
-                                          paused
-                                              ? Icons.play_arrow
-                                              : Icons.pause,
-                                        ),
-                                  label: Text(paused ? 'Resume' : 'Pause'),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    FilledButton.tonalIcon(
+                                      onPressed: busyTransport
+                                          ? null
+                                          : () => _transport(
+                                              paused ? 'resume' : 'pause',
+                                              (api) => paused
+                                                  ? api.feedResume()
+                                                  : api.feedPause(),
+                                            ),
+                                      icon:
+                                          _transportPending ==
+                                              (paused ? 'resume' : 'pause')
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : Icon(
+                                              paused
+                                                  ? Icons.play_arrow
+                                                  : Icons.pause,
+                                            ),
+                                      label: Text(paused ? 'Resume' : 'Pause'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: busyTransport
+                                          ? null
+                                          : () => _transport(
+                                              'next',
+                                              (api) => api.feedNext(),
+                                            ),
+                                      icon: _transportPending == 'next'
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(Icons.skip_next),
+                                      label: const Text('Next'),
+                                    ),
+                                  ],
                                 ),
-                                OutlinedButton.icon(
-                                  onPressed: busyTransport
-                                      ? null
-                                      : () => _transport(
-                                          'next',
-                                          (api) => api.feedNext(),
-                                        ),
-                                  icon: _transportPending == 'next'
-                                      ? const SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(Icons.skip_next),
-                                  label: const Text('Next'),
-                                ),
+                                if (!online) ...[
+                                  const SizedBox(height: 10),
+                                  const _ControlHint(
+                                    icon: Icons.public_rounded,
+                                    text:
+                                        'Wall-wide controls stay available '
+                                        'while this matrix is offline.',
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -601,8 +659,6 @@ class _ControlCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitle!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -610,6 +666,82 @@ class _ControlCard extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact status row shown while a matrix is stale or offline.
+class _ReconnectNote extends StatelessWidget {
+  const _ReconnectNote({required this.canReceiveMessages});
+
+  final bool canReceiveMessages;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final message = canReceiveMessages
+        ? 'Changes are saved and applied when this matrix reconnects. '
+              'Priority messages are queued for the chosen duration.'
+        : 'Changes are saved and applied when this matrix reconnects. '
+              'Priority messages need a live connection and are unavailable '
+              'until it reconnects.';
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: message,
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, size: 15, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Per-control note under saved controls when a matrix is offline.
+class _ControlHint extends StatelessWidget {
+  const _ControlHint({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      container: true,
+      label: text,
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                text,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           ],
         ),
       ),
