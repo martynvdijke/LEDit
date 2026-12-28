@@ -1,3 +1,10 @@
+## [1.67.1](https://github.com/martynvdijke/LEDit/compare/v1.67.0...v1.67.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ux:** improve web, Android and Pi client UX ([fca6d49](https://github.com/martynvdijke/LEDit/commit/fca6d496965337a52e03f1d26f5ec2cdb548b049))
+
 # [1.67.0](https://github.com/martynvdijke/LEDit/compare/v1.66.4...v1.67.0) (2026-12-28)
 
 
