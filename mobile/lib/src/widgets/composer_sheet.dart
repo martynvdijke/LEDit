@@ -74,7 +74,13 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
   }
 
   void _onTextChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      // A validation error is stale as soon as the composer has valid input.
+      if (_error != null && (_text.text.trim().isNotEmpty || _image != null)) {
+        _error = null;
+      }
+    });
   }
 
   bool get _dirty => _text.text.trim().isNotEmpty || _image != null;
@@ -353,7 +359,10 @@ class _ComposerSheetState extends ConsumerState<ComposerSheet> {
                           tooltip: 'Remove image',
                           onPressed: _busy
                               ? null
-                              : () => setState(() => _image = null),
+                              : () => setState(() {
+                                  _image = null;
+                                  _error = null;
+                                }),
                           icon: const Icon(Icons.close, size: 20),
                         ),
                       ],

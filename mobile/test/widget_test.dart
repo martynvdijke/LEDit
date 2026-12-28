@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Server URL'), findsOneWidget);
     expect(find.text('Authentication'), findsOneWidget);
     expect(
-      find.textContaining('Use the default instance below'),
+      find.textContaining('Use the prefilled instance above'),
       findsOneWidget,
     );
     // The hosted instance is prefilled so logging in is the primary path.
@@ -236,6 +236,24 @@ void main() {
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('API token'), findsNothing);
+  });
+
+  testWidgets('onboarding auth choices use accurate labels and hide pairing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [savedServerUrlProvider.overrideWith((ref) async => null)],
+        child: const MaterialApp(home: OnboardingScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButtonFormField<AuthMode>));
+    await tester.pumpAndSettle();
+    expect(find.text('Browser session'), findsOneWidget);
+    expect(find.text('OIDC session cookie'), findsNothing);
+    expect(find.text('Pairing'), findsNothing);
   });
 
   testWidgets('matrix preview shows a placeholder until a frame arrives', (

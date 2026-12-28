@@ -1,0 +1,38 @@
+[
+  {
+    "name": "admin-effects-new",
+    "url": "/admin/effects/new",
+    "type": "js-errors",
+    "detail": "pageerror: r.map is not a function"
+  },
+  {
+    "name": "admin-mqtt",
+    "url": "/admin/mqtt",
+    "type": "overflow",
+    "detail": "2069>1440"
+  },
+  {
+    "name": "admin-telegram",
+    "url": "/admin/telegram",
+    "type": "overflow",
+    "detail": "2216>1440"
+  },
+  {
+    "name": "m-admin-playlist-1-edit",
+    "url": "/admin/playlist/1/edit",
+    "type": "mobile-overflow",
+    "detail": "980"
+  },
+  {
+    "name": "m-admin-playlist-1-edit",
+    "url": "/admin/playlist/1/edit",
+    "type": "mobile-overflow",
+    "detail": "980"
+  },
+  {
+    "name": "m-admin-device-preview",
+    "url": "/admin/device-preview",
+    "type": "mobile-overflow",
+    "detail": "980"
+  }
+]

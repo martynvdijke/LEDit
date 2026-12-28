@@ -58,7 +58,7 @@ class TestClient(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def frames(self):
-        return sorted(f for f in os.listdir(self.tmp) if f.endswith(".png"))
+        return sorted(f for f in os.listdir(self.tmp) if f.startswith("frame_") and f.endswith(".png"))
 
     def test_render_image_writes_frame(self):
         self.client.render_image(tiny_png_b64())

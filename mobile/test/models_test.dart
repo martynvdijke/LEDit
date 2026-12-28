@@ -60,8 +60,74 @@ void main() {
   test('AuthMode.fromName falls back to apiToken', () {
     expect(AuthMode.fromName('password'), AuthMode.password);
     expect(AuthMode.fromName('oidcCookie'), AuthMode.oidcCookie);
+    expect(AuthMode.fromName('pairing'), AuthMode.pairing);
     expect(AuthMode.fromName('nonsense'), AuthMode.apiToken);
     expect(AuthMode.fromName(null), AuthMode.apiToken);
+  });
+
+  test('AuthMode session labels are accurate for pairing and password', () {
+    expect(AuthMode.pairing.label, 'Pairing');
+    expect(AuthMode.pairing.sessionLabel, 'Pairing');
+    expect(AuthMode.password.label, 'Username & password');
+    expect(AuthMode.password.sessionLabel, 'Password');
+    expect(AuthMode.oidcCookie.label, 'Browser session');
+    expect(AuthMode.oidcCookie.sessionLabel, 'Browser session');
+    expect(AuthMode.loginChoices, isNot(contains(AuthMode.pairing)));
+    expect(AuthMode.loginChoices, hasLength(4));
+  });
+
+  group('formatPreviewSource', () {
+    test('humanizes API prefixes and keeps plain source names', () {
+      expect(formatPreviewSource('playlist:Evening Warm'), 'Playlist · Evening Warm');
+      expect(formatPreviewSource('scene:Movie Night'), 'Scene · Movie Night');
+      expect(formatPreviewSource('source:image:12'), 'Image');
+      expect(formatPreviewSource('playlist'), 'Playlist');
+      expect(formatPreviewSource('NOTIFICATION'), 'Notification');
+      expect(formatPreviewSource('scheduler'), 'Scheduled playlist');
+      expect(formatPreviewSource('rotation'), 'Rotation');
+      expect(formatPreviewSource('CLOCK:1'), 'CLOCK:1');
+      expect(formatPreviewSource('  '), '');
+    });
+  });
+
+  group('formatDeviceBinding', () {
+    Device device(String mode, {String playlistName = ''}) => Device(
+      id: 1,
+      name: 'Panel',
+      enabled: true,
+      width: 64,
+      height: 32,
+      liveness: 'alive',
+      online: true,
+      live: false,
+      brightness: 100,
+      contentMode: mode,
+      playlistName: playlistName,
+    );
+
+    const activeScene = SceneInfo(
+      id: 2,
+      name: 'Movie Night',
+      enabled: true,
+      active: true,
+      ttlSeconds: 300,
+    );
+
+    test('formats playlist, scene, image and rotation bindings', () {
+      expect(
+        formatDeviceBinding(device('playlist', playlistName: 'Evening Warm')),
+        'Playlist · Evening Warm',
+      );
+      expect(formatDeviceBinding(device('playlist')), 'Playlist');
+      expect(formatDeviceBinding(device('scheduled')), 'Scheduled playlist');
+      expect(
+        formatDeviceBinding(device('scene'), scenes: const [activeScene]),
+        'Scene · Movie Night',
+      );
+      expect(formatDeviceBinding(device('scene')), 'Scene');
+      expect(formatDeviceBinding(device('image')), 'Image');
+      expect(formatDeviceBinding(device('')), 'Rotation');
+    });
   });
 
   group('Device.fromJson', () {

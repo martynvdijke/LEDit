@@ -177,12 +177,23 @@ def stop_advertising(adv):
 
 # -- provisioning ---------------------------------------------------------
 
-def provision(server_url: str, fingerprint_value: str, nonce: str, interval: float = 2.0, timeout: float = 300) -> str | None:
+def provision(
+    server_url: str,
+    fingerprint_value: str,
+    nonce: str,
+    interval: float = 2.0,
+    timeout: float = 300,
+    progress_interval: float = 15.0,
+) -> str | None:
     """Poll provisioning endpoint until token returned or timeout.
 
-    Returns token string or None on timeout.
+    Logs a periodic status line while waiting. Returns token string or None
+    on timeout.
     """
-    deadline = time.time() + timeout
+    started = time.time()
+    deadline = started + timeout
+    last_progress = started
+    attempts = 0
     base = server_url.rstrip("/")
     # server_url may be ws://... convert to http
     if base.startswith("ws://"):
@@ -190,6 +201,7 @@ def provision(server_url: str, fingerprint_value: str, nonce: str, interval: flo
     elif base.startswith("wss://"):
         base = "https://" + base[len("wss://"):]
     while time.time() < deadline:
+        attempts += 1
         url = "%s/api/device/provision?fingerprint=%s&nonce=%s" % (
             base, urllib.parse.quote(fingerprint_value), urllib.parse.quote(nonce)
         )
@@ -220,6 +232,14 @@ def provision(server_url: str, fingerprint_value: str, nonce: str, interval: flo
             pass
         except Exception:
             pass
+        now = time.time()
+        if progress_interval and now - last_progress >= progress_interval:
+            last_progress = now
+            logger.info(
+                "still waiting for enrollment in Admin → Discovery (%ds elapsed, %d polls)",
+                int(now - started),
+                attempts,
+            )
         # wait interval but respect deadline
         remaining = deadline - time.time()
         if remaining <= 0:

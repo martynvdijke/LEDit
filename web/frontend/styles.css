@@ -804,6 +804,7 @@ legend { padding: 0 6px; color: var(--muted); font: 600 10px var(--mono); letter
 
 .alert {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -817,6 +818,8 @@ legend { padding: 0 6px; color: var(--muted); font: 600 10px var(--mono); letter
   font-size: .87rem;
 }
 .alert > span { flex: 1 1 auto; min-width: 0; }
+.alert > * { min-width: 0; }
+.alert code { overflow-wrap: anywhere; word-break: break-word; }
 .alert-danger { border-color: #4a2320; border-left-color: var(--red); color: #ffc9c4; background: rgba(46, 19, 17, .72); }
 .alert-warning { border-color: #54400f; border-left-color: var(--amber); color: #ffe2a8; background: rgba(48, 36, 9, .62); }
 .alert-info { border-color: #1f4650; border-left-color: var(--cyan); color: #c8f5ff; background: rgba(10, 37, 44, .62); }

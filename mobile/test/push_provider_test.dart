@@ -63,9 +63,10 @@ class _MemoryChoiceStore implements PushChoiceStore {
 class _FakePushApi implements PushApi {
   final List<String> registered = [];
   final List<String> unregistered = [];
+  PushConfig config = _usableConfig;
 
   @override
-  Future<PushConfig> pushConfig() async => _usableConfig;
+  Future<PushConfig> pushConfig() async => config;
 
   @override
   Future<void> registerDevice({
@@ -213,4 +214,41 @@ void main() {
       expect(choiceStore.value, 'true');
     },
   );
+
+  test('notification availability refreshes when server config changes', () async {
+    final sessionStore = _MemorySessionStore()..saved = _session;
+    final choiceStore = _MemoryChoiceStore('true');
+    final api = _FakePushApi();
+    final gateway = _FakeGateway()..initialized = true;
+    final push = PushService(api, choiceStore: choiceStore, gateway: gateway);
+    final container = ProviderContainer(
+      overrides: [
+        sessionStoreProvider.overrideWithValue(sessionStore),
+        pushServiceProvider.overrideWithValue(push),
+      ],
+    );
+    final subscription = container.listen(
+      notificationControllerProvider,
+      (_, _) {},
+    );
+    addTearDown(() async {
+      subscription.close();
+      container.dispose();
+      push.dispose();
+      await gateway.close();
+    });
+
+    await container.read(sessionControllerProvider.future);
+    for (var i = 0; i < 50; i++) {
+      if (container.read(notificationControllerProvider).available) break;
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(container.read(notificationControllerProvider).available, isTrue);
+
+    api.config = const PushConfig(enabled: false);
+    await container.read(notificationControllerProvider.notifier).refresh();
+    final state = container.read(notificationControllerProvider);
+    expect(state.available, isFalse);
+    expect(state.enabled, isFalse);
+  });
 }

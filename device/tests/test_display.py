@@ -12,10 +12,11 @@ def test_file_display_writes_png_and_increments(tmp_path):
     fd.show(img)
     fd.show(img)
     assert fd.counter == 2
-    files = sorted(f for f in os.listdir(tmp_path) if f.endswith(".png"))
+    files = sorted(f for f in os.listdir(tmp_path) if f.startswith("frame_") and f.endswith(".png"))
     assert len(files) == 2
     assert files[0] == "frame_000001.png"
     assert files[1] == "frame_000002.png"
+    assert os.path.exists(os.path.join(tmp_path, "latest.png"))
     # files exist and are valid PNGs
     for f in files:
         im = Image.open(os.path.join(tmp_path, f))
@@ -28,10 +29,13 @@ def test_file_display_respects_dims(tmp_path):
     assert fd.height == 48
     img = Image.new("RGB", (32, 48), "blue")
     fd.show(img)
-    files = os.listdir(tmp_path)
+    files = sorted(f for f in os.listdir(tmp_path) if f.startswith("frame_"))
     assert len(files) == 1
+    assert os.path.exists(os.path.join(tmp_path, "latest.png"))
     im = Image.open(os.path.join(tmp_path, files[0]))
     assert im.size == (32, 48)
+    im_latest = Image.open(os.path.join(tmp_path, "latest.png"))
+    assert im_latest.size == (32, 48)
 
 
 def test_matrix_display_options_wired(monkeypatch):
@@ -147,4 +151,3 @@ def test_file_display_set_brightness_is_noop(tmp_path):
     fd = FileDisplay(str(tmp_path), 8, 8)
     # Base no-op keeps FileDisplay usable when the client applies hints.
     fd.set_brightness(20)
-

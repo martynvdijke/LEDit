@@ -10,6 +10,10 @@ from PIL import Image
 from ledit_device.display import FileDisplay
 
 
+def frame_files(tmp_path):
+    return sorted(p for p in tmp_path.glob("frame_*.png"))
+
+
 def tiny_png_b64(width=8, height=8, color=(255, 0, 0)):
     img = Image.new("RGB", (width, height), color)
     buf = io.BytesIO()
@@ -113,7 +117,7 @@ def test_render_image_resize(tmp_path):
     client = _make_client_with_fake_telemetry(tmp_path, 64, 64)
     try:
         client.render_image(tiny_png_b64(8, 8))
-        files = list(tmp_path.glob("*.png"))
+        files = frame_files(tmp_path)
         assert len(files) == 1
         img = Image.open(files[0])
         assert img.size == (64, 64)
@@ -127,7 +131,7 @@ def test_render_text_title_wrapping(tmp_path):
     client = _make_client_with_fake_telemetry(tmp_path, 64, 32)
     try:
         client.render_text("Title", "Line1\nLine2\nLine3")
-        files = list(tmp_path.glob("*.png"))
+        files = frame_files(tmp_path)
         assert len(files) == 1
         img = Image.open(files[0])
         assert img.size == (64, 32)
@@ -142,7 +146,7 @@ def test_on_message_image_branch_with_spans(tmp_path):
     try:
         msg = json.dumps({"format": "PNG", "image": tiny_png_b64(), "source": "X"})
         client.on_message(None, msg)
-        assert len(list(tmp_path.glob("*.png"))) == 1
+        assert len(frame_files(tmp_path)) == 1
         span_names = [s.name for s in client._fake_telemetry.tracer.spans]
         assert "device.message.received" in span_names
         assert "device.render.image" in span_names
@@ -155,7 +159,7 @@ def test_on_message_text_branch_with_spans(tmp_path):
     try:
         msg = json.dumps({"title": "Hi", "message": "There"})
         client.on_message(None, msg)
-        assert len(list(tmp_path.glob("*.png"))) == 1
+        assert len(frame_files(tmp_path)) == 1
         span_names = [s.name for s in client._fake_telemetry.tracer.spans]
         assert "device.message.received" in span_names
         assert "device.render.text" in span_names
@@ -167,7 +171,7 @@ def test_on_message_invalid_json(tmp_path, caplog):
     client = _make_client_with_fake_telemetry(tmp_path)
     try:
         client.on_message(None, "not json {")
-        assert len(list(tmp_path.glob("*.png"))) == 0
+        assert len(frame_files(tmp_path)) == 0
         # spans: only outer received, no render span
         span_names = [s.name for s in client._fake_telemetry.tracer.spans]
         assert "device.message.received" in span_names
@@ -198,7 +202,7 @@ def test_on_close_no_exception(tmp_path):
     try:
         client.on_close(None)
         # no counter increment for close, just log
-        assert len(list(tmp_path.glob("*.png"))) == 0
+        assert len(frame_files(tmp_path)) == 0
     finally:
         _stop_fake(client)
 
@@ -230,10 +234,74 @@ def test_disabled_telemetry_render_path(tmp_path):
         client.on_message(None, json.dumps({"format": "PNG", "image": tiny_png_b64()}))
         # invalid json safe
         client.on_message(None, "not json {")
-        assert len(list(tmp_path.glob("*.png"))) == 1
+        assert len(frame_files(tmp_path)) == 1
         # on_error/on_reconnect still work (noop counters but no crash)
         client.on_error(None, "boom")
         client.on_reconnect()
-        assert len(list(tmp_path.glob("*.png"))) == 1
+        assert len(frame_files(tmp_path)) == 1
     finally:
         set_telemetry(Telemetry())
+
+
+def test_on_reconnect_accepts_ws_argument_and_logs(tmp_path, caplog):
+    import logging
+    client = _make_client_with_fake_telemetry(tmp_path)
+    try:
+        with caplog.at_level(logging.INFO, logger="ledit_device"):
+            client.on_reconnect(object())
+        counter = client._fake_telemetry.meter.counters["device.reconnects_total"]
+        assert counter.calls == [(1, {})]
+        assert "reconnected" in caplog.text
+    finally:
+        _stop_fake(client)
+
+
+def test_on_error_auth_401_actionable_and_dedup(tmp_path, caplog):
+    import logging
+    client = _make_client_with_fake_telemetry(tmp_path)
+    try:
+        detail = "Handshake status 401 Unauthorized -+-+- {server: nginx} -+-+- b'{\"error\":\"invalid token\"}'"
+        with caplog.at_level(logging.INFO, logger="ledit_device"):
+            client.on_error(None, detail)
+            client.on_error(None, detail)
+        assert "Admin → Devices" in caplog.text
+        assert "Admin → Discovery" in caplog.text
+        assert caplog.text.count("device token rejected") == 1
+        assert "Handshake status 401" not in caplog.text
+        counter = client._fake_telemetry.meter.counters["device.connection_errors_total"]
+        assert len(counter.calls) == 2
+    finally:
+        _stop_fake(client)
+
+
+def test_on_error_reconnect_state_deduplicated(tmp_path, caplog):
+    import logging
+    client = _make_client_with_fake_telemetry(tmp_path)
+    try:
+        with caplog.at_level(logging.INFO, logger="ledit_device"):
+            client.on_error(None, "boom one")
+            client.on_error(None, "boom two")
+            client.on_close(None)
+            assert caplog.text.count("connection lost") == 1
+            client.on_reconnect(None)
+            client.on_error(None, "boom three")
+            assert caplog.text.count("connection lost") == 2
+    finally:
+        _stop_fake(client)
+
+
+def test_render_image_resolution_mismatch_warns_once(tmp_path, caplog):
+    import logging
+    client = _make_client_with_fake_telemetry(tmp_path, 64, 64)
+    try:
+        with caplog.at_level(logging.WARNING, logger="ledit_device"):
+            client.render_image(tiny_png_b64(128, 32))
+            client.render_image(tiny_png_b64(128, 32))
+        assert caplog.text.count("received 128x32 frame") == 1
+        assert "64x64" in caplog.text
+        assert "LEDIT_COLS=128" in caplog.text
+        assert "LEDIT_ROWS=32" in caplog.text
+        img = Image.open(frame_files(tmp_path)[0])
+        assert img.size == (64, 64)
+    finally:
+        _stop_fake(client)

@@ -108,23 +108,29 @@
 
     function addCondition(group, cond){
         cond = cond || {};
+        var groupIndex = Array.prototype.indexOf.call(groupsEl.querySelectorAll('.trigger-group'), group) + 1;
+        var rowIndex = group.querySelectorAll('.condition-row').length + 1;
+        var prefix = 'Group ' + groupIndex + ' condition ' + rowIndex;
         var row = document.createElement('div');
         row.className = 'd-flex gap-2 align-items-center flex-wrap mb-2 condition-row';
         var entity = document.createElement('input');
         entity.type = 'text';
         entity.className = 'form-control cond-entity';
         entity.setAttribute('list','entity-list');
+        entity.setAttribute('aria-label', prefix + ' entity');
         entity.placeholder = 'entity_id (e.g. sensor.temp)';
         entity.style.maxWidth = '260px';
         entity.value = cond.entity_id || '';
         var op = document.createElement('select');
         op.className = 'form-select cond-op';
         op.style.width = 'auto';
+        op.setAttribute('aria-label', prefix + ' operator');
         OPS.forEach(function(v){ op.appendChild(makeOpt(v, v)); });
         if(cond.operator) op.value = cond.operator;
         var val = document.createElement('input');
         val.type = 'text';
         val.className = 'form-control cond-value';
+        val.setAttribute('aria-label', prefix + ' value');
         val.placeholder = 'value';
         val.style.maxWidth = '200px';
         val.value = (cond.value === undefined || cond.value === null) ? '' : String(cond.value);
@@ -132,6 +138,7 @@
         rm.type = 'button';
         rm.className = 'btn btn-sm btn-outline-danger';
         rm.textContent = 'Remove';
+        rm.setAttribute('aria-label', 'Remove ' + prefix.toLowerCase());
         rm.addEventListener('click', function(){ row.remove(); });
         row.appendChild(entity); row.appendChild(op); row.appendChild(val); row.appendChild(rm);
         group.querySelector('.conditions').appendChild(row);
@@ -139,6 +146,7 @@
 
     function addGroup(grp){
         grp = grp || {};
+        var groupIndex = groupsEl.querySelectorAll('.trigger-group').length + 1;
         var card = document.createElement('div');
         card.className = 'border rounded p-2 mb-2 trigger-group';
         var head = document.createElement('div');
@@ -146,6 +154,7 @@
         var op = document.createElement('select');
         op.className = 'form-select group-op';
         op.style.width = 'auto';
+        op.setAttribute('aria-label', 'Group ' + groupIndex + ' operator');
         op.appendChild(makeOpt('all-of','all-of (every condition)'));
         op.appendChild(makeOpt('any-of','any-of (any condition)'));
         op.value = grp.op || 'all-of';
@@ -153,11 +162,13 @@
         addCond.type = 'button';
         addCond.className = 'btn btn-sm btn-outline-secondary';
         addCond.textContent = 'Add condition';
+        addCond.setAttribute('aria-label', 'Add condition to group ' + groupIndex);
         addCond.addEventListener('click', function(){ addCondition(card); });
         var rm = document.createElement('button');
         rm.type = 'button';
         rm.className = 'btn btn-sm btn-outline-danger ms-auto';
         rm.textContent = 'Remove group';
+        rm.setAttribute('aria-label', 'Remove group ' + groupIndex);
         rm.addEventListener('click', function(){ card.remove(); });
         head.appendChild(document.createTextNode('Group'));
         head.appendChild(op); head.appendChild(addCond); head.appendChild(rm);

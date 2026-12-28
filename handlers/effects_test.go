@@ -535,3 +535,23 @@ func decodedSize(t *testing.T, data []byte) (int, int) {
 	b := img.Bounds()
 	return b.Dx(), b.Dy()
 }
+
+func TestEffectEditorEmitsRawDescriptorArray(t *testing.T) {
+	srv := newEventRuleAuthTestServer(t)
+	session := loginAsAdmin(t, srv)
+	id := presetIDByName(t, srv, "Ember")
+
+	for _, path := range []string{"/admin/effects/new", fmt.Sprintf("/admin/effects/%d/edit", id)} {
+		w := getRulePage(t, srv, session, path)
+		if w.Code != http.StatusOK {
+			t.Fatalf("GET %s: expected 200, got %d body %s", path, w.Code, w.Body.String())
+		}
+		body := w.Body.String()
+		if !strings.Contains(body, "window.EFFECT_DESCRIPTORS = [") {
+			t.Fatalf("GET %s: expected raw descriptor array assignment, body did not contain it", path)
+		}
+		if strings.Contains(body, `window.EFFECT_DESCRIPTORS = "[`) {
+			t.Fatalf("GET %s: descriptor array was emitted as a quoted JSON string", path)
+		}
+	}
+}

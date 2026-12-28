@@ -1,0 +1,11 @@
+[12:10:55] connecting to ws://127.0.0.1:18082/ws/device/41ded9d680d5c57088514efb2b159718?protocol=2 (matrix 64x64)
+[12:10:55] buttons disabled: no pins configured
+[12:10:55] server protocol v2: capabilities=['brightness', 'hold', 'inputs', 'spectrum']
+[12:10:55] saved frame /tmp/opencode/pi-frames/reconnect/frame_000001.png
+[12:10:59] Connection to remote host was lost.
+[12:11:09] Client.on_reconnect() takes 1 positional argument but 2 were given
+[12:11:09] server protocol v2: capabilities=['brightness', 'hold', 'inputs', 'spectrum']
+[12:11:09] saved frame /tmp/opencode/pi-frames/reconnect/frame_000002.png
+[12:11:14] saved frame /tmp/opencode/pi-frames/reconnect/frame_000003.png
+[12:11:19] saved frame /tmp/opencode/pi-frames/reconnect/frame_000004.png
+[12:11:24] saved frame /tmp/opencode/pi-frames/reconnect/frame_000005.png

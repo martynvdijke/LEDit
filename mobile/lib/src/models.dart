@@ -129,6 +129,82 @@ class SceneInfo {
   }
 }
 
+/// Friendly label for a device's active content binding.
+///
+/// The server sends `content_mode` as an API enum (`playlist`, `scheduled`,
+/// `scene`, ...). Scenes do not carry their name on the device payload, so an
+/// optional list of scenes can resolve the active scene name.
+String formatDeviceBinding(Device device, {List<SceneInfo> scenes = const []}) {
+  final mode = device.contentMode.trim().toLowerCase();
+  switch (mode) {
+    case 'playlist':
+      final name = device.playlistName.trim();
+      return name.isEmpty ? 'Playlist' : 'Playlist · $name';
+    case 'scheduled':
+      return 'Scheduled playlist';
+    case 'scene':
+      for (final scene in scenes) {
+        if (scene.active && scene.name.trim().isNotEmpty) {
+          return 'Scene · ${scene.name.trim()}';
+        }
+      }
+      return 'Scene';
+    case 'image':
+      return 'Image';
+    case '':
+    case 'rotation':
+      return 'Rotation';
+    default:
+      return formatPreviewSource(device.contentMode);
+  }
+}
+
+/// Turns a preview/feed `source` identifier into a human label.
+///
+/// Known API prefixes (`playlist:`, `scene:`, `matrix:`, `composition:`,
+/// `source:image:`) are replaced with a friendly label; plain source names
+/// such as `Clock` or `RSS: News` are left as-is.
+String formatPreviewSource(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return '';
+  final lower = value.toLowerCase();
+  if (lower == 'notification') return 'Notification';
+  if (lower == 'incident') return 'Incident';
+  if (lower == 'scheduler') return 'Scheduled playlist';
+  if (lower == 'rotation') return 'Rotation';
+  if (lower == 'image') return 'Image';
+  final colon = value.indexOf(':');
+  if (colon <= 0) {
+    return switch (lower) {
+      'playlist' => 'Playlist',
+      'scene' => 'Scene',
+      'matrix' => 'Matrix',
+      'composition' => 'Composition',
+      'source' => 'Source',
+      _ => value,
+    };
+  }
+  final prefix = value.substring(0, colon).trim().toLowerCase();
+  final rest = value.substring(colon + 1).trim();
+  if (prefix == 'source') {
+    final nested = rest.toLowerCase();
+    if (nested == 'image' || nested.startsWith('image:')) return 'Image';
+    return rest.isEmpty ? 'Source' : rest;
+  }
+  if (prefix == 'image') {
+    return rest.isEmpty ? 'Image' : 'Image · $rest';
+  }
+  final label = switch (prefix) {
+    'playlist' => 'Playlist',
+    'scene' => 'Scene',
+    'matrix' => 'Matrix',
+    'composition' => 'Composition',
+    _ => null,
+  };
+  if (label == null) return value;
+  return rest.isEmpty ? label : '$label · $rest';
+}
+
 class ImageInfo {
   const ImageInfo({required this.id, required this.path});
 

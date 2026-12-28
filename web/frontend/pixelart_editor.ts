@@ -261,6 +261,7 @@ function renderPalette(): void {
     wrap.className = "d-flex align-items-center gap-1";
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.setAttribute("aria-label", "Select palette color " + (i + 1) + ": " + c);
     btn.className = "swatch" + (i === selectedIdx ? " active" : "") + (isSlotColor(c) ? " slot" : "") + (c === "transparent" ? " transparent" : "");
     if (!isSlotColor(c)) {
       btn.style.background = hexToRgba(c);
@@ -283,6 +284,7 @@ function renderPalette(): void {
     } else {
       const inp = document.createElement("input");
       inp.type = "color";
+      inp.setAttribute("aria-label", "Palette color " + (i + 1));
       inp.value = isValidHex(c) ? c : "#000000";
       inp.className = "form-control form-control-color palette-hex";
       inp.style.padding = "2px";
@@ -299,6 +301,7 @@ function renderPalette(): void {
       wrap.appendChild(inp);
       const hex = document.createElement("input");
       hex.type = "text";
+      hex.setAttribute("aria-label", "Palette hex " + (i + 1));
       hex.value = c;
       hex.className = "palette-hex form-control";
       hex.style.width = "78px";
@@ -323,6 +326,7 @@ function renderPalette(): void {
     del.className = "btn btn-sm btn-ghost";
     del.textContent = "×";
     del.title = "Remove color";
+    del.setAttribute("aria-label", "Remove palette color " + (i + 1));
     del.addEventListener("click", () => {
       // remap pixels that used this index -> transparent, and shift indices > i down by 1
       const removed = i;
@@ -360,6 +364,7 @@ function renderPalette(): void {
   eBtn.type = "button";
   eBtn.className = "swatch transparent" + (selectedIdx === -1 ? " active" : "");
   eBtn.title = "Transparent / eraser (-1)";
+  eBtn.setAttribute("aria-label", "Select transparent eraser");
   eBtn.addEventListener("click", () => { selectedIdx = -1; tool = "eraser"; syncToolButtons(); renderPalette(); });
   eraserWrap.appendChild(eBtn);
   const eLabel = document.createElement("span");
@@ -521,6 +526,7 @@ function renderTimeline(): void {
     dur.min = "50";
     dur.max = "10000";
     dur.step = "50";
+    dur.setAttribute("aria-label", "Frame " + (idx + 1) + " duration (ms)");
     dur.value = String(fr.duration);
     dur.className = "form-control";
     dur.style.width = "78px";
@@ -541,7 +547,7 @@ function renderTimeline(): void {
     const ctrls = document.createElement("div");
     ctrls.className = "d-flex gap-1 justify-content-center mt-1";
     const leftBtn = document.createElement("button");
-    leftBtn.type = "button"; leftBtn.className = "btn btn-sm btn-ghost"; leftBtn.textContent = "◀"; leftBtn.title = "Move left";
+    leftBtn.type = "button"; leftBtn.className = "btn btn-sm btn-ghost"; leftBtn.textContent = "◀"; leftBtn.title = "Move left"; leftBtn.setAttribute("aria-label", "Move frame " + (idx + 1) + " left");
     leftBtn.disabled = idx === 0;
     leftBtn.addEventListener("click", () => {
       if (idx === 0) return;
@@ -553,7 +559,7 @@ function renderTimeline(): void {
       renderTimeline(); drawEditor();
     });
     const rightBtn = document.createElement("button");
-    rightBtn.type = "button"; rightBtn.className = "btn btn-sm btn-ghost"; rightBtn.textContent = "▶"; rightBtn.title = "Move right";
+    rightBtn.type = "button"; rightBtn.className = "btn btn-sm btn-ghost"; rightBtn.textContent = "▶"; rightBtn.title = "Move right"; rightBtn.setAttribute("aria-label", "Move frame " + (idx + 1) + " right");
     rightBtn.disabled = idx === doc.frames.length - 1;
     rightBtn.addEventListener("click", () => {
       if (idx >= doc.frames.length - 1) return;
@@ -565,7 +571,7 @@ function renderTimeline(): void {
       renderTimeline(); drawEditor();
     });
     const delBtn = document.createElement("button");
-    delBtn.type = "button"; delBtn.className = "btn btn-sm btn-ghost"; delBtn.textContent = "✕"; delBtn.title = "Delete frame";
+    delBtn.type = "button"; delBtn.className = "btn btn-sm btn-ghost"; delBtn.textContent = "✕"; delBtn.title = "Delete frame"; delBtn.setAttribute("aria-label", "Delete frame " + (idx + 1));
     delBtn.disabled = doc.frames.length <= 1;
     delBtn.addEventListener("click", () => {
       if (doc.frames.length <= 1) return;
@@ -640,6 +646,7 @@ function renderBindingsColorSlots(): void {
     top.className = "d-flex gap-2 align-items-center mb-2";
     const slotSel = document.createElement("select");
     slotSel.className = "form-select form-select-sm";
+    slotSel.setAttribute("aria-label", "Color slot " + (idx + 1) + " slot");
     slotSel.style.maxWidth = "140px";
     const opts = slotOptions();
     if (opts.length === 0) {
@@ -666,12 +673,14 @@ function renderBindingsColorSlots(): void {
 
     const path = document.createElement("input");
     path.type = "text"; path.className = "form-control form-control-sm"; path.placeholder = "dot path e.g. main.temp";
+    path.setAttribute("aria-label", "Color slot " + (idx + 1) + " path");
     path.value = cs.path;
     path.addEventListener("input", () => { cs.path = path.value; });
     top.appendChild(path);
 
     const del = document.createElement("button");
     del.type = "button"; del.className = "btn btn-sm btn-ghost"; del.textContent = "✕";
+    del.setAttribute("aria-label", "Remove color slot " + (idx + 1));
     del.addEventListener("click", () => { bindings.colorSlots.splice(idx, 1); renderBindingsColorSlots(); });
     top.appendChild(del);
     row.appendChild(top);
@@ -682,6 +691,7 @@ function renderBindingsColorSlots(): void {
       br.className = "band-row";
       const maxInp = document.createElement("input");
       maxInp.type = "number"; maxInp.step = "any"; maxInp.className = "form-control form-control-sm"; maxInp.placeholder = "max (empty=catch-all)";
+      maxInp.setAttribute("aria-label", "Color slot " + (idx + 1) + " band " + (bi + 1) + " max");
       if (b.max !== undefined) maxInp.value = String(b.max);
       maxInp.addEventListener("input", () => {
         const v = maxInp.value.trim();
@@ -690,6 +700,7 @@ function renderBindingsColorSlots(): void {
       });
       const ciInp = document.createElement("input");
       ciInp.type = "number"; ciInp.min = "0"; ciInp.max = String(Math.max(0, doc.palette.length - 1)); ciInp.className = "form-control form-control-sm"; ciInp.placeholder = "colorIndex";
+      ciInp.setAttribute("aria-label", "Color slot " + (idx + 1) + " band " + (bi + 1) + " color index");
       ciInp.value = String(b.colorIndex);
       ciInp.addEventListener("input", () => {
         const n = parseInt(ciInp.value, 10);
@@ -697,6 +708,7 @@ function renderBindingsColorSlots(): void {
       });
       const bDel = document.createElement("button");
       bDel.type = "button"; bDel.className = "btn btn-sm btn-ghost"; bDel.textContent = "×";
+      bDel.setAttribute("aria-label", "Remove color slot " + (idx + 1) + " band " + (bi + 1));
       bDel.addEventListener("click", () => { cs.bands.splice(bi, 1); renderBindingsColorSlots(); });
       br.append(maxInp, ciInp, bDel);
       bandsWrap.appendChild(br);
@@ -704,6 +716,7 @@ function renderBindingsColorSlots(): void {
     const addBand = document.createElement("button");
     addBand.type = "button"; addBand.className = "btn btn-sm btn-secondary mt-1";
     addBand.textContent = "Add band";
+    addBand.setAttribute("aria-label", "Add band to color slot " + (idx + 1));
     addBand.addEventListener("click", () => { cs.bands.push({ colorIndex: 0 }); renderBindingsColorSlots(); });
     bandsWrap.appendChild(addBand);
     row.appendChild(bandsWrap);
@@ -723,10 +736,12 @@ function renderBindingsFrameRules(): void {
     top.className = "d-flex gap-2 align-items-center flex-wrap mb-2";
     const path = document.createElement("input");
     path.type = "text"; path.className = "form-control form-control-sm"; path.placeholder = "path";
+    path.setAttribute("aria-label", "Frame rule " + (idx + 1) + " path");
     path.value = r.path; path.style.flex = "1 1 120px";
     path.addEventListener("input", () => { r.path = path.value; });
     const minInp = document.createElement("input");
     minInp.type = "number"; minInp.step = "any"; minInp.className = "form-control form-control-sm"; minInp.placeholder = "min";
+    minInp.setAttribute("aria-label", "Frame rule " + (idx + 1) + " min");
     minInp.style.width = "90px";
     if (r.min !== undefined) minInp.value = String(r.min);
     minInp.addEventListener("input", () => {
@@ -735,6 +750,7 @@ function renderBindingsFrameRules(): void {
     });
     const maxInp = document.createElement("input");
     maxInp.type = "number"; maxInp.step = "any"; maxInp.className = "form-control form-control-sm"; maxInp.placeholder = "max";
+    maxInp.setAttribute("aria-label", "Frame rule " + (idx + 1) + " max");
     maxInp.style.width = "90px";
     if (r.max !== undefined) maxInp.value = String(r.max);
     maxInp.addEventListener("input", () => {
@@ -743,6 +759,7 @@ function renderBindingsFrameRules(): void {
     });
     const fiInp = document.createElement("input");
     fiInp.type = "text"; fiInp.className = "form-control form-control-sm"; fiInp.placeholder = "frameIndices e.g. 1,2";
+    fiInp.setAttribute("aria-label", "Frame rule " + (idx + 1) + " frame indices");
     fiInp.value = r.frameIndices.join(",");
     fiInp.addEventListener("input", () => {
       const parts = fiInp.value.split(",").map(s => parseInt(s.trim(), 10)).filter(n => Number.isFinite(n));
@@ -750,6 +767,7 @@ function renderBindingsFrameRules(): void {
     });
     const del = document.createElement("button");
     del.type = "button"; del.className = "btn btn-sm btn-ghost"; del.textContent = "✕";
+    del.setAttribute("aria-label", "Remove frame rule " + (idx + 1));
     del.addEventListener("click", () => { bindings.frameRules.splice(idx, 1); renderBindingsFrameRules(); });
     top.append(path, minInp, maxInp, fiInp, del);
     row.appendChild(top);
@@ -769,15 +787,19 @@ function renderBindingsOverlays(): void {
     top.className = "d-flex gap-2 flex-wrap mb-2";
     const path = document.createElement("input");
     path.type = "text"; path.className = "form-control form-control-sm"; path.placeholder = "path";
+    path.setAttribute("aria-label", "Overlay " + (idx + 1) + " path");
     path.value = ov.path; path.addEventListener("input", () => { ov.path = path.value; });
     const xInp = document.createElement("input");
     xInp.type = "number"; xInp.className = "form-control form-control-sm"; xInp.placeholder = "x"; xInp.style.width = "70px"; xInp.value = String(ov.x);
+    xInp.setAttribute("aria-label", "Overlay " + (idx + 1) + " x");
     xInp.addEventListener("input", () => { ov.x = parseInt(xInp.value, 10) || 0; });
     const yInp = document.createElement("input");
     yInp.type = "number"; yInp.className = "form-control form-control-sm"; yInp.placeholder = "y"; yInp.style.width = "70px"; yInp.value = String(ov.y);
+    yInp.setAttribute("aria-label", "Overlay " + (idx + 1) + " y");
     yInp.addEventListener("input", () => { ov.y = parseInt(yInp.value, 10) || 0; });
     const colInp = document.createElement("input");
     colInp.type = "color"; colInp.className = "form-control form-control-color"; colInp.style.width = "44px"; colInp.value = isValidHex(ov.color) ? ov.color : "#ffffff";
+    colInp.setAttribute("aria-label", "Overlay " + (idx + 1) + " color");
     colInp.addEventListener("input", () => { ov.color = colInp.value; });
     top.append(path, xInp, yInp, colInp);
     row.appendChild(top);
@@ -785,12 +807,15 @@ function renderBindingsOverlays(): void {
     bottom.className = "d-flex gap-2";
     const fsInp = document.createElement("input");
     fsInp.type = "number"; fsInp.className = "form-control form-control-sm"; fsInp.placeholder = "fontSize"; fsInp.style.width = "90px"; fsInp.value = String(ov.fontSize || 12);
+    fsInp.setAttribute("aria-label", "Overlay " + (idx + 1) + " font size");
     fsInp.addEventListener("input", () => { ov.fontSize = Number(fsInp.value) || 12; });
     const fmtInp = document.createElement("input");
     fmtInp.type = "text"; fmtInp.className = "form-control form-control-sm"; fmtInp.placeholder = 'format e.g. %.1f°C';
+    fmtInp.setAttribute("aria-label", "Overlay " + (idx + 1) + " format");
     fmtInp.value = ov.format; fmtInp.addEventListener("input", () => { ov.format = fmtInp.value; });
     const del = document.createElement("button");
     del.type = "button"; del.className = "btn btn-sm btn-ghost"; del.textContent = "✕";
+    del.setAttribute("aria-label", "Remove overlay " + (idx + 1));
     del.addEventListener("click", () => { bindings.overlays.splice(idx, 1); renderBindingsOverlays(); });
     bottom.append(fsInp, fmtInp, del);
     row.appendChild(bottom);

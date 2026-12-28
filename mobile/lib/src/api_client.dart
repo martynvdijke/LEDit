@@ -13,14 +13,23 @@ import 'push/push_config.dart';
 /// itself is a browser redirect, so the app captures the resulting session
 /// cookie instead of driving the IdP.
 enum AuthMode {
-  oidc('Single sign-on (OIDC)'),
-  apiToken('API token'),
-  password('Username & password'),
-  oidcCookie('OIDC session cookie');
+  oidc('Single sign-on (OIDC)', 'Single sign-on (OIDC)'),
+  apiToken('API token', 'API token'),
+  password('Username & password', 'Password'),
+  oidcCookie('Browser session', 'Browser session'),
+  pairing('Pairing', 'Pairing');
 
-  const AuthMode(this.label);
+  const AuthMode(this.label, this.sessionLabel);
 
+  /// Label in the onboarding authentication picker.
   final String label;
+
+  /// Label for a stored session in Settings (accurate for pairing/password).
+  final String sessionLabel;
+
+  /// Choices offered on the onboarding screen. [pairing] is a stored session
+  /// mode only; it is started with the dedicated "Sign in with code" button.
+  static const loginChoices = [oidc, apiToken, password, oidcCookie];
 
   static AuthMode fromName(String? name) {
     return AuthMode.values.firstWhere(

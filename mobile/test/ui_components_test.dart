@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:ledit/src/api_client.dart';
 import 'package:ledit/src/models.dart';
 import 'package:ledit/src/screens/dashboard_screen.dart';
+import 'package:ledit/src/screens/device_screen.dart';
 import 'package:ledit/src/state.dart';
 import 'package:ledit/src/theme.dart';
 import 'package:ledit/src/widgets/composer_sheet.dart';
@@ -108,6 +109,28 @@ void main() {
       find.text('Priority message'),
       findsOneWidget,
       reason: 'the sheet stays open so the message can be fixed',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('composer clears validation error as soon as the message is valid', (
+    tester,
+  ) async {
+    await _openComposer(tester, onSent: (_) {});
+
+    await tester.ensureVisible(find.text('Send to matrix'));
+    await tester.tap(find.text('Send to matrix'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a message or attach an image first.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), 'Dinner is ready');
+    await tester.pump();
+    expect(
+      find.text('Enter a message or attach an image first.'),
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });
@@ -454,11 +477,274 @@ void main() {
     expect(find.text('Running'), findsOneWidget);
     expect(find.text('Weekend Mix'), findsOneWidget);
     expect(find.textContaining('64×32'), findsOneWidget);
+    expect(find.text('Playlist · Evening Warm'), findsOneWidget);
 
     await tester.tap(find.text('Living Room'));
     await tester.pumpAndSettle();
     expect(find.text('Brightness'), findsOneWidget);
     expect(find.text('Content'), findsOneWidget);
+    expect(find.textContaining('Shows: Playlist · Evening Warm'), findsOneWidget);
     expect(find.byTooltip('Compose priority message'), findsOneWidget);
+  });
+
+  testWidgets('dashboard unfocuses search before opening a device or settings', (
+    tester,
+  ) async {
+    final fleet = [
+      for (var i = 1; i <= 5; i++)
+        Device(
+          id: i,
+          name: 'Matrix $i',
+          enabled: true,
+          width: 64,
+          height: 32,
+          liveness: 'alive',
+          online: true,
+          live: false,
+          brightness: 80,
+          contentMode: 'playlist',
+          playlistId: 1,
+          playlistName: 'Evening Warm',
+        ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          devicesProvider.overrideWith((ref) async => fleet),
+          feedStatusProvider.overrideWith(
+            (ref) async => const FeedStatus(paused: false),
+          ),
+          scenesProvider.overrideWith((ref) async => const <SceneInfo>[]),
+          devicePreviewProvider.overrideWith(
+            (ref, deviceId) => const Stream<PreviewFrame>.empty(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildDarkTheme(),
+          home: const DashboardScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final search = find.byType(TextField);
+    expect(search, findsOneWidget);
+    await tester.tap(search);
+    await tester.enterText(search, 'Matrix 1');
+    await tester.pump();
+    expect(tester.widget<TextField>(search).focusNode?.hasFocus, isTrue);
+
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Matrix 1,')));
+    await tester.pumpAndSettle();
+    expect(find.text('Brightness'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final returnedSearch = find.byType(TextField);
+    expect(returnedSearch, findsOneWidget);
+    expect(
+      tester.widget<TextField>(returnedSearch).focusNode?.hasFocus,
+      isFalse,
+    );
+
+    // The settings route also starts from a freshly unfocused field.
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+      isFalse,
+    );
+  });
+
+  testWidgets('dashboard refresh error does not duplicate the inline error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          devicesProvider.overrideWith(
+            (ref) async => throw ApiException('Backend down'),
+          ),
+          feedStatusProvider.overrideWith(
+            (ref) async => const FeedStatus(paused: false),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildDarkTheme(),
+          home: const DashboardScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('load your matrices'), findsOneWidget);
+    expect(find.text('Backend down'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backend down'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('device screen humanizes labels and uses readable numerals', (
+    tester,
+  ) async {
+    const device = Device(
+      id: 1,
+      name: 'Living Room',
+      enabled: true,
+      width: 64,
+      height: 32,
+      liveness: 'alive',
+      online: true,
+      live: true,
+      brightness: 80,
+      contentMode: 'scene',
+    );
+    const scenes = [
+      SceneInfo(
+        id: 2,
+        name: 'Movie Night',
+        enabled: true,
+        active: true,
+        ttlSeconds: 300,
+      ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          devicesProvider.overrideWith((ref) async => const [device]),
+          feedStatusProvider.overrideWith(
+            (ref) async => const FeedStatus(paused: false),
+          ),
+          scenesProvider.overrideWith((ref) async => scenes),
+          devicePreviewProvider.overrideWith(
+            (ref, deviceId) => Stream<PreviewFrame>.value(
+              const PreviewFrame(source: 'playlist:Evening Warm'),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildDarkTheme(),
+          home: const DeviceScreen(device: device),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Playlist · Evening Warm'), findsOneWidget);
+    expect(find.text('Shows: Scene · Movie Night'), findsOneWidget);
+    expect(find.text('Wall feed'), findsOneWidget);
+    expect(find.text('Controls all matrices'), findsOneWidget);
+    expect(
+      find.textContaining('Changes are saved and applied'),
+      findsNothing,
+    );
+
+    final percent = tester.widget<Text>(find.text('80%'));
+    expect(percent.style?.fontFamily, isNot(brandFontFamily));
+    expect(percent.style?.fontFeatures, isNotEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stale device explains changes apply on reconnect', (
+    tester,
+  ) async {
+    const device = Device(
+      id: 3,
+      name: 'Workshop Sign',
+      enabled: true,
+      width: 64,
+      height: 64,
+      liveness: 'stale',
+      online: false,
+      live: false,
+      brightness: 40,
+      contentMode: 'playlist',
+      playlistName: 'Weekend Mix',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          devicesProvider.overrideWith((ref) async => const [device]),
+          feedStatusProvider.overrideWith(
+            (ref) async => const FeedStatus(paused: false),
+          ),
+          scenesProvider.overrideWith((ref) async => const <SceneInfo>[]),
+          devicePreviewProvider.overrideWith(
+            (ref, deviceId) => const Stream<PreviewFrame>.empty(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildDarkTheme(),
+          home: const DeviceScreen(device: device),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Changes are saved and applied when this matrix reconnects.'),
+      findsOneWidget,
+    );
+    expect(find.text('Shows: Playlist · Weekend Mix'), findsOneWidget);
+  });
+
+  testWidgets('device screen refreshes server state after a composer send', (
+    tester,
+  ) async {
+    final api = _FakeApi();
+    var deviceFetches = 0;
+    const device = Device(
+      id: 1,
+      name: 'Living Room',
+      enabled: true,
+      width: 64,
+      height: 32,
+      liveness: 'alive',
+      online: true,
+      live: false,
+      brightness: 80,
+      contentMode: 'playlist',
+      playlistName: 'Evening Warm',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiProvider.overrideWithValue(api),
+          devicesProvider.overrideWith((ref) async {
+            deviceFetches++;
+            return const [device];
+          }),
+          feedStatusProvider.overrideWith(
+            (ref) async => const FeedStatus(paused: false),
+          ),
+          scenesProvider.overrideWith((ref) async => const <SceneInfo>[]),
+          devicePreviewProvider.overrideWith(
+            (ref, deviceId) => const Stream<PreviewFrame>.empty(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildDarkTheme(),
+          home: const DeviceScreen(device: device),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final initialFetches = deviceFetches;
+
+    await tester.tap(find.byTooltip('Compose priority message'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Dinner is ready');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Send to matrix'));
+    await tester.tap(find.text('Send to matrix'));
+    await tester.pumpAndSettle();
+
+    expect(api.sentText, 'Dinner is ready');
+    expect(deviceFetches, greaterThan(initialFetches));
+    expect(find.text('Message sent to Living Room.'), findsOneWidget);
   });
 }

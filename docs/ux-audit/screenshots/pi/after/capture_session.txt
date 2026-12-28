@@ -1,0 +1,73 @@
+LEDit Pi audit AFTER visual capture
+date: 2026-12-28 13:32:01
+
+started fresh server port 18083, db /tmp/opencode/ledit-pi-after-db
+seeded text slide id=1 content="Hello from LEDit" font_size=32; playlist id=1
+created device PiAfter64 id=1 64x64 playlist=1
+created device PiAfter128 id=2 128x32 playlist=1
+API token creation unavailable with auth disabled: HTTP Error 500: Internal Server Error
+64x64: captured [('64x64_textslide_hello.png', (64, 64)), ('64x64_priority_dinner.png', (64, 64)), ('64x64_priority_long_ellipsis.png', (64, 64))]; client log /tmp/opencode/pi_after_capture/64x64_client.log
+128x32: captured [('128x32_textslide_hello.png', (128, 32)), ('128x32_priority_dinner.png', (128, 32)), ('128x32_priority_long_ellipsis.png', (128, 32))]; client log /tmp/opencode/pi_after_capture/128x32_client.log
+
+Files written:
+- 128x32_priority_dinner.png
+- 128x32_priority_dinner_6x.png
+- 128x32_priority_long_ellipsis.png
+- 128x32_priority_long_ellipsis_6x.png
+- 128x32_textslide_hello.png
+- 128x32_textslide_hello_6x.png
+- 64x64_priority_dinner.png
+- 64x64_priority_dinner_6x.png
+- 64x64_priority_long_ellipsis.png
+- 64x64_priority_long_ellipsis_6x.png
+- 64x64_textslide_hello.png
+- 64x64_textslide_hello_6x.png
+- terminal_cli_after.txt
+
+CLI capture:
+$ python3 -m ledit_device --help
+[exit 0]
+usage: ledit-device [-h] [--version] [--check-config] [--server SERVER]
+                    [--token TOKEN] [--preview-dir PREVIEW_DIR] [--cols COLS]
+                    [--rows ROWS] [--provision-timeout PROVISION_TIMEOUT]
+
+LEDit RGB matrix device client
+
+options:
+  -h, --help            show this help message and exit
+  --version             show program's version number and exit
+  --check-config        print resolved server, redacted token status, matrix
+                        size and preview mode, then exit
+  --server SERVER       server WebSocket URL (overrides LEDIT_SERVER)
+  --token TOKEN         device token (overrides LEDIT_TOKEN)
+  --preview-dir PREVIEW_DIR
+                        write preview frames here (overrides
+                        LEDIT_PREVIEW_DIR)
+  --cols COLS           matrix width in pixels (overrides LEDIT_COLS)
+  --rows ROWS           matrix height in pixels (overrides LEDIT_ROWS)
+  --provision-timeout PROVISION_TIMEOUT
+                        seconds to wait for enrollment in Admin → Discovery
+                        (overrides LEDIT_PROVISION_TIMEOUT)
+
+$ python3 -m ledit_device --version
+[exit 0]
+1.66.4
+
+$ python3 -m ledit_device --check-config
+[exit 0]
+server: ws://127.0.0.1:18083
+token: <redacted>
+matrix: 128x32
+preview: dir=/root/projects/LEDit/docs/ux-audit/screenshots/pi/after mode=file
+
+Client logs copied:
+- 64x64_client_after.log
+- 128x32_client_after.log
+
+Frame ink bounding boxes (raw PNG):
+- 64x64_textslide_hello.png: size=(64, 64) ink_bbox=(14, 8, 50, 56)
+- 64x64_priority_dinner.png: size=(64, 64) ink_bbox=(3, 9, 62, 55)
+- 64x64_priority_long_ellipsis.png: size=(64, 64) ink_bbox=(3, 2, 62, 62)
+- 128x32_textslide_hello.png: size=(128, 32) ink_bbox=(4, 10, 123, 22)
+- 128x32_priority_dinner.png: size=(128, 32) ink_bbox=(7, 6, 121, 26)
+- 128x32_priority_long_ellipsis.png: size=(128, 32) ink_bbox=(4, 6, 123, 26)

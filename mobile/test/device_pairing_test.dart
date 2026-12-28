@@ -367,14 +367,51 @@ void main() {
     expect(polls, 2);
     expect(delays, [const Duration(seconds: 2)]);
     expect(verified, isNotNull);
-    expect(verified!.mode, AuthMode.oidcCookie);
+    expect(verified!.mode, AuthMode.pairing);
     expect(verified!.sessionCookie, 'paired-session-token');
     expect(verified!.authHeaders, {'Cookie': 'session=paired-session-token'});
     expect(store.saved, isNotNull);
-    expect(store.saved!.mode, AuthMode.oidcCookie);
+    expect(store.saved!.mode, AuthMode.pairing);
     expect(store.saved!.sessionCookie, 'paired-session-token');
     expect(store.saved!.username, 'pairuser');
     expect(find.byKey(const Key('pairing-card')), findsNothing);
+  });
+
+  testWidgets('pairing card scrolls Cancel and waiting status into view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411 * 3, 914 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final store = _MemorySessionStore();
+    final pending = Completer<void>();
+    await tester.pumpWidget(
+      _app(
+        store: store,
+        pairingStart: (url, {deviceName}) async => _start(),
+        pairingPoll: (url, code) async => const PairingPending(),
+        delay: (_) => pending.future,
+      ),
+    );
+    await _tapPairingButton(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('pairing-card')), findsOneWidget);
+    final cancel = find.widgetWithText(TextButton, 'Cancel');
+    final waiting = find.text('Waiting for approval…');
+    expect(cancel.hitTestable(), findsOneWidget);
+    expect(waiting.hitTestable(), findsOneWidget);
+
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final cancelRect = tester.getRect(cancel);
+    final waitingRect = tester.getRect(waiting);
+    expect(cancelRect.top, greaterThanOrEqualTo(0));
+    expect(cancelRect.bottom, lessThanOrEqualTo(screenHeight));
+    expect(waitingRect.bottom, lessThanOrEqualTo(screenHeight));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('slow_down increases the poll interval by five seconds', (

@@ -42,6 +42,198 @@ def build_ws_url(server, token):
     )
 
 
+def redact_token(token_value):
+    """Return a safe display form of a device token (never the raw value)."""
+    if token_value is None or not str(token_value).strip():
+        return "(none)"
+    return "<redacted>"
+
+
+def redact_url(server, token_value):
+    """Build a loggable WebSocket URL with the device token redacted."""
+    return "%s/ws/device/%s?protocol=%d" % (
+        server.rstrip("/"),
+        redact_token(token_value),
+        PROTOCOL_VERSION,
+    )
+
+
+TEXT_MIN_FONT_SIZE = 8
+TEXT_MAX_FONT_SIZE = 16
+
+
+def _wrap_text_line(draw, text, font_obj, max_width):
+    """Word-wrap one logical line, splitting long unbroken words as needed."""
+    if not text:
+        return [""]
+    words = text.split()
+    if not words:
+        return [""]
+    lines = []
+    current = ""
+
+    def width(value):
+        return draw.textlength(value, font=font_obj)
+
+    for word in words:
+        if width(word) > max_width:
+            if current:
+                lines.append(current)
+                current = ""
+            chunks = []
+            chunk = ""
+            for ch in word:
+                test = chunk + ch
+                if chunk and width(test) > max_width:
+                    chunks.append(chunk)
+                    chunk = ch
+                else:
+                    chunk = test
+            if chunk:
+                chunks.append(chunk)
+            if not chunks:
+                chunks = [""]
+            lines.extend(chunks[:-1])
+            current = chunks[-1]
+            continue
+        test = word if not current else current + " " + word
+        if current and width(test) > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = test
+    if current:
+        lines.append(current)
+    return lines or [""]
+
+
+def _ellipsize_text(draw, text, font_obj, max_width):
+    """Truncate text to fit max_width and append an ellipsis."""
+    suffix = "..."
+    if draw.textlength(text + suffix, font=font_obj) <= max_width:
+        return text + suffix
+    trimmed = text
+    while trimmed and draw.textlength(trimmed.rstrip() + suffix, font=font_obj) > max_width:
+        trimmed = trimmed[:-1]
+    trimmed = trimmed.rstrip()
+    if trimmed:
+        return trimmed + suffix
+    candidate = suffix
+    while candidate and draw.textlength(candidate, font=font_obj) > max_width:
+        candidate = candidate[:-1]
+    return candidate or "."
+
+
+def _layout_text(draw, paragraphs, width, height, margin=2, min_size=TEXT_MIN_FONT_SIZE, max_size=TEXT_MAX_FONT_SIZE):
+    """Fit text lines to a panel, shrinking font and ellipsizing overflow."""
+    from .display import _truetype_font
+
+    avail_w = max(1, width - 2 * margin)
+    avail_h = max(1, height - 2 * margin)
+    if not paragraphs:
+        return {
+            "font": _truetype_font(min_size),
+            "lines": [],
+            "gap": 0,
+            "font_size": min_size,
+            "truncated": False,
+            "margin": margin,
+            "avail_w": avail_w,
+            "avail_h": avail_h,
+            "total_height": 0,
+        }
+
+    def build(size):
+        font_obj = _truetype_font(size)
+        items = []
+        for para in paragraphs:
+            wrapped = [""] if para == "" else _wrap_text_line(draw, para, font_obj, avail_w)
+            for text in wrapped:
+                if text:
+                    bbox = draw.textbbox((0, 0), text, font=font_obj)
+                    left, top, right, bottom = bbox
+                    item_w = max(1, right - left)
+                    item_top = top
+                    item_h = max(1, bottom - top)
+                else:
+                    left = top = 0
+                    item_w = 0
+                    item_top = 0
+                    item_h = max(1, size // 2)
+                items.append({
+                    "text": text,
+                    "left": left,
+                    "top": item_top,
+                    "width": item_w,
+                    "height": item_h,
+                })
+        gap = max(1, size // 4)
+        total = sum(item["height"] for item in items) + gap * max(0, len(items) - 1)
+        return font_obj, items, gap, total
+
+    start_size = max(min_size, min(max_size, height // 4))
+    for size in range(start_size, min_size - 1, -1):
+        font_obj, items, gap, total = build(size)
+        if total <= avail_h:
+            return {
+                "font": font_obj,
+                "lines": items,
+                "gap": gap,
+                "font_size": size,
+                "truncated": False,
+                "margin": margin,
+                "avail_w": avail_w,
+                "avail_h": avail_h,
+                "total_height": total,
+            }
+
+    # Still too tall at the minimum readable size: clamp and ellipsize.
+    size = min_size
+    font_obj, items, gap, _total = build(size)
+    selected = []
+    used = 0
+    for item in items:
+        add = item["height"] + (gap if selected else 0)
+        if used + add <= avail_h:
+            selected.append(item)
+            used += add
+        else:
+            break
+    truncated = len(selected) < len(items)
+    if not selected and items:
+        selected = [items[0]]
+        truncated = True
+        used = selected[0]["height"]
+    if truncated and selected:
+        last = dict(selected[-1])
+        last_text = _ellipsize_text(draw, last["text"], font_obj, avail_w)
+        if last_text:
+            bbox = draw.textbbox((0, 0), last_text, font=font_obj)
+            left, top, right, bottom = bbox
+            last.update({
+                "text": last_text,
+                "left": left,
+                "top": top,
+                "width": max(1, right - left),
+                "height": max(1, bottom - top),
+            })
+        else:
+            last.update({"text": "", "left": 0, "top": 0, "width": 0, "height": max(1, size // 2)})
+        selected[-1] = last
+        used = sum(item["height"] for item in selected) + gap * max(0, len(selected) - 1)
+    return {
+        "font": font_obj,
+        "lines": selected,
+        "gap": gap,
+        "font_size": size,
+        "truncated": truncated,
+        "margin": margin,
+        "avail_w": avail_w,
+        "avail_h": avail_h,
+        "total_height": used,
+    }
+
+
 def _capture_spectrum_bins():
     """Best-effort microphone FFT bins (0-255) for the visualizer tap.
 
@@ -132,33 +324,54 @@ class Client:
         self._ota_stop = threading.Event()
         self._ota_lock = threading.Lock()
 
+        # One-shot / deduplicated log state.
+        self._size_mismatch_warned = False
+        self._connection_lost_logged = False
+        self._auth_error_logged = False
+
     # -- rendering -----------------------------------------------------------
 
     def render_image(self, b64):
         raw = base64.b64decode(b64)
         img = Image.open(io.BytesIO(raw)).convert("RGB")
+        src_w, src_h = img.size
+        if (src_w, src_h) != (self.display.width, self.display.height) and not self._size_mismatch_warned:
+            self._size_mismatch_warned = True
+            log(
+                "warning",
+                "received %dx%d frame but display is %dx%d — set LEDIT_COLS=%d LEDIT_ROWS=%d "
+                "to match the server device size (frames will be scaled to fit)"
+                % (src_w, src_h, self.display.width, self.display.height, src_w, src_h),
+            )
         img = img.resize((self.display.width, self.display.height), RESAMPLE)
         self.display.show(img)
         self._frames_rendered.add(1, {"frame.type": "image"})
 
     def render_text(self, title, message):
-        from .display import _truetype_font
-
         img = Image.new("RGB", (self.display.width, self.display.height), (0, 0, 0))
         draw = ImageDraw.Draw(img)
-        size = max(8, min(self.display.width, self.display.height) // 8)
-        font = _truetype_font(size)
-        lines = []
+        paragraphs = []
         if title:
-            lines.append(title)
+            paragraphs.extend(str(title).splitlines() or [str(title)])
         if message:
-            lines.extend(message.splitlines() or [message])
-        y = 2
-        for line in lines:
-            if y > self.display.height:
-                break
-            draw.text((2, y), line, fill=(255, 255, 255), font=font)
-            y += size + 2
+            paragraphs.extend(str(message).splitlines())
+        layout = _layout_text(draw, paragraphs, self.display.width, self.display.height)
+        lines = layout["lines"]
+        if lines:
+            gap = layout["gap"]
+            font_obj = layout["font"]
+            margin = layout["margin"]
+            avail_w = layout["avail_w"]
+            avail_h = layout["avail_h"]
+            total = layout["total_height"]
+            y = margin + max(0, (avail_h - total) // 2)
+            for item in lines:
+                if item["text"]:
+                    ink_left = margin + max(0, (avail_w - item["width"]) // 2)
+                    draw_x = ink_left - item["left"]
+                    draw_y = y - item["top"]
+                    draw.text((draw_x, draw_y), item["text"], fill=(255, 255, 255), font=font_obj)
+                y += item["height"] + gap
         self.display.show(img)
         self._frames_rendered.add(1, {"frame.type": "text"})
 
@@ -266,6 +479,8 @@ class Client:
 
     def on_open(self, ws):
         self._ws = ws
+        self._connection_lost_logged = False
+        self._auth_error_logged = False
         try:
             ws.send(json.dumps(_hello_payload()))
         except Exception:
@@ -382,16 +597,37 @@ class Client:
                 with self._tracer.start_as_current_span("device.render.text"):
                     self.render_text(data.get("title", ""), data.get("message", ""))
 
+    def _note_reconnecting(self):
+        if not self._connection_lost_logged:
+            self._connection_lost_logged = True
+            log("warning", "connection lost — reconnecting automatically")
+
     def on_error(self, _ws, error):
         self._connection_errors.add(1)
+        detail = str(error)
         with self._tracer.start_as_current_span("device.connection.error") as span:
-            span.set_attribute("error.type", str(error))
+            span.set_attribute("error.type", detail)
             span.record_exception(Exception(error))
-            span.set_status("ERROR", str(error))
-        log("error", str(error))
+            span.set_status("ERROR", detail)
+        lowered = detail.lower()
+        if "401" in lowered or "403" in lowered or "unauthorized" in lowered or "forbidden" in lowered:
+            if not self._auth_error_logged:
+                self._auth_error_logged = True
+                log(
+                    "error",
+                    "device token rejected (401/403) — create a new token in Admin → Devices, "
+                    "or enroll this device in Admin → Discovery",
+                )
+            log("debug", "handshake detail: %s" % detail)
+            return
+        self._note_reconnecting()
+        log("debug", "connection error: %s" % detail)
 
     def on_close(self, _ws, *_args):
-        log("info", "connection closed")
+        self._note_reconnecting()
 
-    def on_reconnect(self):
+    def on_reconnect(self, *_args):
         self._reconnects.add(1)
+        self._connection_lost_logged = False
+        self._auth_error_logged = False
+        log("info", "reconnected")

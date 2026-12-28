@@ -1,0 +1,8 @@
+[12:01:20] connecting to ws://127.0.0.1:18082/ws/device/241d9da5356a447ff2be3fcf8b724286?protocol=2 (matrix 64x64)
+[12:01:20] buttons disabled: no pins configured
+[12:01:20] server protocol v2: capabilities=['brightness', 'hold', 'inputs', 'spectrum']
+[12:01:20] saved frame /tmp/opencode/pi-frames/128x32/frame_000001.png
+[12:01:25] saved frame /tmp/opencode/pi-frames/128x32/frame_000002.png
+[12:01:30] saved frame /tmp/opencode/pi-frames/128x32/frame_000003.png
+[12:01:35] saved frame /tmp/opencode/pi-frames/128x32/frame_000004.png
+[12:01:40] saved frame /tmp/opencode/pi-frames/128x32/frame_000005.png

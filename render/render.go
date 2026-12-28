@@ -137,32 +137,119 @@ func RenderText(text string, width, height int, bgColor, textColor string, fontS
 
 	draw.Draw(img, img.Bounds(), &image.Uniform{bg}, image.Point{}, draw.Src)
 
-	face, fontErr := loadFont(fontPath, fontSize)
-	if fontErr != nil {
-		// Fallback: simple rendering without font
-		drawStringSimple(img, text, 20, height/2, tc)
-	} else {
-		defer face.Close()
+	margin := 4
+	if width < 24 || height < 24 {
+		margin = 1
+	}
+	availW := width - 2*margin
+	availH := height - 2*margin
+	if availW < 1 {
+		margin = 0
+		availW = width
+	}
+	if availH < 1 {
+		margin = 0
+		availH = height
+	}
 
-		// Word wrap: split into lines that fit within width
-		lines := wordWrap(text, face, width-40)
+	startSize := fontSize
+	if startSize <= 0 {
+		startSize = 16
+	}
+	minSize := 8.0
+	if startSize < minSize {
+		minSize = startSize
+	}
 
-		// Calculate total text height
-		totalHeight := len(lines) * int(fontSize+8)
-		startY := (height / 2) - (totalHeight / 2) + int(fontSize)
-
-		for i, line := range lines {
-			// Measure line width for centering
-			lineWidth := font.MeasureString(face, line)
-			xOff := (fixed.I(width) - lineWidth) / 2
-			if xOff.Ceil() < 0 {
-				xOff = fixed.I(10)
+	const gap = 2
+	var (
+		chosenFont  font.Face
+		chosenLines []string
+		firstErr    error
+	)
+	for size := startSize; size >= minSize-0.0001; size -= 1 {
+		face, err := loadFont(fontPath, size)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
 			}
+			break
+		}
+		lines := wordWrap(text, face, availW)
+		metrics := face.Metrics()
+		lineHeight := metrics.Ascent.Ceil() + metrics.Descent.Ceil()
+		if lineHeight < 1 {
+			lineHeight = 1
+		}
+		total := len(lines)*lineHeight + max(0, len(lines)-1)*gap
+		if total <= availH {
+			chosenFont = face
+			chosenLines = lines
+			break
+		}
+		face.Close()
+	}
+
+	if chosenFont == nil && firstErr == nil {
+		// Could not fit even at the minimum size: clamp to the lines that fit
+		// and ellipsize the last visible line instead of silently clipping.
+		face, err := loadFont(fontPath, minSize)
+		if err != nil {
+			firstErr = err
+		} else {
+			chosenFont = face
+			metrics := face.Metrics()
+			lineHeight := metrics.Ascent.Ceil() + metrics.Descent.Ceil()
+			if lineHeight < 1 {
+				lineHeight = 1
+			}
+			lines := wordWrap(text, face, availW)
+			maxLines := (availH + gap) / (lineHeight + gap)
+			if maxLines < 1 {
+				maxLines = 1
+			}
+			if len(lines) > maxLines {
+				lines = lines[:maxLines]
+				for i, line := range lines {
+					if font.MeasureString(face, line).Ceil() > availW {
+						lines[i] = ellipsizeLine(face, line, availW)
+					}
+				}
+				lines[len(lines)-1] = ellipsizeLine(face, lines[len(lines)-1], availW)
+			}
+			chosenLines = lines
+		}
+	}
+
+	if chosenFont == nil {
+		// Fallback: simple 5x7 font, still fitted to the panel.
+		drawStringSimpleFitted(img, text, width, height, margin, tc)
+	} else {
+		defer chosenFont.Close()
+		metrics := chosenFont.Metrics()
+		ascent := metrics.Ascent.Ceil()
+		descent := metrics.Descent.Ceil()
+		lineHeight := ascent + descent
+		if lineHeight < 1 {
+			lineHeight = 1
+		}
+		total := len(chosenLines)*lineHeight + max(0, len(chosenLines)-1)*gap
+		top := margin + (availH-total)/2
+		if top < margin {
+			top = margin
+		}
+		for i, line := range chosenLines {
+			lineWidth := font.MeasureString(chosenFont, line)
+			xOff := fixed.I(margin) + (fixed.I(availW)-lineWidth)/2
+			if xOff < fixed.I(margin) {
+				xOff = fixed.I(margin)
+			}
+			baseline := top + ascent + i*(lineHeight+gap)
 			d := &font.Drawer{
 				Dst:  img,
 				Src:  image.NewUniform(tc),
-				Face: face,
-				Dot:  fixed.Point26_6{X: xOff, Y: fixed.I(startY + i*(int(fontSize)+8))},
+				Face: chosenFont,
+				Dot:  fixed.Point26_6{X: xOff, Y: fixed.I(baseline)},
 			}
 			d.DrawString(line)
 		}
@@ -173,6 +260,87 @@ func RenderText(text string, width, height int, bgColor, textColor string, fontS
 		return nil, err
 	}
 	return &RenderedImage{Format: "PNG", Data: buf.Bytes()}, nil
+}
+
+// ellipsizeLine truncates a single line so that it fits maxWidth, appending an
+// ellipsis to make the truncation visible.
+func ellipsizeLine(face font.Face, line string, maxWidth int) string {
+	const suffix = "..."
+	if font.MeasureString(face, line+suffix).Ceil() <= maxWidth {
+		return line + suffix
+	}
+	runes := []rune(line)
+	for len(runes) > 0 {
+		runes = runes[:len(runes)-1]
+		candidate := strings.TrimRight(string(runes), " ") + suffix
+		if font.MeasureString(face, candidate).Ceil() <= maxWidth {
+			return candidate
+		}
+	}
+	if font.MeasureString(face, suffix).Ceil() <= maxWidth {
+		return suffix
+	}
+	s := suffix
+	for len(s) > 0 && font.MeasureString(face, s).Ceil() > maxWidth {
+		s = s[:len(s)-1]
+	}
+	if s == "" {
+		return "."
+	}
+	return s
+}
+
+// drawStringSimpleFitted draws the 5x7 fallback font wrapped and vertically
+// centered within the panel, clamping overflow with an ellipsis.
+func drawStringSimpleFitted(img *image.RGBA, text string, width, height, margin int, col color.Color) {
+	availW := width - 2*margin
+	if availW < simpleCharW {
+		margin = 0
+		availW = width
+	}
+	maxChars := availW / simpleCharW
+	if maxChars < 1 {
+		maxChars = 1
+	}
+	lines := strings.Split(wrapSimple(text, maxChars), "\n")
+	lineH := simpleCharH + 2
+	availH := height - 2*margin
+	if availH < lineH {
+		margin = 0
+		availH = height
+	}
+	maxLines := (availH + 2) / lineH
+	if maxLines < 1 {
+		maxLines = 1
+	}
+	if len(lines) > maxLines {
+		lines = lines[:maxLines]
+		last := []rune(lines[len(lines)-1])
+		ellipsis := []rune("...")
+		if len(last)+len(ellipsis) > maxChars {
+			keep := maxChars - len(ellipsis)
+			if keep < 0 {
+				keep = 0
+			}
+			if keep < len(last) {
+				last = last[:keep]
+			}
+			lines[len(lines)-1] = string(last) + string(ellipsis)
+		} else {
+			lines[len(lines)-1] += "..."
+		}
+	}
+	total := len(lines)*lineH - 2
+	startY := margin
+	if total < availH {
+		startY = margin + (availH-total)/2
+	}
+	if startY < 0 {
+		startY = 0
+	}
+	for i, line := range lines {
+		drawStringSimple(img, line, margin, startY+i*lineH, col)
+	}
 }
 
 func parseHexColor(hex string, fallback color.RGBA) color.RGBA {
@@ -190,31 +358,72 @@ func parseHexColor(hex string, fallback color.RGBA) color.RGBA {
 }
 
 func wordWrap(text string, face font.Face, maxWidth int) []string {
-	var lines []string
-	words := strings.Fields(text)
-	if len(words) == 0 {
-		return []string{text}
+	if maxWidth < 1 {
+		maxWidth = 1
 	}
-
-	current := ""
-	for _, word := range words {
-		testLine := current
-		if testLine != "" {
-			testLine += " "
+	var lines []string
+	for _, paragraph := range strings.Split(text, "\n") {
+		words := strings.Fields(paragraph)
+		if len(words) == 0 {
+			lines = append(lines, "")
+			continue
 		}
-		testLine += word
-		w := font.MeasureString(face, testLine).Ceil()
-		if w > maxWidth && current != "" {
-			lines = append(lines, current)
-			current = word
+		current := ""
+		flush := func() {
+			if current != "" {
+				lines = append(lines, current)
+				current = ""
+			}
+		}
+		for _, word := range words {
+			if font.MeasureString(face, word).Ceil() > maxWidth {
+				flush()
+				chunks := splitWordToWidth(word, face, maxWidth)
+				if len(chunks) > 0 {
+					lines = append(lines, chunks[:len(chunks)-1]...)
+					current = chunks[len(chunks)-1]
+				}
+				continue
+			}
+			testLine := word
+			if current != "" {
+				testLine = current + " " + word
+			}
+			if current != "" && font.MeasureString(face, testLine).Ceil() > maxWidth {
+				lines = append(lines, current)
+				current = word
+			} else {
+				current = testLine
+			}
+		}
+		flush()
+	}
+	if len(lines) == 0 {
+		return []string{""}
+	}
+	return lines
+}
+
+// splitWordToWidth splits an unbroken word into chunks that each fit maxWidth.
+func splitWordToWidth(word string, face font.Face, maxWidth int) []string {
+	var chunks []string
+	current := ""
+	for _, r := range word {
+		test := current + string(r)
+		if current != "" && font.MeasureString(face, test).Ceil() > maxWidth {
+			chunks = append(chunks, current)
+			current = string(r)
 		} else {
-			current = testLine
+			current = test
 		}
 	}
 	if current != "" {
-		lines = append(lines, current)
+		chunks = append(chunks, current)
 	}
-	return lines
+	if len(chunks) == 0 {
+		chunks = append(chunks, "")
+	}
+	return chunks
 }
 
 func fillRect(img *image.RGBA, x1, y1, x2, y2 int, c color.Color) {

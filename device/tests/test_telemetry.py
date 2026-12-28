@@ -130,7 +130,7 @@ class TestClientNoOp(unittest.TestCase):
             client.on_error(None, "boom")
             client.on_reconnect()
 
-            self.assertEqual(len(os.listdir(tmp)), 1)
+            self.assertEqual(len([f for f in os.listdir(tmp) if f.startswith("frame_")]), 1)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
             telemetry.get_telemetry().shutdown()

@@ -60,7 +60,7 @@ All configuration is via environment variables:
 | Variable                | Default               | Purpose                          |
 | ----------------------- | --------------------- | -------------------------------- |
 | `LEDIT_SERVER`          | `ws://localhost:8080` | WebSocket URL of the server      |
-| `LEDIT_TOKEN`           | *(required)*          | Device token (admin → Devices); may be omitted after auto-provisioning (persisted to `~/.config/ledit/token`) |
+| `LEDIT_TOKEN`           | *(required)*          | Device token (admin → Devices); may be omitted after auto-provisioning (persisted to `~/.config/ledit/device_token`; legacy `~/.config/ledit/token` is still read as a fallback) |
 | `LEDIT_UPDATE_INTERVAL` | `3600`                | Firmware OTA poll interval (seconds); `0` disables |
 | `LEDIT_UPDATE_CHANNEL`  | *(empty)*             | OTA channel (empty = server default channel) |
 | `LEDIT_COLS`            | `64`                  | Panel width                      |
@@ -71,10 +71,31 @@ All configuration is via environment variables:
 | `LEDIT_BRIGHTNESS`      | `80`                  | Startup brightness, 0–100 (live hint overrides) |
 | `LEDIT_GPIO_SLOWDOWN`   | `1`                   | Set >1 on Pi 4 / fast boards     |
 | `LEDIT_PREVIEW_DIR`     | *(unset)*             | Save frames as PNGs (no hardware)|
+| `LEDIT_PREVIEW_MAX_FRAMES` | `500`              | Max numbered preview frames to keep (`0` = unlimited); `latest.png` is always updated |
+| `LEDIT_PROVISION_TIMEOUT` | `300`               | Seconds to wait for enrollment in Admin → Discovery |
 | `LEDIT_SPECTRUM`        | `0`                   | Opt in to the audio spectrum tap (`1`/`true`) |
 | `LEDIT_BUTTON_SHORT_MS` | `500`                 | Nominal short-press window (ms)  |
 | `LEDIT_BUTTON_LONG_MS`  | `800`                 | Hold threshold; press ≥ this emits `hold` (ms) |
 | `LEDIT_BUTTON_HOLD_REPEAT_MS` | `0`             | Repeat `hold` every N ms while held (`0` = once) |
+
+## Command line
+
+The console script (`ledit-device`) and `python3 -m ledit_device` accept:
+
+```bash
+ledit-device --help                 # print options and exit (no telemetry/network)
+ledit-device --version              # print the device client version and exit
+ledit-device --check-config         # print resolved config and exit
+ledit-device --server ws://ledit.local:8080 --token <token> \
+  --cols 64 --rows 64 --preview-dir /tmp/ledit_frames --provision-timeout 300
+```
+
+All options override the matching environment variable (`--server`/`LEDIT_SERVER`,
+`--token`/`LEDIT_TOKEN`, `--preview-dir`/`LEDIT_PREVIEW_DIR`, `--cols`/`LEDIT_COLS`,
+`--rows`/`LEDIT_ROWS`, `--provision-timeout`/`LEDIT_PROVISION_TIMEOUT`); environment
+variables remain the defaults. `--check-config` prints the resolved server, masked
+token status, matrix size and preview directory/mode without connecting or initializing
+telemetry.
 
 ## Protocol v2 (brightness, spectrum, buttons)
 
@@ -198,14 +219,14 @@ Unprovisioned devices can advertise themselves via mDNS and be enrolled from the
 - **Fingerprint**: `fingerprint()` reads `/etc/machine-id` when available, otherwise a random ID persisted at `~/.config/ledit/device_id`. Stable across reboots.
 - **Nonce**: `new_nonce()` generates a fresh value per boot and is included in the TXT records.
 - **Optional dependency**: `zeroconf` is required only for discovery. Install with `pip install 'ledit[discovery]'`. If missing, advertising/provisioning is skipped with a warning and manual `LEDIT_TOKEN` mode is unaffected.
-- **API**: `discovery.start_advertising()` / `discovery.stop_advertising()` and `discovery.provision(server_url, fingerprint, nonce, interval, timeout)` which polls `GET /api/device/provision?fingerprint=…&nonce=…`.
+- **API**: `discovery.start_advertising()` / `discovery.stop_advertising()` and `discovery.provision(server_url, fingerprint, nonce, interval, timeout)` which polls `GET /api/device/provision?fingerprint=…&nonce=…`. While waiting it logs a status line about every 15 s instead of running silently.
 
 **Enabling flow**:
 
-1. Start the device without `LEDIT_TOKEN` (with the discovery extra installed). It begins advertising.
+1. Start the device without `LEDIT_TOKEN` (with the discovery extra installed). It begins advertising and logs the fingerprint, server URL and: `waiting for enrollment in Admin → Discovery (Ctrl-C to cancel)`.
 2. In the server admin UI go to **Admin → Discovery** — the device appears as pending.
 3. Enroll it. The server binds the fingerprint+nonce to a token.
-4. The device polls `GET /api/device/provision` until the token is returned (once), persists it to `~/.config/ledit/token` (configurable via `LEDIT_CONFIG_DIR`), and then connects to `/ws/device/<token>`. Subsequent boots use the persisted token and `LEDIT_TOKEN` may be omitted.
+4. The device polls `GET /api/device/provision` until the token is returned (once), persists it to `~/.config/ledit/device_token` (configurable via `LEDIT_CONFIG_DIR`; a legacy `~/.config/ledit/token` file is read as a fallback when `device_token` is absent), and then connects to `/ws/device/<token>`. Subsequent boots use the persisted token and `LEDIT_TOKEN` may be omitted. If enrollment does not happen within `LEDIT_PROVISION_TIMEOUT` / `--provision-timeout` seconds (default 300), the client logs an actionable timeout message and exits.
 
 ## Firmware OTA
 
@@ -241,7 +262,11 @@ Or without installing (from the `device/` directory):
 LEDIT_SERVER=ws://ledit.local:8080 LEDIT_TOKEN=<token> python3 -m ledit_device
 ```
 
-The client reconnects automatically on network drops.
+The client reconnects automatically on network drops and logs a concise reconnect
+status (and a clear message on 401/403 token rejection). Startup logs redact the
+device token in the WebSocket URL. If the server-rendered frame size differs from
+the configured matrix size, the client logs a one-time warning naming both sizes and
+the `LEDIT_COLS` / `LEDIT_ROWS` override to fix it.
 
 ### Test without hardware
 
@@ -250,7 +275,13 @@ LEDIT_SERVER=ws://localhost:8080 LEDIT_TOKEN=<token> \
   LEDIT_PREVIEW_DIR=/tmp/ledit_frames python3 -m ledit_device
 ```
 
-This writes each received frame as a PNG into `LEDIT_PREVIEW_DIR`.
+This writes numbered frames `frame_000001.png`, … into `LEDIT_PREVIEW_DIR` and
+always updates `latest.png` with the newest frame. Preview logging is throttled
+(the first few frames, then periodic summaries) and numbered frame files are capped
+at `LEDIT_PREVIEW_MAX_FRAMES` (default `500`; set `0` for unlimited). If
+`LEDIT_PREVIEW_DIR` is unset and hardware bindings are unavailable, frames are
+written to `/tmp/ledit_frames` with a warning that names that directory and
+`LEDIT_PREVIEW_DIR`.
 
 ## Package layout
 
@@ -262,11 +293,16 @@ This writes each received frame as a PNG into `LEDIT_PREVIEW_DIR`.
       __main__.py           # entry point (python -m ledit_device)
       config.py             # env-var config + logging
       display.py            # MatrixDisplay / FileDisplay abstractions
-      client.py             # WebSocket frame handling + rendering
+      client.py             # WebSocket frame handling + text/image rendering
+      discovery.py          # mDNS advertisement + provisioning poll
+      display.py            # MatrixDisplay / FileDisplay + preview cap
+      buttons.py / inputs.py / nfc.py / rotary.py / sensors.py
+      firmware.py           # OTA polling/staging
       telemetry.py          # OpenTelemetry init/shutdown (traces, metrics, logs)
     tests/
       test_client.py        # unit tests (no hardware required)
-      test_telemetry.py     # telemetry unit tests
+      test_client_extended.py / test_pi_fixes.py  # rendering, reconnect, CLI, preview tests
+      test_display.py / test_discovery.py / test_main.py / test_telemetry.py
 ```
 
 ## Running tests
@@ -276,5 +312,8 @@ without a panel or the `rgbmatrix` bindings installed:
 
 ```bash
 cd device
-python3 -m unittest discover -s tests -v
+python3 -m pytest tests --ignore=tests/integration -q
 ```
+
+Integration tests (which start an ephemeral LEDit server) are under
+`tests/integration` and are run separately with `task test:integration`.

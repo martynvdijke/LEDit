@@ -205,7 +205,7 @@
                             </div>
                         </div>
                         <div id="media-import-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center">
-                            <div style="background:var(--panel, #fff);padding:20px;border-radius:8px;min-width:380px;max-width:90vw;color:var(--text, #000)">
+                            <div style="background:var(--panel, #fff);padding:20px;border-radius:8px;width:min(480px, calc(100vw - 32px)); min-width:0; max-width:calc(100vw - 32px);color:var(--text, #000)">
                                 <h5>Import image/GIF</h5>
                                 <div class="mb-2"><input type="file" id="media-import-file" accept=".png,.jpg,.jpeg,.webp,.gif" class="form-control" aria-label="Image file"></div>
                                 <div class="row mb-2">
@@ -216,7 +216,7 @@
                                 <div class="mb-2"><label class="form-label">Palette</label>
                                     <div class="d-flex gap-2"><label><input type="radio" name="media-palette-mode" value="auto" checked> Auto</label><label><input type="radio" name="media-palette-mode" value="custom"> Custom</label></div>
                                     <input type="number" id="media-import-colors" class="form-control mt-1" value="16" min="4" max="64" aria-label="Media import colors">
-                                    <input type="text" id="media-import-palette" class="form-control mt-1" placeholder='["#ff0000","#00ff00"]' style="display:none">
+                                    <input type="text" id="media-import-palette" class="form-control mt-1" placeholder='["#ff0000","#00ff00"]' style="display:none" aria-label="Custom palette JSON">
                                 </div>
                                 <div id="media-import-preview-wrap" class="mb-2" style="display:none"><img id="media-import-preview" alt="Imported media preview" style="max-width:256px;border:1px solid var(--line);image-rendering:pixelated"><div id="media-import-error" class="small text-danger"></div></div>
                                 <div class="d-flex gap-2">

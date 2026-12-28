@@ -30,7 +30,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with WidgetsBindingObserver {
   String _username = '';
   String? _error;
   bool _loading = true;
@@ -38,7 +39,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    // Push availability can change while the app is running; re-check when
+    // Settings opens instead of reusing the session's first answer.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(notificationControllerProvider.notifier).refresh());
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(notificationControllerProvider.notifier).refresh());
+    }
   }
 
   Future<void> _load() async {
@@ -231,7 +252,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         subtitle: Text(
                           session == null
                               ? host
-                              : '$host · ${session.mode.label}',
+                              : '$host · ${session.mode.sessionLabel}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -405,7 +426,7 @@ class _DeleteAccountDialog extends StatefulWidget {
 class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   static const _effects = [
     'Your username, email address and password are erased.',
-    'Your OIDC link, browser sessions and owned API tokens are removed.',
+    'Your single sign-on link, browser sessions and owned API tokens are removed.',
     'Devices, playlists, schedules and guest uploads are instance content and stay.',
     'This cannot be undone.',
   ];

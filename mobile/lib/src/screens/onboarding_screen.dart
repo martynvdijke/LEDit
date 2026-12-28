@@ -68,6 +68,8 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
+  final _pairingCardKey = GlobalKey();
   final _serverUrl = TextEditingController(text: defaultServerUrl);
   final _credential = TextEditingController();
   final _username = TextEditingController();
@@ -113,6 +115,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void dispose() {
     _pairingGeneration++;
+    _scrollController.dispose();
     _serverUrl.dispose();
     _credential.dispose();
     _username.dispose();
@@ -169,7 +172,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
         config = SessionConfig(
           serverUrl: serverUrl,
-          mode: AuthMode.oidcCookie,
+          mode: AuthMode.password,
           sessionCookie: cookie,
           username: _username.text.trim(),
         );
@@ -249,6 +252,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _pairing = session;
         _pairingStarting = false;
       });
+      _revealPairingCard();
       _pollPairing(generation, serverUrl, session);
     } on ApiException catch (e) {
       if (mounted && generation == _pairingGeneration) {
@@ -265,6 +269,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         });
       }
     }
+  }
+
+  /// Brings the newly created pairing card fully into view so its code,
+  /// Cancel button and waiting status are never left below the fold.
+  void _revealPairingCard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = _pairingCardKey.currentContext;
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.04,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<void> _pollPairing(
@@ -347,7 +367,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _pairingFinishing = true);
     final config = SessionConfig(
       serverUrl: serverUrl,
-      mode: AuthMode.oidcCookie,
+      mode: AuthMode.pairing,
       sessionCookie: approved.token,
       username: approved.user.username.isEmpty ? null : approved.user.username,
     );
@@ -431,6 +451,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     AuthMode.apiToken => Icons.key_outlined,
     AuthMode.password => Icons.person_outline,
     AuthMode.oidcCookie => Icons.cookie_outlined,
+    AuthMode.pairing => Icons.qr_code_2_outlined,
   };
 
   @override
@@ -445,6 +466,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
+            controller: _scrollController,
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
               Center(
@@ -515,7 +537,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   hintText: 'ledit.vandijke.xyz',
                                   prefixIcon: Icon(Icons.dns_outlined),
                                   helperText:
-                                      'Use the default instance below, or '
+                                      'Use the prefilled instance above, or '
                                       'enter another self-hosted LEDit server.',
                                   helperMaxLines: 2,
                                 ),
@@ -527,11 +549,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               const SizedBox(height: 16),
                               DropdownButtonFormField<AuthMode>(
                                 initialValue: _mode,
+                                isExpanded: true,
                                 decoration: const InputDecoration(
                                   labelText: 'Authentication',
                                 ),
                                 items: [
-                                  for (final mode in AuthMode.values)
+                                  for (final mode in AuthMode.loginChoices)
                                     DropdownMenuItem(
                                       value: mode,
                                       child: Row(
@@ -543,7 +566,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                             color: scheme.onSurfaceVariant,
                                           ),
                                           const SizedBox(width: 10),
-                                          Text(mode.label),
+                                          Flexible(
+                                            child: Text(
+                                              mode.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -738,12 +767,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                       if (_pairing != null) ...[
                         const SizedBox(height: 14),
-                        _PairingCard(
-                          start: _pairing!,
-                          busy: _pairingFinishing,
-                          onOpen: () => _openPairingBrowser(_pairing!),
-                          onCopy: () => _copyPairingCode(_pairing!),
-                          onCancel: _cancelPairing,
+                        KeyedSubtree(
+                          key: _pairingCardKey,
+                          child: _PairingCard(
+                            start: _pairing!,
+                            busy: _pairingFinishing,
+                            onOpen: () => _openPairingBrowser(_pairing!),
+                            onCopy: () => _copyPairingCode(_pairing!),
+                            onCancel: _cancelPairing,
+                          ),
                         ),
                       ],
                       const SizedBox(height: 14),

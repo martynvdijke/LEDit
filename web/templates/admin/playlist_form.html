@@ -111,11 +111,11 @@
             span.textContent=(idx+1)+'. '+ labelFor(it.source_type,it.source_id) + ' ('+it.source_type+':'+it.source_id+')';
             var ctr=document.createElement('div');
             ctr.className='d-flex gap-1';
-            var up=document.createElement('button'); up.type='button'; up.className='btn btn-sm btn-secondary'; up.textContent='▲';
+            var up=document.createElement('button'); up.type='button'; up.className='btn btn-sm btn-secondary'; up.textContent='▲'; up.setAttribute('aria-label','Move item '+(idx+1)+' up');
             up.onclick=function(){ if(idx>0){ var tmp=items[idx-1]; items[idx-1]=items[idx]; items[idx]=tmp; syncHidden(); renderList(); }};
-            var down=document.createElement('button'); down.type='button'; down.className='btn btn-sm btn-secondary'; down.textContent='▼';
+            var down=document.createElement('button'); down.type='button'; down.className='btn btn-sm btn-secondary'; down.textContent='▼'; down.setAttribute('aria-label','Move item '+(idx+1)+' down');
             down.onclick=function(){ if(idx<items.length-1){ var tmp=items[idx+1]; items[idx+1]=items[idx]; items[idx]=tmp; syncHidden(); renderList(); }};
-            var rm=document.createElement('button'); rm.type='button'; rm.className='btn btn-sm btn-danger'; rm.textContent='✕';
+            var rm=document.createElement('button'); rm.type='button'; rm.className='btn btn-sm btn-danger'; rm.textContent='✕'; rm.setAttribute('aria-label','Remove item '+(idx+1));
             rm.onclick=function(){ items.splice(idx,1); syncHidden(); renderList(); };
             ctr.appendChild(up); ctr.appendChild(down); ctr.appendChild(rm);
             li.appendChild(span); li.appendChild(ctr);
@@ -196,6 +196,8 @@
 
             var daysWrap = document.createElement('div');
             daysWrap.className = 'd-flex flex-wrap gap-1 align-items-center';
+            daysWrap.setAttribute('role','group');
+            daysWrap.setAttribute('aria-label','Window '+(idx+1)+' days');
             DAY_MAP.forEach(function(d){
                 var label = document.createElement('label');
                 label.className = 'form-check form-check-inline me-1 mb-0';
@@ -203,6 +205,7 @@
                 cb.type = 'checkbox';
                 cb.className = 'form-check-input';
                 cb.value = String(d.value);
+                cb.setAttribute('aria-label','Window '+(idx+1)+' '+d.label);
                 cb.checked = Array.isArray(w.days) && w.days.indexOf(d.value) !== -1;
                 cb.addEventListener('change', function(){
                     var vals = [];
@@ -225,6 +228,7 @@
             var modeSelect = document.createElement('select');
             modeSelect.className = 'form-select form-select-sm';
             modeSelect.style.width = '120px';
+            modeSelect.setAttribute('aria-label','Window '+(idx+1)+' time mode');
             [["fixed","Fixed"],["sunrise","Sunrise"],["sunset","Sunset"]].forEach(function(o){
                 var opt=document.createElement('option'); opt.value=o[0]; opt.textContent=o[1]; modeSelect.appendChild(opt);
             });
@@ -240,6 +244,7 @@
             offsetInput.style.width = '90px';
             offsetInput.placeholder = 'offset';
             offsetInput.title = 'Offset minutes (-180..180)';
+            offsetInput.setAttribute('aria-label','Window '+(idx+1)+' offset minutes');
             offsetInput.value = (w.offset_minutes != null ? w.offset_minutes : 0);
             var offsetLabel = document.createElement('span');
             offsetLabel.className = 'small text-muted';
@@ -257,6 +262,7 @@
             startInput.className = 'form-control form-control-sm';
             startInput.style.width = '130px';
             startInput.required = true;
+            startInput.setAttribute('aria-label','Window '+(idx+1)+' start time');
             startInput.value = w.start || '07:00';
             startInput.addEventListener('change', function(){ w.start = startInput.value; syncHidden(); });
             startInput.addEventListener('input', function(){ w.start = startInput.value; syncHidden(); });
@@ -270,6 +276,7 @@
             endInput.className = 'form-control form-control-sm';
             endInput.style.width = '130px';
             endInput.required = true;
+            endInput.setAttribute('aria-label','Window '+(idx+1)+' end time');
             endInput.value = w.end || '09:00';
             endInput.addEventListener('change', function(){ w.end = endInput.value; syncHidden(); });
             endInput.addEventListener('input', function(){ w.end = endInput.value; syncHidden(); });
@@ -309,6 +316,7 @@
             prioInput.step = '1';
             prioInput.className = 'form-control form-control-sm';
             prioInput.style.width = '72px';
+            prioInput.setAttribute('aria-label','Window '+(idx+1)+' priority');
             prioInput.value = (w.priority != null ? w.priority : 0);
             prioInput.addEventListener('change', function(){ w.priority = parseInt(prioInput.value,10)||0; syncHidden(); });
             prioInput.addEventListener('input', function(){ w.priority = parseInt(prioInput.value,10)||0; syncHidden(); });
@@ -320,6 +328,7 @@
             rm.className = 'btn btn-sm btn-outline-danger ms-auto';
             rm.textContent = '✕';
             rm.title = 'Remove window';
+            rm.setAttribute('aria-label','Remove window '+(idx+1));
             rm.addEventListener('click', function(){
                 windows.splice(idx,1);
                 syncHidden();

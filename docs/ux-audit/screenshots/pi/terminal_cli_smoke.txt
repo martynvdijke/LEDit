@@ -1,0 +1,14 @@
+$ cd device && python3 -m ledit_device --help
+[exit=124; no output — command hung until timeout (124)]
+
+$ LEDIT_CONFIG_DIR=/tmp/opencode/empty-config LEDIT_SERVER=ws://127.0.0.1:18082 python3 -m ledit_device
+[exit=124; no output — silent provisioning poll until timeout (124)]
+
+$ LEDIT_SERVER=ws://127.0.0.1:18082 LEDIT_TOKEN=definitely-not-a-valid-token LEDIT_PREVIEW_DIR=/tmp/opencode/pi-frames/invalid LEDIT_SPECTRUM=0 LEDIT_UPDATE_INTERVAL=0 python3 -m ledit_device
+[13:14:26] connecting to ws://127.0.0.1:18082/ws/device/definitely-not-a-valid-token?protocol=2 (matrix 64x64)
+[13:14:26] buttons disabled: no pins configured
+[13:14:26] Handshake status 401 Unauthorized -+-+- {'content-type': 'application/json; charset=utf-8', 'date': 'Mon, 28 Dec 2026 12:14:26 GMT', 'content-length': '25'} -+-+- b'{"error":"invalid token"}'
+[exit=124; stayed running — retried/blocked until timeout (124)]
+
+$ ledit-device --help
+[exit=124; no output — installed console script behaves the same]

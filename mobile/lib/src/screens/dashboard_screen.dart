@@ -29,11 +29,13 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   bool _refreshing = false;
 
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -43,7 +45,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     try {
       await refreshServerState(ref);
     } catch (error) {
-      if (mounted) showLeditSnackBar(context, friendlyError(error));
+      if (!mounted) return;
+      // An expired credential navigates to onboarding and shows its own
+      // notice; list failures are already rendered by the error panel.
+      if (error is ApiException && error.isAuthFailure) return;
+      if (!ref.read(devicesProvider).hasError) {
+        showLeditSnackBar(context, friendlyError(error));
+      }
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
@@ -137,7 +145,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
           IconButton(
             tooltip: 'Settings',
-            onPressed: () => SettingsScreen.open(context),
+            onPressed: () {
+              _searchFocus.unfocus();
+              SettingsScreen.open(context);
+            },
             icon: const Icon(Icons.settings_outlined),
           ),
           PopupMenuButton<String>(
@@ -258,6 +269,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         const SizedBox(height: LeditSpace.md),
                         TextField(
                           controller: _search,
+                          focusNode: _searchFocus,
                           onChanged: (_) => setState(() {}),
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
@@ -270,6 +282,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     icon: const Icon(Icons.close),
                                     onPressed: () {
                                       _search.clear();
+                                      _searchFocus.unfocus();
                                       setState(() {});
                                     },
                                   ),
@@ -287,6 +300,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           query: _search.text.trim(),
                           onClear: () {
                             _search.clear();
+                            _searchFocus.unfocus();
                             setState(() {});
                           },
                         )
@@ -756,20 +770,26 @@ class _DeviceCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final frame = ref.watch(devicePreviewProvider(device.id));
+    final scenes = ref.watch(scenesProvider).value ?? const <SceneInfo>[];
     final notification = frame.value?.isNotification == true
         ? frame.value?.notificationText
         : null;
     final liveness = LivenessStatus.ofDevice(device, LeditColors.of(context));
-    final binding = _binding(device);
+    final binding = _binding(device, scenes);
     final placeholder = liveness.state == LivenessState.online
         ? 'Waiting for frame…'
         : liveness.state == LivenessState.stale
         ? 'Stale — waiting for the device'
         : 'Device offline';
 
-    void open() => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => DeviceScreen(device: device)),
-    );
+    void open() {
+      // Do not carry the search field's focus (and keyboard) onto the pushed
+      // route or back onto the dashboard when the route pops.
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => DeviceScreen(device: device)),
+      );
+    }
 
     return Semantics(
       button: true,
@@ -882,16 +902,18 @@ class _DeviceCard extends ConsumerWidget {
     );
   }
 
-  static ({IconData icon, String label}) _binding(Device device) {
-    if (device.contentMode == 'playlist' && device.playlistName.isNotEmpty) {
-      return (icon: Icons.queue_music, label: device.playlistName);
-    }
-    if (device.contentMode == 'scheduled') {
-      return (icon: Icons.schedule, label: 'Scheduled playlist');
-    }
-    if (device.contentMode.isEmpty) {
-      return (icon: Icons.sync, label: 'Rotation');
-    }
-    return (icon: Icons.sync, label: device.contentMode);
+  static ({IconData icon, String label}) _binding(
+    Device device,
+    List<SceneInfo> scenes,
+  ) {
+    final mode = device.contentMode.trim().toLowerCase();
+    final icon = switch (mode) {
+      'playlist' => Icons.queue_music,
+      'scheduled' => Icons.schedule,
+      'scene' => Icons.theater_comedy_outlined,
+      'image' => Icons.image_outlined,
+      _ => Icons.sync,
+    };
+    return (icon: icon, label: formatDeviceBinding(device, scenes: scenes));
   }
 }

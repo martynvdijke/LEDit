@@ -196,6 +196,7 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
   }
 
   Future<void> _openComposer(Device device) async {
+    var sent = false;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -203,8 +204,17 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
       enableDrag: false,
       showDragHandle: false,
       useSafeArea: true,
-      builder: (context) => ComposerSheet(device: device, onSent: _snack),
+      builder: (context) => ComposerSheet(
+        device: device,
+        onSent: (message) {
+          sent = true;
+          _snack(message);
+        },
+      ),
     );
+    if (sent && mounted) {
+      await _refresh();
+    }
   }
 
   @override
@@ -219,13 +229,17 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
         widget.device;
     final frame = ref.watch(devicePreviewProvider(device.id));
     final preview = frame.value;
+    final scenes = ref.watch(scenesProvider).value ?? const <SceneInfo>[];
     final feed = ref.watch(feedStatusProvider);
     final paused = feed.value?.paused ?? false;
     final busyTransport = _transportPending != null;
     final busySelect = _selectingKind != null;
-    final source = preview?.source.isNotEmpty == true
+    final rawSource = preview?.source.isNotEmpty == true
         ? preview!.source
         : (device.online ? 'Waiting for frame' : 'No frame');
+    final source = preview?.source.isNotEmpty == true
+        ? formatPreviewSource(preview!.source)
+        : rawSource;
     final liveness = LivenessStatus.ofDevice(device, LeditColors.of(context));
 
     return Scaffold(
@@ -330,16 +344,43 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                               ),
                             ],
                           ),
+                          if (!liveness.online) ...[
+                            const SizedBox(height: LeditSpace.sm),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.info_outline,
+                                  size: 15,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Changes are saved and applied when this '
+                                    'matrix reconnects.',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: LeditSpace.lg),
                           _ControlCard(
                             icon: Icons.brightness_6_outlined,
                             title: 'Brightness',
                             trailing: Text(
                               '$_brightness%',
-                              style: theme.textTheme.titleLarge?.copyWith(
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontSize: 22,
+                                height: 1.1,
                                 color: scheme.primary,
-                                fontFamily: brandFontFamily,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                               semanticsLabel: 'Brightness $_brightness percent',
                             ),
@@ -409,7 +450,8 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                           _ControlCard(
                             icon: Icons.layers_outlined,
                             title: 'Content',
-                            subtitle: 'Shows: ${_bindingLabel(device)}',
+                            subtitle:
+                                'Shows: ${formatDeviceBinding(device, scenes: scenes)}',
                             child: Row(
                               children: [
                                 Expanded(
@@ -453,7 +495,8 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                           const SizedBox(height: LeditSpace.md),
                           _ControlCard(
                             icon: Icons.tune_rounded,
-                            title: 'Wall transport',
+                            title: 'Wall feed',
+                            subtitle: 'Controls all matrices',
                             child: Wrap(
                               spacing: 8,
                               runSpacing: 8,
@@ -516,15 +559,6 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
         ),
       ),
     );
-  }
-
-  static String _bindingLabel(Device device) {
-    if (device.contentMode == 'playlist' && device.playlistName.isNotEmpty) {
-      return device.playlistName;
-    }
-    if (device.contentMode == 'scheduled') return 'Scheduled playlist';
-    if (device.contentMode.isEmpty) return 'Rotation';
-    return device.contentMode;
   }
 }
 

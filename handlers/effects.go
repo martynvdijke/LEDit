@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,7 +18,7 @@ import (
 
 // effectEditorData is the JSON blob handed to the editor script so the form can
 // re-render the registry descriptors (defaults and bounds) client-side.
-func effectEditorData() string {
+func effectEditorData() template.JS {
 	type bounds struct {
 		Speed     [2]float64 `json:"speed"`
 		Intensity [2]float64 `json:"intensity"`
@@ -50,9 +51,9 @@ func effectEditorData() string {
 	}
 	raw, err := json.Marshal(list)
 	if err != nil {
-		return "[]"
+		return template.JS("[]")
 	}
-	return string(raw)
+	return template.JS(raw)
 }
 
 // effectFormVars builds the editor view for a new or existing preset.

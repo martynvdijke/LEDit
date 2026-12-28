@@ -10,7 +10,7 @@
     <a href="/admin/plugins" class="btn btn-sm btn-secondary">Back to Plugins</a>
 </div>
 {{if not .catalogURL}}
-<div class="alert alert-info">No catalog configured. Set <code>PLUGINS_CATALOG_URL</code> to a JSON document like <code>{"plugins":[{"name":"...","description":"...","url":"..."}]}</code>.</div>
+<div class="alert alert-info"><span>No catalog configured. Set <code>PLUGINS_CATALOG_URL</code> to a JSON document like <code>{"plugins":[{"name":"...","description":"...","url":"..."}]}</code>.</span></div>
 {{else if .error}}
 <div class="alert alert-danger">Catalog error: {{.error}}</div>
 {{else}}

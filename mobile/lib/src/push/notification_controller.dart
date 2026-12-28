@@ -54,6 +54,8 @@ final notificationControllerProvider =
     );
 
 class NotificationController extends Notifier<NotificationState> {
+  bool _refreshing = false;
+
   @override
   NotificationState build() {
     final session = ref.watch(sessionControllerProvider).value;
@@ -65,22 +67,28 @@ class NotificationController extends Notifier<NotificationState> {
   /// Asks the server whether push is configured and reads the saved choice.
   /// Any failure leaves the switch hidden rather than raising an error.
   Future<void> refresh() async {
-    final service = ref.read(pushServiceProvider);
-    if (service == null) {
-      state = const NotificationState();
-      return;
-    }
-    if (!state.available) {
-      state = const NotificationState(busy: true);
-    }
+    if (_refreshing) return;
+    _refreshing = true;
     try {
-      await service.prepare();
-      final config = await service.fetchConfig();
-      final available = config?.usable ?? false;
-      final enabled = available && await service.isEnabled(config: config);
-      state = NotificationState(available: available, enabled: enabled);
-    } catch (error) {
-      state = const NotificationState();
+      final service = ref.read(pushServiceProvider);
+      if (service == null) {
+        state = const NotificationState();
+        return;
+      }
+      if (!state.available) {
+        state = const NotificationState(busy: true);
+      }
+      try {
+        await service.prepare();
+        final config = await service.fetchConfig();
+        final available = config?.usable ?? false;
+        final enabled = available && await service.isEnabled(config: config);
+        state = NotificationState(available: available, enabled: enabled);
+      } catch (error) {
+        state = const NotificationState();
+      }
+    } finally {
+      _refreshing = false;
     }
   }
 

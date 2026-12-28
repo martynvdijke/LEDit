@@ -61,6 +61,22 @@ def _token_file():
     return os.path.join(_config_dir(), "device_token")
 
 
+def _legacy_token_file():
+    return os.path.join(_config_dir(), "token")
+
+
+def _read_token_file(path):
+    try:
+        if os.path.exists(path):
+            with open(path, "r") as f:
+                v = f.read().strip()
+                if v:
+                    return v
+    except Exception:
+        pass
+    return None
+
+
 def save_token(value: str):
     path = _token_file()
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -76,16 +92,11 @@ def token():
     t = os.getenv("LEDIT_TOKEN", "").strip()
     if t:
         return t
-    # fallback to persisted token file
-    tf = _token_file()
-    try:
-        if os.path.exists(tf):
-            with open(tf, "r") as f:
-                v = f.read().strip()
-                if v:
-                    return v
-    except Exception:
-        pass
+    # fallback to persisted token file (preferred name, then legacy "token")
+    for tf in (_token_file(), _legacy_token_file()):
+        v = _read_token_file(tf)
+        if v:
+            return v
     sys.stderr.write("LEDIT_TOKEN is required (copy it from the admin Devices page)\n")
     sys.exit(1)
 
@@ -95,15 +106,10 @@ def token_optional():
     t = os.getenv("LEDIT_TOKEN", "").strip()
     if t:
         return t
-    tf = _token_file()
-    try:
-        if os.path.exists(tf):
-            with open(tf, "r") as f:
-                v = f.read().strip()
-                if v:
-                    return v
-    except Exception:
-        pass
+    for tf in (_token_file(), _legacy_token_file()):
+        v = _read_token_file(tf)
+        if v:
+            return v
     return None
 
 
@@ -113,6 +119,16 @@ def server_url():
 
 def update_interval():
     return env_int("LEDIT_UPDATE_INTERVAL", 3600)
+
+
+def provision_timeout():
+    """Seconds to wait for enrollment/discovery before giving up."""
+    raw = os.getenv("LEDIT_PROVISION_TIMEOUT", "300")
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return 300
+    return value if value > 0 else 300
 
 
 def update_channel():
