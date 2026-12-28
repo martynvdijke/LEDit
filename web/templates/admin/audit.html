@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LEDit - Audit Log</title>
+    <link rel="stylesheet" href="/static/assets/styles.css">
+</head>
+<body>
+    <div class="app-shell" data-app-shell>
+        {{template "sidebar" .}}
+        <main class="main" id="main-content">
+            <div class="main-inner">
+                <header class="topbar">
+                    <div>
+                        <div class="eyebrow">Access / audit</div>
+                        <h1>Audit Trail</h1>
+                        <p class="lede">Who did what, to which record, from which address, and with what outcome. Newest first.</p>
+                    </div>
+                    <div class="topbar-actions">
+                        <a href="/admin/logs" class="btn btn-ghost">Server logs</a>
+                    </div>
+                </header>
+
+                <form id="audit-filter" class="row g-3 mb-3" role="search" aria-label="Filter audit entries">
+                    <div class="col-md-2">
+                        <label for="actor" class="form-label">Actor</label>
+                        <input type="text" class="form-control" id="actor" name="actor" placeholder="Username or ID">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="action" class="form-label">Action</label>
+                        <input type="text" class="form-control" id="action" name="action" placeholder="auth.login.success">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="entity_type" class="form-label">Entity</label>
+                        <input type="text" class="form-control" id="entity_type" name="entity_type" placeholder="user, device…">
+                    </div>
+                    <div class="col-md-1">
+                        <label for="entity_id" class="form-label">Entity ID</label>
+                        <input type="text" class="form-control" id="entity_id" name="entity_id" placeholder="ID">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="ip" class="form-label">IP</label>
+                        <input type="text" class="form-control" id="ip" name="ip" placeholder="IP address">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="status" class="form-label">Outcome</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">Any outcome</option>
+                            <option value="success">success</option>
+                            <option value="failure">failure</option>
+                            <option value="denied">denied</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="from" class="form-label">From</label>
+                        <input type="date" class="form-control" id="from" name="from">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="to" class="form-label">To</label>
+                        <input type="date" class="form-control" id="to" name="to">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary w-100">Filter</button>
+                        <button type="button" id="refresh-btn" class="btn btn-outline-secondary" title="Refresh" aria-label="Refresh audit log">↻</button>
+                    </div>
+                </form>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <div id="audit-stats" class="text-muted small" role="status" aria-live="polite">Loading audit entries…</div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped audit-table mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width: 170px">Time (UTC)</th>
+                                <th scope="col">Actor</th>
+                                <th scope="col" style="width: 130px">IP</th>
+                                <th scope="col">Action</th>
+                                <th scope="col">Entity</th>
+                                <th scope="col">Summary</th>
+                                <th scope="col" style="width: 80px">Outcome</th>
+                                <th scope="col" style="width: 60px">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-entries">
+                            <tr><td colspan="8" class="text-muted">Loading…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <nav id="audit-pagination" aria-label="Audit pagination">
+                    <ul class="pagination pagination-sm justify-content-center"></ul>
+                </nav>
+            </div>
+        </main>
+    </div>
+    <script>
+        let auditOffset = 0;
+        const auditLimit = 50;
+        let auditSeq = 0;
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function outcomeBadge(outcome) {
+            const cls = outcome === 'success' ? 'bg-success' : (outcome === 'denied' ? 'bg-warning text-dark' : 'bg-danger');
+            return '<span class="badge ' + cls + '">' + escapeHtml(outcome) + '</span>';
+        }
+
+        function fetchAudit(offset) {
+            auditOffset = offset;
+            const seq = ++auditSeq;
+            const params = new URLSearchParams({limit: auditLimit, offset: auditOffset});
+            ['actor', 'action', 'entity_type', 'entity_id', 'ip', 'status', 'from', 'to'].forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el && el.value) params.set(id, el.value);
+            });
+            const tbody = document.getElementById('audit-entries');
+            const stats = document.getElementById('audit-stats');
+            const refreshBtn = document.getElementById('refresh-btn');
+            if (refreshBtn) refreshBtn.disabled = true;
+            stats.textContent = 'Loading…';
+
+            fetch('/admin/api/audit?' + params.toString())
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function(data) {
+                    if (seq !== auditSeq) return;
+                    tbody.innerHTML = '';
+                    if (!data.items || data.items.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-muted">No audit entries found.</td></tr>';
+                    } else {
+                        data.items.forEach(function(entry) {
+                            const actor = entry.actor_username ? entry.actor_username + ' (' + entry.actor_type + (entry.actor_role ? ', ' + entry.actor_role : '') + ')' : entry.actor_type;
+                            const entity = entry.entity_type ? entry.entity_type + (entry.entity_id ? ' #' + entry.entity_id : '') : '—';
+                            const tr = document.createElement('tr');
+                            tr.innerHTML =
+                                '<td class="text-muted small">' + escapeHtml(entry.created_at) + '</td>' +
+                                '<td>' + escapeHtml(actor) + '<div class="text-muted small">' + escapeHtml(entry.auth_method) + '</div></td>' +
+                                '<td class="small">' + escapeHtml(entry.ip) + '</td>' +
+                                '<td><code>' + escapeHtml(entry.action) + '</code></td>' +
+                                '<td>' + escapeHtml(entity) + '</td>' +
+                                '<td>' + escapeHtml(entry.summary) + '</td>' +
+                                '<td>' + outcomeBadge(entry.outcome) + '</td>' +
+                                '<td><details><summary class="small">View</summary><pre class="small mb-0" style="white-space:pre-wrap">' +
+                                escapeHtml(entry.metadata) + '\n' + escapeHtml(entry.user_agent) + '</pre></details></td>';
+                            tbody.appendChild(tr);
+                        });
+                    }
+                    const start = data.total === 0 ? 0 : data.offset + 1;
+                    const end = Math.min(data.offset + data.items.length, data.total);
+                    stats.textContent = 'Showing ' + start + '–' + end + ' of ' + data.total + ' entries';
+                    renderAuditPagination(data);
+                })
+                .catch(function(err) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-danger">Failed to load audit entries: ' + escapeHtml(err.message) + '</td></tr>';
+                    stats.textContent = 'Error';
+                })
+                .finally(function() {
+                    if (refreshBtn) {
+                        refreshBtn.disabled = false;
+                        refreshBtn.removeAttribute('aria-busy');
+                    }
+                });
+        }
+
+        function renderAuditPagination(data) {
+            const ul = document.querySelector('#audit-pagination ul');
+            ul.innerHTML = '';
+            if (!data.total || data.total <= auditLimit) return;
+            const maxPage = Math.max(1, Math.ceil(data.total / auditLimit));
+            const page = Math.floor(data.offset / auditLimit) + 1;
+            function add(label, targetPage, disabled) {
+                const li = document.createElement('li');
+                li.className = 'page-item' + (disabled ? ' disabled' : '');
+                const a = document.createElement('a');
+                a.className = 'page-link';
+                a.href = '#';
+                a.textContent = label;
+                a.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (!disabled) fetchAudit((targetPage - 1) * auditLimit);
+                });
+                li.appendChild(a);
+                ul.appendChild(li);
+            }
+            add('Prev', page - 1, page <= 1);
+            add('Page ' + page + ' of ' + maxPage, page, true);
+            add('Next', page + 1, page >= maxPage);
+        }
+
+        document.getElementById('audit-filter').addEventListener('submit', function(e) {
+            e.preventDefault();
+            fetchAudit(0);
+        });
+        document.getElementById('refresh-btn').addEventListener('click', function() {
+            fetchAudit(auditOffset);
+        });
+        fetchAudit(0);
+    </script>
+</body>
+</html>

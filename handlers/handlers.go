@@ -31,6 +31,7 @@ var pathToActive = map[string]string{
 	"/admin/groups":          "groups",
 	"/admin/theme":           "theme",
 	"/admin/logs":            "logs",
+	"/admin/audit":           "audit",
 	"/admin/settings/logs":   "log-settings",
 	"/admin/settings/email":  "email",
 	"/admin/settings/ai":     "ai",

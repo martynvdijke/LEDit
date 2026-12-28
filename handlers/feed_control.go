@@ -353,22 +353,26 @@ func (s *Server) APIFeedStatus(c *gin.Context) {
 
 func (s *Server) APIFeedNext(c *gin.Context) {
 	GlobalFeed.Next()
+	s.recordAudit(c, auditEvent{Action: "feed.next", EntityType: "feed", Outcome: "success", Summary: "advanced the live feed to the next item"})
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
 func (s *Server) APIFeedPause(c *gin.Context) {
 	GlobalFeed.Pause()
+	s.recordAudit(c, auditEvent{Action: "feed.pause", EntityType: "feed", Outcome: "success", Summary: "paused the live feed"})
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
 func (s *Server) APIFeedResume(c *gin.Context) {
 	GlobalFeed.Resume()
+	s.recordAudit(c, auditEvent{Action: "feed.resume", EntityType: "feed", Outcome: "success", Summary: "resumed the live feed"})
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
 // APIFeedAlarmDismiss releases an active wake alarm for the current occurrence.
 func (s *Server) APIFeedAlarmDismiss(c *gin.Context) {
 	DismissActiveAlarm()
+	s.recordAudit(c, auditEvent{Action: "feed.alarm.dismiss", EntityType: "feed", Outcome: "success", Summary: "dismissed the active wake alarm"})
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
@@ -379,6 +383,7 @@ func (s *Server) APIFeedPriority(c *gin.Context) {
 		return
 	}
 	s.AddNotification(req.Title, req.Message)
+	s.recordAudit(c, auditEvent{Action: "feed.priority", EntityType: "feed", Outcome: "success", Summary: "sent a priority feed message"})
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
@@ -389,6 +394,7 @@ func (s *Server) APIWebhookNotify(c *gin.Context) {
 		return
 	}
 	s.AddNotification(req.Title, req.Message)
+	s.recordAudit(c, auditEvent{ActorType: "system", ActorUsername: "webhook", AuthMethod: "webhook", Action: "webhook.notify", EntityType: "webhook", Outcome: "success", Summary: "webhook sent a notification"})
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 

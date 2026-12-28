@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -192,6 +193,11 @@ func (s *Server) AdminAPITokenCreate(c *gin.Context) {
 		return
 	}
 
+	s.recordAudit(c, auditEvent{
+		Action: "token.create", EntityType: "api_token", EntityID: strconv.Itoa(tok.ID), Outcome: "success",
+		Summary:  "created API token '" + tok.Name + "' (" + string(tok.Role) + ")",
+		Metadata: map[string]any{"name": tok.Name, "role": string(tok.Role), "prefix": tok.TokenPrefix},
+	})
 	// The secret is returned exactly once, in the create response only.
 	c.JSON(http.StatusCreated, gin.H{
 		"id":     tok.ID,
@@ -209,13 +215,18 @@ func (s *Server) AdminAPITokenRevoke(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid token id"})
 		return
 	}
-	_, err = s.DB.ApiToken.UpdateOneID(id).
+	tok, err := s.DB.ApiToken.UpdateOneID(id).
 		SetRevokedAt(time.Now()).
 		Save(s.Ctx)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "token not found"})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "token.revoke", EntityType: "api_token", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "revoked API token '" + tok.Name + "' #" + strconv.Itoa(id),
+		Metadata: map[string]any{"name": tok.Name, "role": string(tok.Role), "prefix": tok.TokenPrefix},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "revoked"})
 }
 
@@ -261,6 +272,11 @@ func (s *Server) AdminAPITokenRotate(c *gin.Context) {
 		return
 	}
 
+	s.recordAudit(c, auditEvent{
+		Action: "token.rotate", EntityType: "api_token", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "rotated API token '" + tok.Name + "' #" + strconv.Itoa(id) + " to new token #" + strconv.Itoa(tok.ID),
+		Metadata: map[string]any{"name": tok.Name, "role": string(tok.Role), "new_id": tok.ID, "prefix": tok.TokenPrefix},
+	})
 	c.JSON(http.StatusCreated, gin.H{
 		"id":     tok.ID,
 		"name":   tok.Name,

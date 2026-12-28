@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -114,6 +115,11 @@ func (s *Server) createUser(c *gin.Context, username, password, roleStr string) 
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create user"})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "user.create", EntityType: "user", EntityID: strconv.Itoa(u.ID), Outcome: "success",
+		Summary:  "created user '" + u.Username + "' with role " + string(u.Role),
+		Metadata: map[string]any{"username": u.Username, "role": string(u.Role)},
+	})
 	c.JSON(http.StatusCreated, userView{ID: u.ID, Username: u.Username, Role: string(u.Role), CreatedAt: u.CreatedAt})
 }
 
@@ -138,6 +144,11 @@ func (s *Server) APIUsersDelete(c *gin.Context) {
 	}
 	_ = s.DB.User.DeleteOneID(id).Exec(s.Ctx)
 	clearUserSessions(s.DB, id)
+	s.recordAudit(c, auditEvent{
+		Action: "user.delete", EntityType: "user", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "deleted user '" + u.Username + "'",
+		Metadata: map[string]any{"username": u.Username, "role": string(u.Role)},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "deleted"})
 }
 
@@ -177,8 +188,14 @@ func (s *Server) APIUsersChangeRole(c *gin.Context) {
 	} else {
 		role = user.RoleViewer
 	}
+	prevRole := string(u.Role)
 	_, _ = s.DB.User.UpdateOneID(id).SetRole(role).Save(s.Ctx)
 	clearUserSessions(s.DB, id)
+	s.recordAudit(c, auditEvent{
+		Action: "user.role.update", EntityType: "user", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "changed role of user '" + u.Username + "' from " + prevRole + " to " + string(role),
+		Metadata: map[string]any{"username": u.Username, "previous_role": prevRole, "role": string(role)},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "updated"})
 }
 
@@ -207,5 +224,14 @@ func (s *Server) APIUsersResetPassword(c *gin.Context) {
 		return
 	}
 	clearUserSessions(s.DB, id)
+	uname := ""
+	if u, gerr := s.DB.User.Get(s.Ctx, id); gerr == nil {
+		uname = u.Username
+	}
+	s.recordAudit(c, auditEvent{
+		Action: "user.password.reset", EntityType: "user", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "reset password for user '" + uname + "'",
+		Metadata: map[string]any{"username": uname, "sessions_revoked": true},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "password reset"})
 }

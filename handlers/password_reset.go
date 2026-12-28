@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -85,16 +86,34 @@ func (s *Server) ForgotPasswordAction(c *gin.Context) {
 	successMsg := "If an account exists for that username, a password reset link has been emailed."
 	if err != nil {
 		// No such user: answer identically to a successful request.
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", ActorUsername: username, AuthMethod: "password",
+			Action: "auth.password.reset_request", EntityType: "user", Outcome: "success",
+			Summary:  "password reset requested for unknown username '" + username + "'",
+			Metadata: map[string]any{"account_exists": false},
+		})
 		c.HTML(http.StatusOK, "forgot_password.html", gin.H{"info": successMsg})
 		return
 	}
 
 	if err := s.mailPasswordReset(c, admin.ID); err != nil {
 		slog.Error("failed to send password reset email", "error", err)
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", ActorUsername: username, AuthMethod: "password",
+			Action: "auth.password.reset_request", EntityType: "user", EntityID: strconv.Itoa(admin.ID),
+			Outcome: "failure", Summary: "password reset request failed for '" + username + "'",
+			Metadata: map[string]any{"reason": "mail_failed"},
+		})
 		c.HTML(http.StatusOK, "forgot_password.html", gin.H{"error": "Could not send a reset link. Check the email settings and that a recipient email is configured."})
 		return
 	}
 
+	s.recordAudit(c, auditEvent{
+		ActorType: "anonymous", ActorUsername: username, AuthMethod: "password",
+		Action: "auth.password.reset_request", EntityType: "user", EntityID: strconv.Itoa(admin.ID),
+		Outcome: "success", Summary: "password reset email requested for '" + username + "'",
+		Metadata: map[string]any{"account_exists": true},
+	})
 	c.HTML(http.StatusOK, "forgot_password.html", gin.H{"info": successMsg})
 }
 
@@ -163,14 +182,29 @@ func (s *Server) ResetPasswordAction(c *gin.Context) {
 	// Validate the token without consuming it so a failed attempt (bad input,
 	// hashing error, DB error) can be retried.
 	if !validResetToken(token) {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "password", Action: "auth.password.reset",
+			EntityType: "user", Outcome: "failure", Summary: "password reset failed: invalid or expired token",
+			Metadata: map[string]any{"reason": "invalid_token"},
+		})
 		c.HTML(http.StatusBadRequest, "reset_password.html", gin.H{"error": "This password reset link is invalid or has expired."})
 		return
 	}
 	if newPass == "" {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "password", Action: "auth.password.reset",
+			EntityType: "user", Outcome: "failure", Summary: "password reset failed: empty password",
+			Metadata: map[string]any{"reason": "empty_password"},
+		})
 		c.HTML(http.StatusOK, "reset_password.html", gin.H{"token": token, "error": "New password cannot be empty"})
 		return
 	}
 	if newPass != confirm {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "password", Action: "auth.password.reset",
+			EntityType: "user", Outcome: "failure", Summary: "password reset failed: passwords do not match",
+			Metadata: map[string]any{"reason": "mismatch"},
+		})
 		c.HTML(http.StatusOK, "reset_password.html", gin.H{"token": token, "error": "New passwords do not match"})
 		return
 	}
@@ -202,5 +236,10 @@ func (s *Server) ResetPasswordAction(c *gin.Context) {
 	consumeResetToken(token)
 	clearAllSessions(s.DB)
 
+	s.recordAudit(c, auditEvent{
+		ActorType: "anonymous", AuthMethod: "password", Action: "auth.password.reset",
+		EntityType: "user", Outcome: "success", Summary: "password reset completed via email token",
+		Metadata: map[string]any{"sessions_revoked": true},
+	})
 	c.Redirect(http.StatusFound, "/login?reset=1")
 }

@@ -78,6 +78,8 @@ func New(driver *sql.Driver, telemetry *logging.Telemetry) *Server {
 	logStore, otelExp, logCleanup := logging.InitLogging(client, "warn")
 
 	router := gin.Default()
+	// Trust only configured proxies for X-Forwarded-For (default loopback).
+	_ = router.SetTrustedProxies(trustedProxiesFromEnv())
 
 	// OpenTelemetry request tracing — creates spans for every HTTP request,
 	// propagates trace context from incoming traceparent headers.
@@ -318,6 +320,7 @@ func (s *Server) setupRoutes() {
 	})
 	s.Router.SetHTMLTemplate(tmpl)
 
+	s.Router.Use(s.AuditMiddleware())
 	s.Router.Use(s.EInkMiddleware())
 	s.Router.Use(s.SetupMiddleware())
 
@@ -983,6 +986,10 @@ func (s *Server) setupRoutes() {
 		// Log Viewer (Phase 11)
 		admin.GET("/logs", s.AdminLogs)
 		admin.GET("/api/logs", s.AdminLogsAPI)
+
+		// Audit trail viewer + JSON API (admin-only).
+		admin.GET("/audit", s.AdminAuditPage)
+		admin.GET("/api/audit", s.AdminAuditAPI)
 
 		// Log Settings
 		admin.GET("/settings/logs", s.AdminLogSettings)

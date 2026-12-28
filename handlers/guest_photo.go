@@ -102,6 +102,11 @@ func (s *Server) APIGuestPhotoUpload(c *gin.Context) {
 		return
 	}
 
+	s.recordAudit(c, auditEvent{
+		Action: "guest.photo.upload", EntityType: "guest_photo", EntityID: strconv.Itoa(row.ID), Outcome: "success",
+		Summary:  "guest uploaded photo #" + strconv.Itoa(row.ID) + " (" + strconv.Itoa(len(data)) + " bytes)",
+		Metadata: map[string]any{"bytes": len(data), "guest_token_id": tok.ID},
+	})
 	c.JSON(http.StatusAccepted, gin.H{"status": "pending", "id": row.ID})
 	func() {
 		defer func() { _ = recover() }()
@@ -121,6 +126,10 @@ func (s *Server) APIGuestPhotoApprove(c *gin.Context) {
 		return
 	}
 	if gp.Status == guestphoto.StatusApproved {
+		s.recordAudit(c, auditEvent{
+			Action: "guest_photo.approve", EntityType: "guest_photo", EntityID: strconv.Itoa(id), Outcome: "success",
+			Summary: "approved guest photo #" + strconv.Itoa(id) + " (already approved)",
+		})
 		c.JSON(http.StatusOK, gin.H{"status": "approved"})
 		return
 	}
@@ -142,6 +151,11 @@ func (s *Server) APIGuestPhotoApprove(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to attach image"})
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		Action: "guest_photo.approve", EntityType: "guest_photo", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "approved guest photo #" + strconv.Itoa(id),
+		Metadata: map[string]any{"guest_token_id": gp.GuestTokenID, "bytes": gp.Bytes},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "approved"})
 	func() {
 		defer func() { _ = recover() }()
@@ -166,6 +180,11 @@ func (s *Server) APIGuestPhotoReject(c *gin.Context) {
 	}
 	_, _ = s.DB.GuestPhoto.UpdateOneID(id).SetStatus(guestphoto.StatusRejected).Save(c.Request.Context())
 	_ = os.Remove(gp.Path)
+	s.recordAudit(c, auditEvent{
+		Action: "guest_photo.reject", EntityType: "guest_photo", EntityID: strconv.Itoa(id), Outcome: "success",
+		Summary:  "rejected guest photo #" + strconv.Itoa(id),
+		Metadata: map[string]any{"guest_token_id": gp.GuestTokenID},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "rejected"})
 }
 

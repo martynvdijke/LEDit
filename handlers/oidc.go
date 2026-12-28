@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -150,6 +151,11 @@ func (s *Server) OIDCLogin(c *gin.Context) {
 	cfg.Endpoint.AuthStyle = oauth2.AuthStyleInParams // client_secret_post per Authelia template
 	authURL := cfg.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier))
 	c.Redirect(http.StatusFound, authURL)
+	s.recordAudit(c, auditEvent{
+		ActorType: "anonymous", AuthMethod: "oidc", Action: "auth.oidc.login.start",
+		EntityType: "user", Outcome: "success", Summary: "OIDC login started",
+		Metadata: map[string]any{"mobile": c.Query("mobile") == "1"},
+	})
 }
 
 type oidcClaims struct {
@@ -191,6 +197,12 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 	clearOIDCCallbackCookies(c, secure)
 
 	fail := func(message string) {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "oidc", Action: "auth.oidc.login.failure",
+			EntityType: "user", Outcome: "failure",
+			Summary:  "OIDC login failed: " + message,
+			Metadata: map[string]any{"reason": message, "mobile": mobile},
+		})
 		if mobile {
 			c.Redirect(http.StatusFound, mobileAuthCallbackScheme+"://"+mobileAuthCallbackHost+"?error="+url.QueryEscape(message))
 			return
@@ -258,6 +270,15 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 		}
 	}
 
+	// Determine whether this callback links an existing account or provisions
+	// a new one, for the audit metadata (recorded after success).
+	existingAccount := false
+	if _, qerr := s.DB.User.Query().Where(user.OidcSubEQ(cl.Sub)).Only(s.Ctx); qerr == nil {
+		existingAccount = true
+	} else if _, qerr := s.DB.User.Query().Where(user.EmailEQ(email)).Only(s.Ctx); qerr == nil {
+		existingAccount = true
+	}
+
 	u, err := s.linkOIDCUser(cl.Sub, email, role, cl.PreferredName, cl.Name)
 	if err != nil || u == nil {
 		fail("Failed to provision user")
@@ -271,6 +292,16 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 			fail("Unable to start session")
 			return
 		}
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+			ActorRole: string(u.Role), AuthMethod: "oidc", Action: "auth.oidc.login", EntityType: "user",
+			EntityID: strconv.Itoa(u.ID), Outcome: "success",
+			Summary: u.Username + " authenticated via OIDC (mobile)",
+			Metadata: map[string]any{
+				"linked_existing": existingAccount, "provisioned": !existingAccount, "mobile": true,
+				"email": email,
+			},
+		})
 		c.Redirect(http.StatusFound, mobileAuthCallbackScheme+"://"+mobileAuthCallbackHost+"?code="+url.QueryEscape(code))
 		return
 	}
@@ -280,6 +311,16 @@ func (s *Server) OIDCCallback(c *gin.Context) {
 		fail("Unable to start session")
 		return
 	}
+	s.recordAudit(c, auditEvent{
+		ActorType: actorTypeForRole(string(u.Role)), ActorID: strconv.Itoa(u.ID), ActorUsername: u.Username,
+		ActorRole: string(u.Role), AuthMethod: "oidc", Action: "auth.oidc.login", EntityType: "user",
+		EntityID: strconv.Itoa(u.ID), Outcome: "success",
+		Summary: u.Username + " authenticated via OIDC",
+		Metadata: map[string]any{
+			"linked_existing": existingAccount, "provisioned": !existingAccount, "mobile": false,
+			"email": email,
+		},
+	})
 	if next == "" {
 		next = "/admin/"
 	}
@@ -372,8 +413,23 @@ func (s *Server) uniqueOIDCUsername(email, preferred, name string) string {
 
 // OIDCLogout clears local session then redirects to Authelia logout.
 func (s *Server) OIDCLogout(c *gin.Context) {
+	var sd sessionData
+	hasSession := false
 	if token, err := c.Cookie("session"); err == nil {
+		sd, hasSession = lookupSession(s.DB, token)
 		deleteSession(s.DB, token)
+	}
+	if hasSession {
+		s.recordAudit(c, auditEvent{
+			ActorType: actorTypeForRole(sd.Role), ActorID: strconv.Itoa(sd.UserID), ActorUsername: sd.Username,
+			ActorRole: sd.Role, AuthMethod: "oidc", Action: "auth.logout", EntityType: "user",
+			EntityID: strconv.Itoa(sd.UserID), Outcome: "success", Summary: sd.Username + " signed out (OIDC)",
+		})
+	} else {
+		s.recordAudit(c, auditEvent{
+			ActorType: "anonymous", AuthMethod: "oidc", Action: "auth.logout", EntityType: "user",
+			Outcome: "success", Summary: "OIDC logout of unauthenticated request",
+		})
 	}
 	clearSessionCookie(c)
 	if issuer := strings.TrimSuffix(os.Getenv("OIDC_ISSUER_URL"), "/"); issuer != "" {

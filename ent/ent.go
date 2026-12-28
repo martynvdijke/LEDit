@@ -13,6 +13,7 @@ import (
 	"ledit/ent/aisettings"
 	"ledit/ent/alertsettings"
 	"ledit/ent/apitoken"
+	"ledit/ent/auditlog"
 	"ledit/ent/calendar"
 	"ledit/ent/chartsample"
 	"ledit/ent/composition"
@@ -165,6 +166,7 @@ func checkColumn(t, c string) error {
 			airquality.Table:         airquality.ValidColumn,
 			alertsettings.Table:      alertsettings.ValidColumn,
 			apitoken.Table:           apitoken.ValidColumn,
+			auditlog.Table:           auditlog.ValidColumn,
 			calendar.Table:           calendar.ValidColumn,
 			chartsample.Table:        chartsample.ValidColumn,
 			composition.Table:        composition.ValidColumn,

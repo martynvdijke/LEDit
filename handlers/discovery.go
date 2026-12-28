@@ -292,6 +292,11 @@ func (s *Server) AdminDeviceEnroll(c *gin.Context) {
 		_ = s.DB.GeneralSettings.UpdateOne(settings).AddDeviceSettings(obj).Exec(s.Ctx)
 	}
 	discoveryMarkApproved(fp)
+	s.recordAudit(c, auditEvent{
+		Action: "device.enroll", EntityType: "device", EntityID: strconv.Itoa(obj.ID), Outcome: "success",
+		Summary:  "enrolled device '" + obj.Name + "' (" + fp + ")",
+		Metadata: map[string]any{"name": obj.Name, "fingerprint": fp},
+	})
 	c.JSON(http.StatusOK, gin.H{"id": obj.ID, "name": obj.Name, "fingerprint": fp})
 }
 
@@ -316,6 +321,11 @@ func (s *Server) AdminDeviceEnrollmentCancel(c *gin.Context) {
 	}
 	_ = s.DB.DeviceSettings.DeleteOne(ds).Exec(s.Ctx)
 	discoveryMarkPending(fp)
+	s.recordAudit(c, auditEvent{
+		Action: "device.enroll.cancel", EntityType: "device", EntityID: strconv.Itoa(ds.ID), Outcome: "success",
+		Summary:  "canceled enrollment for device '" + ds.Name + "' (" + fp + ")",
+		Metadata: map[string]any{"name": ds.Name, "fingerprint": fp},
+	})
 	c.JSON(http.StatusOK, gin.H{"status": "canceled"})
 }
 
